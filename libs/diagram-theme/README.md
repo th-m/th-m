@@ -32,7 +32,7 @@ Fragments receive the same inert-content validation as source SVG.
 Information blue highlights specific truth evaluations and evidence provenance;
 it does not certify a claim. Truthy is their neutral gray, dotted interface; its
 legacy renderer key remains `truth`. Gold marks purpose, agency, and selected paths.
-Red marks faults or contradictions; missing connections retain their gold cross.
+Red marks faults, contradictions, or the cross identifying a missing connection.
 Neutral geometry carries structure. Shapes and labels preserve these meanings
 without color. Live icons use `--color-info`; exported diagrams use the same
 foundation value through the `info` theme role, including
@@ -41,7 +41,7 @@ foundation value through the `info` theme role, including
 The primitive grammar is shared by the live inventory, article glyphs, and SVG
 exports. A small filled dot denotes a participant or instance; larger outlined
 circles denote meaning or concepts, triangles information or evaluation,
-diamonds interventions, pentagons artificial agents, and frames bounded systems
+diamonds interventions or decisions, pentagons artificial agents, and frames bounded systems
 or artifacts. Text uses grouped solid strokes; blocks denote encoded units.
 Colors assign roles without changing those shapes' identities. Equal alternatives
 have equal visual weight; size identifies instance, endpoint, or field rather
@@ -58,6 +58,12 @@ revision paths are dotted while system wiring and ownership brackets stay solid.
 Regular dots do not mean damage: faults use red and irregular breaks or displacement.
 The canonical dotted rhythm lives in `icons.css` as `--ai-factory-stroke-open`;
 composition previews must not override a shared icon's stroke semantics.
+
+Strategy composes one value mark above a dotted information-blue decision
+diamond and two goal marks below. A gold path connects the value to the decision;
+dotted neutral paths connect the decision to the goals. The open diamond expresses
+a revisable decision, and blue identifies deliberation rather than certainty.
+The counts are illustrative.
 
 The animation adapter is THOM-owned. It draws on Fireworks' construction and
 settled-flow pattern; it does not reproduce or claim validation against the

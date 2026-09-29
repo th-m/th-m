@@ -2,8 +2,18 @@
 .ai-factory-visual-language, .ai-factory-icon { --ai-factory-stroke-open: 1 4; }
 .ai-factory-icon { display: block; width: 100%; height: auto; color: var(--color-foreground-muted); }
 .ai-factory-icon--automation { overflow: visible; }
+.ai-factory-icon .ai-factory-icon__strategy path,
+.ai-factory-icon .ai-factory-icon__strategy circle { vector-effect: none; }
+.ai-factory-icon__strategy { fill: none; }
+.ai-factory-icon__strategy-goal-path { stroke: var(--color-foreground-muted); stroke-width: 2; stroke-dasharray: var(--ai-factory-stroke-open); stroke-linecap: round; }
+.ai-factory-icon__strategy-value-path { stroke: var(--color-primary); stroke-width: 2; }
+.ai-factory-icon__strategy-decision { stroke: var(--color-info); stroke-width: 2; stroke-dasharray: var(--ai-factory-stroke-open); stroke-linecap: round; }
+.ai-factory-icon__strategy-goal,
+.ai-factory-icon__strategy-value-rays { stroke: var(--color-foreground-muted); stroke-width: 1.5; }
+.ai-factory-icon__strategy-goal-boundary { stroke-dasharray: var(--ai-factory-stroke-open); }
+.ai-factory-icon__strategy-value-core { fill: var(--color-primary); }
 .ai-factory-icon__disconnected-ends { fill: none; stroke: var(--color-foreground-muted); stroke-width: 1; }
-.ai-factory-icon__disconnected-mark { fill: none; stroke: var(--color-primary); stroke-width: 1.2; }
+.ai-factory-icon__disconnected-mark { fill: none; stroke: var(--color-error); stroke-width: 1.2; }
 .ai-factory-icon path, .ai-factory-icon rect, .ai-factory-icon circle { vector-effect: non-scaling-stroke; }
 .ai-factory-icon marker path { fill: var(--color-foreground-subtle); stroke: none; stroke-dasharray: none; }
 .ai-factory-icon marker .ai-factory-icon__arrowhead--outline { fill: none; stroke: var(--color-foreground-muted); stroke-width: 1.2; stroke-linejoin: miter; }
@@ -35,6 +45,7 @@
 .ai-factory-icon__experiment-observation--highlight { stroke: var(--color-info); }
 .ai-factory-icon__inference-path { fill: none; stroke: var(--color-foreground-muted); stroke-width: 1.2; }
 .ai-factory-icon__self-dot { fill: var(--color-primary); stroke: none; }
+.ai-factory-icon__constraint-boundary { fill: none; stroke: var(--color-foreground-muted); stroke-width: 1.2; stroke-dasharray: none; stroke-linecap: butt; stroke-linejoin: miter; }
 .ai-factory-icon__trigger-line, .ai-factory-icon__trigger-boundary { fill: none; stroke: var(--color-foreground-muted); stroke-width: 1.2; }
 .ai-factory-icon__trigger-active { fill: none; stroke: var(--color-primary); stroke-width: 1.2; }
 .ai-factory-icon__others-dot { fill: var(--color-foreground-muted); stroke: none; }

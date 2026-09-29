@@ -10,12 +10,12 @@ export type { AiFactoryIconKind } from "./icon-catalog";
 const motifContent = {
   "experience-but-lacking": {
     index: "01",
-    eyebrow: "Experience / missing bridges",
-    title: "Personal meaning is not yet shared value",
+    eyebrow: "Response / missing bridges",
+    title: "personal validation effect",
     description:
-      "Personal experience carries meaning. Text can lead to shared understanding, and value is situated in the relationship between self and others, but communication and value for others have not yet been established.",
+      "A favorable AI response can feel personally meaningful. Text can lead to shared understanding, and value is situated in the relationship between self and others, but communication and value for others have not yet been established.",
     caption:
-      "Personal meaning can travel through text, but shared understanding and value for others still need to be established. Unsubstantiated value is not the same as no value.",
+      "A favorable response can feel personally meaningful, but shared understanding and value for others still need to be established. Unsubstantiated value is not the same as no value.",
   },
   "model-priorities-and-goal-fit": {
     index: "01b",
@@ -456,7 +456,7 @@ function ExperienceButLacking({ arrowId }: { arrowId: string }) {
   return (
     <>
       <rect className="ai-factory-motif__station" x="40" y="56" width="300" height="296" />
-      <text className="ai-factory-motif__experience-eyebrow" x="64" y="84">PERSONAL EXPERIENCE</text>
+      <text className="ai-factory-motif__experience-eyebrow" x="64" y="84">FAVORABLE AI RESPONSE</text>
       <g className="ai-factory-motif__connectors" aria-hidden="true">
         <path className="ai-factory-motif__connector--focal" d="M172 184H216" markerEnd={`url(#${arrowId})`} />
         <path className="ai-factory-motif__experience-gap" data-gap="communication" d="M340 124H394M442 124H496" />
@@ -464,24 +464,24 @@ function ExperienceButLacking({ arrowId }: { arrowId: string }) {
       </g>
       <MotifGlyph kind="disconnected" x={418} y={124} scale={0.5} />
       <MotifGlyph kind="disconnected" x={418} y={284} scale={0.5} />
-      <rect className="ai-factory-motif__station" x="62" y="160" width="110" height="48" />
+      <MotifGlyph kind="text" x={117} y={184} scale={0.5} />
       <MotifGlyph kind="meaning" x={260} y={184} scale={0.75} />
-      <text className="ai-factory-motif__label" x="117" y="189" textAnchor="middle">Experience</text>
+      <text className="ai-factory-motif__label" x="117" y="252" textAnchor="middle">Text</text>
       <text className="ai-factory-motif__label" x="260" y="252" textAnchor="middle">Meaning</text>
       <g className="ai-factory-motif__experience-outcome" data-outcome="communication">
         <rect x="496" y="56" width="264" height="136" />
         <text className="ai-factory-motif__label" x="628" y="80" textAnchor="middle">Shared understanding</text>
         <g className="ai-factory-motif__connectors" aria-hidden="true">
-          <path data-relationship="text-to-understanding" d="M556 112H652" markerEnd={`url(#${arrowId})`} />
-          <ConnectorLabel x={600} y={112} onEdge>LEADS TO</ConnectorLabel>
+          <path data-relationship="text-to-understanding" d="M572 112H668" markerEnd={`url(#${arrowId})`} />
+          <ConnectorLabel x={616} y={112} onEdge>LEADS TO</ConnectorLabel>
         </g>
-        <MotifGlyph kind="text" x={532} y={112} scale={0.32} />
-        <MotifGlyph kind="understanding" x={684} y={112} scale={0.4} />
+        <MotifGlyph kind="text" x={548} y={112} scale={0.32} />
+        <MotifGlyph kind="understanding" x={700} y={112} scale={0.4} />
         <text className="ai-factory-motif__detail" x="628" y="176" textAnchor="middle">not yet communicated</text>
       </g>
       <g className="ai-factory-motif__experience-outcome" data-outcome="value">
         <rect x="496" y="216" width="264" height="136" />
-        <text className="ai-factory-motif__label" x="628" y="240" textAnchor="middle">Value lies within relationships</text>
+        <text className="ai-factory-motif__label" x="628" y="240" textAnchor="middle">Meaningful difference</text>
         <g className="ai-factory-motif__connectors" aria-hidden="true">
           <path className="ai-factory-motif__connector--focal" data-relationship="value-between-people" d="M558 284H598M658 284H686" />
         </g>
@@ -1376,8 +1376,8 @@ export function AiFactoryMotif({ variant, embeddingLane = "comparison" }: { vari
       <DiagramSummary
         label={content.title}
         steps={[
-          { label: "Personal experience", detail: "Meaningful to the person who lives it" },
-          { label: "Meaning", icon: "meaning", relation: "carries" },
+          { label: "Favorable AI response", detail: "Text can feel personally meaningful", icon: "text" },
+          { label: "Meaning", icon: "meaning", relation: "can feel personal" },
           {
             label: "Shared understanding",
             detail: "Text can communicate it, but this bridge is not yet established.",
@@ -1386,7 +1386,7 @@ export function AiFactoryMotif({ variant, embeddingLane = "comparison" }: { vari
             disconnected: true,
           },
           {
-            label: "Value for others",
+            label: "Meaningful difference",
             detail: "Realized in relationships; not yet demonstrated.",
             icon: "value",
             relation: "must be substantiated",

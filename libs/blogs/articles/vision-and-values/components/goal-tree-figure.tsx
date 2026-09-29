@@ -7,14 +7,11 @@ export function GoalTreeFigure() {
     { id: "goal", label: "Earn from teaching", tier: "goal" },
     { id: "o1", label: "Reusable lessons", tier: "opportunity" },
     { id: "o2", label: "Educator audience", tier: "opportunity" },
-    { id: "o3", label: "Publishing support", tier: "opportunity" },
     { id: "s1", label: "Lesson workbook", tier: "solution" },
     { id: "s2", label: "Teaching guides", tier: "solution" },
     { id: "s3", label: "Educator newsletter", tier: "solution" },
-    { id: "s4", label: "Assisted publishing", tier: "solution" },
     { id: "e1", label: "Test demand", tier: "experiment" },
     { id: "e2", label: "Pilot a chapter", tier: "experiment" },
-    { id: "e3", label: "Measure net income", tier: "experiment" },
   ] as const;
   const stages = [
     { label: "Goal", kind: "goal", example: "goal", relation: "" },
@@ -53,11 +50,11 @@ export function GoalTreeFigure() {
           <div
             className="goal-hierarchy"
             role="img"
-            aria-label="A governing goal branches to three opportunities, four solutions, and three experiments"
+            aria-label="A governing goal branches to two opportunities, three solutions, and two experiments"
           >
             <svg
               className="goal-hierarchy__connections"
-              viewBox="0 0 1000 600"
+              viewBox="0 0 720 600"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
@@ -74,21 +71,21 @@ export function GoalTreeFigure() {
                   <path d="M 0 0 L 8 4 L 0 8 z" />
                 </marker>
               </defs>
-              <path d="M 590 120 V 150 M 335 150 H 840" />
+              <path d="M 455 96 V 150 M 320 150 H 590" />
               <path
-                d="M 335 150 V 180 M 590 150 V 180 M 840 150 V 180"
+                d="M 320 150 V 180 M 590 150 V 180"
                 markerEnd="url(#goal-hierarchy-arrow)"
               />
 
-              <path d="M 335 268 V 298 M 250 298 H 420" />
+              <path d="M 320 252 V 298 M 230 298 H 410" />
               <path
-                d="M 250 298 V 330 M 420 298 V 330 M 590 268 V 330 M 840 268 V 330"
+                d="M 230 298 V 330 M 410 298 V 330 M 590 252 V 330"
                 markerEnd="url(#goal-hierarchy-arrow)"
               />
 
-              <path d="M 250 418 V 448 M 200 448 H 360" />
+              <path d="M 230 402 V 448 M 180 448 H 330" />
               <path
-                d="M 200 448 V 480 M 360 448 V 480 M 840 418 V 480"
+                d="M 180 448 V 480 M 330 448 V 480"
                 markerEnd="url(#goal-hierarchy-arrow)"
               />
             </svg>

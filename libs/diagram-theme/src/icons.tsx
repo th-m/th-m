@@ -118,6 +118,10 @@ export function AiFactoryIconGlyph({ kind }: { kind: AiFactoryIconKind }) {
       </defs>
       {kind === "vision" ? <VisionGlyph /> : null}
       {kind === "value" ? <ValueGlyph /> : null}
+      {kind === "constraint" ? <>
+        <path className="ai-factory-icon__constraint-boundary" d="M56 40H36V120H56M104 40H124V120H104" />
+        <SelfGlyph />
+      </> : null}
       {kind === "self" ? <SelfGlyph /> : null}
       {kind === "trigger" ? <path className="ai-factory-icon__trigger-active" d="M60 64L76 80L60 96M84 64L100 80L84 96" /> : null}
       {kind === "contact" ? <>
@@ -191,6 +195,24 @@ export function AiFactoryIconGlyph({ kind }: { kind: AiFactoryIconKind }) {
         <rect className="ai-factory-icon__graph-context-node ai-factory-icon__graph-context-node--source" x="29" y="109" width="14" height="14" />
         <circle className="ai-factory-icon__graph-context-node" cx="124" cy="116" r="7" />
       </> : null}
+      {kind === "strategy" ? (
+        <g className="ai-factory-icon__strategy">
+          <path className="ai-factory-icon__strategy-value-path" d="M80 48V64" />
+          <path className="ai-factory-icon__strategy-decision" d="M80 64L96 80L80 96L64 80Z" />
+          <path className="ai-factory-icon__strategy-goal-path" d="M80 96V104M48 112V108Q48 104 52 104H108Q112 104 112 108V112" />
+          <g transform="translate(80 28)">
+            <circle className="ai-factory-icon__strategy-value-core" r="3" />
+            <path className="ai-factory-icon__strategy-value-rays" d="M0 -16V-8M0 8V16M-16 0H-8M8 0H16M-12 -12L-6 -6M6 6L12 12M12 -12L6 -6M-6 6L-12 12" />
+          </g>
+          {[48, 112].map(x => (
+            <g className="ai-factory-icon__strategy-goal" transform={`translate(${x} 132)`} key={x}>
+              <circle r="6" />
+              <circle className="ai-factory-icon__strategy-goal-boundary" r="14" />
+              <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20" />
+            </g>
+          ))}
+        </g>
+      ) : null}
       {kind === "goal" ? <><IconMorpheme showCenter={false} /><VisionGlyph /></> : null}
       {kind === "opportunity" ? <>
         <path className="ai-factory-icon__opportunity-branches" d="M80 136V112C80 86 44 84 44 56M80 112C80 86 116 84 116 56" />

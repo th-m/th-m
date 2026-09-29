@@ -31,7 +31,10 @@ asset resolution; `ui` owns reusable interface primitives.
   composes labeled steps using the canonical diagram-theme icons. Keep complete
   semantics in the article and derive both views from the same scene data.
 - `article-bundle-graph/`: the responsive six-essay AI Factory dependency graph
-  shared by the home page and canonical article composition.
+  shared by the home page and canonical article composition. Each linked title
+  uses `AiFactorySeriesGraphic`, the same icon pairs and flywheel as the motif
+  inventory. Every reading column retains the connected graph; narrow columns
+  use compact cards and scroll horizontally below the minimum readable width.
 - `neural-training-figure/`: reusable training walkthrough, styles, and tests.
 
 Canonical MDX receives the shared vocabulary from its renderer; it does not
@@ -44,6 +47,13 @@ claim. Use `ArticleLink slug="..."` for another essay, `ExternalLink href="..."`
 for a reference, and `BlogLink href="..."` for other destinations. Ordinary
 Markdown supplies subheadings and tables. The renderer maps Markdown tables
 to the responsive Table and `P` to Paragraph.
+
+Import the series map with `import { ArticleBundleGraph } from "@th-m/blogs/components"`.
+Use `<ArticleBundleGraph posts={manifest.posts} />` on a home page to filter to
+published essays. In an article's asset factory, render
+`<ArticleBundleGraph className="home-graph--article" currentSlug="vision-and-values" nextSlug="understanding-and-bottlenecks" />`.
+Omit `posts` for the canonical six essays; `currentSlug` and `nextSlug` are optional.
+The component imports its own visual styles and uses the host's `BlogLinkProvider`.
 
 ## Key Terms
 

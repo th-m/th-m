@@ -1,7 +1,7 @@
 /** Stable renderer keys, in inventory order. Legacy truth and morpheme keys keep existing links working. */
 export const aiFactoryIconKinds = [
-  "truth", "coherence", "correspondence", "consequence", "vision", "meaning", "goal", "opportunity", "solution", "experiment", "value",
-  "morpheme-diffuse", "morpheme-refined", "term-of-art", "understanding", "inference", "bottleneck",
+  "truth", "coherence", "correspondence", "consequence", "vision", "meaning", "goal", "strategy", "opportunity", "solution", "experiment", "value",
+  "morpheme-diffuse", "morpheme-refined", "term-of-art", "understanding", "inference", "constraint", "bottleneck",
   "implementation", "automation", "ontology-node", "typed-relation", "disconnected", "operator",
   "text", "label", "token", "embedding", "slop-fault", "slop-drift", "slop-decay", "self", "others", "agents", "contact", "threshold", "trigger",
   "knowledge-factory", "factory-worker",
@@ -63,6 +63,11 @@ export const aiFactoryIconCatalog: Readonly<Record<AiFactoryIconKind, AiFactoryI
     definition: "A desired outcome that directs action and provides a reference for judging progress.",
     visualGrammar: "Solid gold crosshairs and a central circle give direction within a larger dotted boundary. The dotted boundary incentivizes movement toward the desired outcome; it does not imply an imprecise goal.",
   },
+  strategy: {
+    semanticRole: "concept", iconId: "strategy", title: "Strategy",
+    definition: "A revisable approach that connects values, decisions, and goals to guide coordinated action.",
+    visualGrammar: "One value mark sits above an open, dotted information-blue decision diamond; two goal marks sit below it. A solid gold path connects the value to the decision, while dotted neutral paths connect the decision to the goals. The dotted diamond expresses a choice still taking shape. The counts illustrate a simplified example, not fixed requirements, and blue does not certify the decision.",
+  },
   opportunity: {
     semanticRole: "concept", iconId: "opportunity", title: "Opportunity",
     definition: "A path toward meaning or value: a possibility worth exploring in pursuit of a goal.",
@@ -108,6 +113,11 @@ export const aiFactoryIconCatalog: Readonly<Record<AiFactoryIconKind, AiFactoryI
     definition: "Drawing conclusions or predictions from premises, evidence, or learned patterns.",
     visualGrammar: "One filled input branches along dotted paths to two equal outlined informational triangles and four solid text-like continuations. Dots express predictive expansion; a gold text segment selects one possibility without verifying it. The counts illustrate multiplication, not a required sampling procedure.",
   },
+  constraint: {
+    semanticRole: "constraint", iconId: "constraint", title: "Constraint",
+    definition: "A boundary that limits available choices while leaving room to act within it.",
+    visualGrammar: "Two opposing, solid gray brackets surround a small gold dot. The brackets define a bounded space; the dot represents agency within it. Solid strokes indicate an established boundary, not a blockage or a violation.",
+  },
   bottleneck: {
     semanticRole: "constraint", iconId: "bottleneck", title: "Bottleneck",
     definition: "A limiting condition whose capacity restricts the flow or progress of a larger process.",
@@ -136,7 +146,7 @@ export const aiFactoryIconCatalog: Readonly<Record<AiFactoryIconKind, AiFactoryI
   disconnected: {
     semanticRole: "relationship state", iconId: "disconnected", title: "Disconnected",
     definition: "A state in which a connection between two sides has not been established.",
-    visualGrammar: "Two terminated gray edges are separated by a gold cross. This denotes a missing connection, not mathematical inequality.",
+    visualGrammar: "Two terminated gray edges are separated by a red cross. This denotes a missing connection, not mathematical inequality.",
   },
   operator: {
     semanticRole: "operation", iconId: "operator", title: "Operator",

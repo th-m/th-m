@@ -1,14 +1,41 @@
 import { Children, cloneElement, isValidElement, type HTMLAttributes, type ReactNode, type TableHTMLAttributes } from "react";
+import { AiFactoryIcon } from "@th-m/diagram-theme/icons";
+import type { AiFactoryIconKind } from "@th-m/diagram-theme/icon-catalog";
 import { Card, CardContent, CardHeader, CardTitle, HoverCard, HoverCardContent, HoverCardTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@th-m/ui";
 import { BlogLink } from "./links";
 
-export function Section({ index, title, children }: { index?: string; title: string; children: ReactNode }) {
+export function Section({ index, title, children, collapsible = false, icon }: {
+  index?: string;
+  title: string;
+  children: ReactNode;
+  collapsible?: boolean;
+  icon?: AiFactoryIconKind;
+}) {
   return (
     <section className="article-outline__section">
       <p className="article-outline__index">{index ?? ""}</p>
       <div className="article-outline__content">
-        <h2>{title}</h2>
-        {children}
+        {collapsible ? (
+          <details className="article-outline__disclosure">
+            <summary>
+              <h2>
+                {icon ? (
+                  <span className="article-outline__section-icon" aria-hidden="true">
+                    <AiFactoryIcon kind={icon} />
+                  </span>
+                ) : null}
+                <span>{title}</span>
+                <span className="article-outline__disclosure-indicator" aria-hidden="true" />
+              </h2>
+            </summary>
+            <div className="article-outline__disclosure-content">{children}</div>
+          </details>
+        ) : (
+          <>
+            <h2>{title}</h2>
+            {children}
+          </>
+        )}
       </div>
     </section>
   );

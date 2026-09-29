@@ -1,12 +1,12 @@
 import * as React from "react";
 import { CardSpotlight } from "@th-m/ui";
 import { BlogLink } from "../links";
+import { AiFactorySeriesGraphic } from "../ai-factory-motif/ai-factory-motif";
+import "./article-bundle-graph.css";
 import {
   articleBundleEdges,
-  articleBundleMobileNodes,
   articleBundleNodes,
   BUNDLE_VIEWBOX,
-  MOBILE_BUNDLE_VIEWBOX,
   bundleNodeCenter,
   type BundleNode,
   type BundleNodeKind,
@@ -64,6 +64,7 @@ function EdgeLayer({ className, markerId, nodes, viewBox }: EdgeLayerProps) {
     <svg
       className={["home-graph__edges", className].join(" ")}
       viewBox={`0 0 ${viewBox.width} ${viewBox.height}`}
+      preserveAspectRatio="none"
       aria-hidden="true"
       focusable="false"
     >
@@ -99,7 +100,7 @@ function EdgeLayer({ className, markerId, nodes, viewBox }: EdgeLayerProps) {
 
 /**
  * The shared AI Factory essay-bundle graph used on the home page and inside
- * the opening article. Supplying posts filters it to the published manifest;
+ * any article. Supplying posts filters it to the published manifest;
  * omitting posts renders the canonical six-essay sequence.
  */
 export function ArticleBundleGraph({ posts, className, currentSlug, nextSlug }: ArticleBundleGraphProps) {
@@ -107,14 +108,12 @@ export function ArticleBundleGraph({ posts, className, currentSlug, nextSlug }: 
   const instanceId = React.useId().replace(/:/g, "");
   const bySlug = new Map(posts?.map((post) => [post.slug, post]));
   const nodes = posts ? articleBundleNodes.filter((node) => bySlug.has(node.slug)) : articleBundleNodes;
-  const mobileNodes = articleBundleMobileNodes.filter((node) => nodes.some(({ slug }) => slug === node.slug));
-  const mobileBySlug = new Map(mobileNodes.map((node) => [node.slug, node]));
   if (nodes.length === 0) return null;
 
   const { width: viewWidth, height: viewHeight } = BUNDLE_VIEWBOX;
 
   return (
-    <section className={["home-graph", className].filter(Boolean).join(" ")} aria-labelledby={titleId}>
+    <section className={["home-graph", "ai-factory-visual-language", className].filter(Boolean).join(" ")} aria-labelledby={titleId}>
       <header className="home-graph__header">
         <h2 id={titleId}>AI Factory</h2>
         <p className="home-graph__lede">
@@ -123,7 +122,7 @@ export function ArticleBundleGraph({ posts, className, currentSlug, nextSlug }: 
       </header>
 
       {nextSlug && <p className="home-graph__next"><BlogLink href={`/writing/${nextSlug}`}>Next: {nodes.find(node => node.slug === nextSlug)?.title ?? nextSlug} →</BlogLink></p>}
-      <div className="home-graph__viewport">
+      <div className="home-graph__viewport" role="region" aria-label="AI Factory article relationships" tabIndex={0}>
         <div className="home-graph__frame">
           <EdgeLayer
             className="home-graph__edges--desktop"
@@ -131,16 +130,8 @@ export function ArticleBundleGraph({ posts, className, currentSlug, nextSlug }: 
             nodes={nodes}
             viewBox={BUNDLE_VIEWBOX}
           />
-          <EdgeLayer
-            className="home-graph__edges--mobile"
-            markerId={`${instanceId}-mobile`}
-            nodes={mobileNodes}
-            viewBox={MOBILE_BUNDLE_VIEWBOX}
-          />
-
           {nodes.map((node) => {
             const post = bySlug.get(node.slug);
-            const mobileNode = mobileBySlug.get(node.slug);
             const title = post?.title ?? node.title;
             const description = post?.description ?? node.summary;
             return (
@@ -152,10 +143,6 @@ export function ArticleBundleGraph({ posts, className, currentSlug, nextSlug }: 
                   top: `${(node.y / viewHeight) * 100}%`,
                   width: `${(node.width / viewWidth) * 100}%`,
                   height: `${(node.height / viewHeight) * 100}%`,
-                  "--home-node-mobile-left": `${((mobileNode?.x ?? node.x) / MOBILE_BUNDLE_VIEWBOX.width) * 100}%`,
-                  "--home-node-mobile-top": `${((mobileNode?.y ?? node.y) / MOBILE_BUNDLE_VIEWBOX.height) * 100}%`,
-                  "--home-node-mobile-width": `${((mobileNode?.width ?? node.width) / MOBILE_BUNDLE_VIEWBOX.width) * 100}%`,
-                  "--home-node-mobile-height": `${((mobileNode?.height ?? node.height) / MOBILE_BUNDLE_VIEWBOX.height) * 100}%`,
                 } as React.CSSProperties}
               >
                 <BlogLink
@@ -168,6 +155,7 @@ export function ArticleBundleGraph({ posts, className, currentSlug, nextSlug }: 
                     <span className="home-graph__node-kind">{KIND_LABEL[node.kind]}</span>
                     <span className="home-graph__node-order">{node.order}</span>
                   </span>
+                  <AiFactorySeriesGraphic slug={node.slug} compact className="home-graph__node-graphic" />
                   <span className="home-graph__node-title">{title}</span>
                   <span className="home-graph__node-desc" aria-hidden="true">{node.summary}</span>
                   <span className="home-graph__node-cta" aria-hidden="true">

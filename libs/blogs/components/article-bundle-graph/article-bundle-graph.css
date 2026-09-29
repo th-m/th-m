@@ -20,21 +20,34 @@
   font-size: clamp(14px, 1.2vw, 17px);
   line-height: 1.7;
 }
-.home-graph__viewport { overflow: hidden; padding-bottom: 8px; }
-.home-graph__frame { position: relative; width: 100%; min-width: 0; aspect-ratio: 960 / 600; }
+.home-graph__viewport { container: article-bundle / inline-size; overflow-x: auto; padding-bottom: 8px; }
+.home-graph__viewport:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
+.home-graph__frame { position: relative; width: 100%; max-width: 960px; min-width: 480px; margin-inline: auto; aspect-ratio: 960 / 1120; }
 .home-graph__edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .home-graph__edge { fill: none; stroke: var(--color-border-strong); stroke-width: 1.5; }
 .home-graph__arrow { fill: var(--color-primary); stroke: none; }
-.home-graph__edges--mobile { display: none; }
 .home-graph__node { position: absolute; }
 .home-graph__node-link {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   height: 100%;
-  padding: clamp(10px, 1.3vw, 18px);
+  padding: 16px;
   color: inherit;
+  font-family: var(--font-sans);
+  line-height: 1.4;
+  text-decoration: none;
 }
+.home-graph .home-graph__node-link { text-decoration: none; }
+.home-graph__node-graphic.ai-factory-series-map__equation {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.home-graph__node-graphic .ai-factory-series-map__pair,
+.home-graph__node-graphic .ai-factory-series-map__flywheel { height: 112px; }
 .home-graph__node-link:hover .home-graph__node-title,
 .home-graph__node-link:focus-visible .home-graph__node-title { color: var(--color-primary); }
 .home-graph__node-link:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -3px; }
@@ -50,8 +63,9 @@
 }
 .home-graph__node-order { color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
 .home-graph__node-title {
+  text-align: center;
   font-family: var(--font-display);
-  font-size: clamp(13px, 1.6vw, 20px);
+  font-size: 20px;
   font-weight: 430;
   line-height: 1.05;
   letter-spacing: -.01em;
@@ -61,7 +75,7 @@
 .home-graph__node-desc {
   margin-top: auto;
   color: var(--color-foreground-muted);
-  font-size: clamp(10px, .85vw, 12px);
+  font-size: 12px;
   line-height: 1.45;
 }
 .home-graph__node-cta {
@@ -76,7 +90,7 @@
 .home-graph__node-link:hover .home-graph__node-cta,
 .home-graph__node-link:focus-visible .home-graph__node-cta { color: var(--color-foreground-strong); }
 .home-graph__node--hub { border-color: var(--color-border-strong); }
-.home-graph__node--hub .home-graph__node-title { font-size: clamp(15px, 1.9vw, 24px); }
+.home-graph__node--hub .home-graph__node-title { font-size: 24px; }
 
 .article-outline__content .home-graph--article {
   width: 100%;
@@ -85,26 +99,6 @@
   border-top: 1px solid var(--color-border);
 }
 
-@media (max-width: 680px) {
-  .home-graph { padding-left: 0; padding-right: 0; }
-  .home-graph__frame { aspect-ratio: 360 / 560; }
-  .home-graph__edges--desktop { display: none; }
-  .home-graph__edges--mobile { display: block; }
-  .home-graph__node {
-    left: var(--home-node-mobile-left) !important;
-    top: var(--home-node-mobile-top) !important;
-    width: var(--home-node-mobile-width) !important;
-    height: var(--home-node-mobile-height) !important;
-  }
-  .home-graph__node-link { gap: 5px; min-height: 44px; padding: 9px; }
-  .home-graph__node-kind,
-  .home-graph__node-order { font-size: 7px; letter-spacing: .12em; }
-  .home-graph__node-title { font-size: clamp(10px, 3.2vw, 13px); line-height: 1.08; }
-  .home-graph__node--hub .home-graph__node-title { font-size: clamp(14px, 4.3vw, 18px); }
-  .home-graph__node-desc { display: none; }
-  .home-graph__node-cta { margin-top: auto; font-size: 9px; }
-  .home-graph__node-cta-label { display: none; }
-}
 /* The article variant keeps related reading subordinate to the conclusion. */
 .article-outline__content .home-graph--article { padding: 28px 0; }
 .home-graph--article .home-graph__header { padding-bottom: 12px; }
@@ -112,13 +106,25 @@
 .article-outline__content .home-graph--article .home-graph__lede { margin-top: 12px; font: 14px/1.6 var(--font-sans); }
 .home-graph__node-link[aria-current="page"] { outline: 1px solid var(--color-primary); outline-offset: -1px; }
 .article-outline__content .home-graph__next { font: 15px/1.6 var(--font-sans); margin: 12px 0 24px; }
-@media (max-width: 720px) {
-  .home-graph--article .home-graph__frame { display: grid; gap: 12px; aspect-ratio: auto; }
-  .home-graph--article .home-graph__edges { display: none; }
-  .home-graph--article .home-graph__node { position: static; width: auto !important; height: auto !important; }
-  .home-graph--article .home-graph__node-link { padding: 16px; }
-  .home-graph--article .home-graph__node-title { font-size: 20px; }
-  .home-graph--article .home-graph__node-kind, .home-graph--article .home-graph__node-order { font-size: 10px; }
-  .home-graph--article .home-graph__node-desc, .home-graph--article .home-graph__node-cta-label { display: block; }
-  .home-graph--article .home-graph__node-desc { font-size: 13px; }
+/* Preserve the graph topology in every reading column. Compact cards keep
+   titles and concept graphics; descriptions remain in each link's name. */
+@container article-bundle (max-width: 959px) {
+  .home-graph__frame { height: 1040px; aspect-ratio: auto; }
+  .home-graph__node-link { padding: 12px; }
+  .home-graph__node-title { font-size: 18px; }
+  .home-graph__node--hub .home-graph__node-title { font-size: 22px; }
+  .home-graph__node-graphic .ai-factory-series-map__pair,
+  .home-graph__node-graphic .ai-factory-series-map__flywheel { height: 96px; }
+}
+@container article-bundle (max-width: 650px) {
+  .home-graph__frame { height: 800px; }
+  .home-graph__node-link { padding: 10px; gap: 8px; }
+  .home-graph__node-meta { gap: 4px; }
+  .home-graph__node-kind, .home-graph__node-order { font-size: 8px; letter-spacing: .06em; }
+  .home-graph__node-title { font-size: 16px; line-height: 1.15; }
+  .home-graph__node--hub .home-graph__node-title { font-size: 18px; }
+  .home-graph__node-desc { display: none; }
+  .home-graph__node-cta { margin-top: auto; letter-spacing: .04em; }
+  .home-graph__node-graphic .ai-factory-series-map__pair,
+  .home-graph__node-graphic .ai-factory-series-map__flywheel { height: 72px; }
 }

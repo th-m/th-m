@@ -16,18 +16,20 @@ export function GoverningLoopFigure() {
         className="article-loop"
         aria-label="Governing values reproduce themselves through metrics, decisions, consequences, and filtered data"
       >
-        <div className="article-loop__chain">
-          {governingLoop.map((node, index) => (
-            <Fragment key={node}>
-              <div className="article-loop__node">{node}</div>
-              {index < governingLoop.length - 1 ? (
-                <div className="article-loop__arrow" aria-hidden="true">↓</div>
-              ) : null}
-            </Fragment>
-          ))}
-        </div>
-        <div className="article-loop__back" aria-hidden="true">
-          <span>appears to confirm</span>
+        <div className="article-loop__content">
+          <div className="article-loop__chain">
+            {governingLoop.map((node, index) => (
+              <Fragment key={node}>
+                <div className="article-loop__node">{node}</div>
+                {index < governingLoop.length - 1 ? (
+                  <div className="article-loop__arrow" aria-hidden="true">↓</div>
+                ) : null}
+              </Fragment>
+            ))}
+          </div>
+          <div className="article-loop__back" aria-hidden="true">
+            <span>appears to confirm</span>
+          </div>
         </div>
       </div>
       <figcaption>

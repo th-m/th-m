@@ -7,6 +7,7 @@
 
 .strategy-map__viewport {
   width: 100%;
+  margin-inline: auto;
   overflow-x: auto;
   border: 1px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
   background:
@@ -22,19 +23,11 @@
 
 .strategy-map {
   position: relative;
-  min-width: 760px;
-  height: 440px;
+  width: min(100%, 720px);
+  margin-inline: auto;
+  min-width: 640px;
+  height: 608px;
   isolation: isolate;
-}
-
-.strategy-map::before {
-  content: "";
-  position: absolute;
-  top: 100px;
-  bottom: 120px;
-  left: 72.5%;
-  z-index: -2;
-  border-left: 1px dashed color-mix(in srgb, var(--color-foreground) 14%, transparent);
 }
 
 .strategy-map__connections {
@@ -50,6 +43,13 @@
 }
 
 .strategy-map__connections path {
+  vector-effect: non-scaling-stroke;
+}
+
+.strategy-map__boundary {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 
@@ -80,8 +80,8 @@
   text-transform: uppercase;
 }
 
-.strategy-map__field-label--hierarchy { left: 43%; transform: translateX(-50%); }
-.strategy-map__field-label--stakeholders { left: 84%; transform: translateX(-50%); }
+.strategy-map__field-label--hierarchy { left: calc(424 / 720 * 100%); transform: translateX(-50%); }
+.strategy-map__field-label--stakeholders { top: 456px; left: calc(424 / 720 * 100%); transform: translateX(-50%); }
 
 .strategy-map__relation {
   position: absolute;
@@ -98,8 +98,8 @@
 }
 
 .strategy-map__relation--constraint {
-  top: 202px;
-  left: 26%;
+  top: 216px;
+  left: calc(262 / 720 * 100%);
   transform: translateX(-50%);
   color: var(--strategy-map-institutional);
 }
@@ -108,10 +108,10 @@
   color: var(--color-primary);
 }
 
-.strategy-map__relation--direction { top: 137px; left: 44.2%; }
-.strategy-map__relation--coordination { top: 260px; left: 44.2%; }
-.strategy-map__relation--customer { top: 164px; left: 61%; }
-.strategy-map__relation--partner { top: 238px; left: 59%; }
+.strategy-map__relation--direction { top: 128px; left: calc(424 / 720 * 100%); transform: translateX(-50%); }
+.strategy-map__relation--coordination { top: 278px; left: calc(440 / 720 * 100%); }
+.strategy-map__relation--customer { top: 446px; left: calc(232 / 720 * 100%); }
+.strategy-map__relation--partner { top: 446px; left: calc(536 / 720 * 100%); }
 
 .strategy-map__node {
   position: absolute;
@@ -119,7 +119,7 @@
   align-content: center;
   gap: 5px;
   min-height: 68px;
-  padding: 10px;
+  padding: 8px;
   transform: translateX(-50%);
   border: 1px solid currentColor;
   background: color-mix(in srgb, var(--color-background) 92%, currentColor 8%);
@@ -127,11 +127,45 @@
   text-align: left;
 }
 
-.strategy-map__node > span {
+.strategy-map__node--with-icon {
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 6px;
+}
+
+.strategy-map__icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 28px;
+}
+
+.strategy-map__identity {
+  position: absolute;
+  top: 20px;
+  left: 4%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 80px;
+  color: var(--color-primary);
+  font: 10px/1 var(--font-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.strategy-map__identity .ai-factory-icon { width: 80px; }
+
+/* The compact three-dot glyph needs less optical whitespace at node size. */
+.strategy-map__icon .ai-factory-icon--others { transform: scale(1.75); }
+
+.strategy-map__node--with-icon > .strategy-map__node-label,
+.strategy-map__node--with-icon > strong { grid-column: 2; }
+
+.strategy-map__node-label {
   color: currentColor;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.13em;
+  font-size: 9px;
+  letter-spacing: 0.08em;
   line-height: 1;
   text-transform: uppercase;
 }
@@ -146,47 +180,47 @@
 }
 
 .strategy-map__node--governing {
-  top: 32px;
-  width: 20%;
+  top: 48px;
+  width: calc(176 / 720 * 100%);
   color: var(--color-primary);
 }
 
-.strategy-map__node--governing-1 { left: 31%; }
-.strategy-map__node--governing-2 { left: 55%; }
+.strategy-map__node--governing-1 { left: calc(320 / 720 * 100%); }
+.strategy-map__node--governing-2 { left: calc(528 / 720 * 100%); }
 
 .strategy-map__node--strategy {
-  top: 176px;
-  left: 43%;
-  width: 24%;
+  top: 208px;
+  left: calc(424 / 720 * 100%);
+  width: calc(208 / 720 * 100%);
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-background) 84%, var(--color-primary) 16%);
 }
 
 .strategy-map__node--external {
-  top: 176px;
-  left: 12.5%;
-  width: 17%;
+  top: 208px;
+  left: calc(114 / 720 * 100%);
+  width: calc(180 / 720 * 100%);
   color: var(--strategy-map-institutional);
 }
 
 .strategy-map__node--subgoal {
-  top: 324px;
-  width: 16%;
+  top: 340px;
+  width: calc(144 / 720 * 100%);
   color: var(--color-foreground);
 }
 
-.strategy-map__node--subgoal-1 { left: 20%; }
-.strategy-map__node--subgoal-2 { left: 43%; }
-.strategy-map__node--subgoal-3 { left: 66%; }
+.strategy-map__node--subgoal-1 { left: calc(224 / 720 * 100%); }
+.strategy-map__node--subgoal-2 { left: calc(424 / 720 * 100%); }
+.strategy-map__node--subgoal-3 { left: calc(624 / 720 * 100%); }
 
 .strategy-map__node--stakeholder {
-  left: 84%;
-  width: 17%;
+  top: 508px;
+  width: calc(160 / 720 * 100%);
   color: var(--strategy-map-relational);
 }
 
-.strategy-map__node--customer { top: 120px; }
-.strategy-map__node--partner { top: 232px; }
+.strategy-map__node--customer { left: calc(224 / 720 * 100%); }
+.strategy-map__node--partner { left: calc(624 / 720 * 100%); }
 
 @media (max-width: 760px) {
   .strategy-map__viewport {

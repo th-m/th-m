@@ -33,7 +33,7 @@ describe("AiFactoryMotif", () => {
   });
 
   it.each([
-    ["experience-but-lacking", "Personal meaning is not yet shared value", "Experience", "Shared understanding"],
+    ["experience-but-lacking", "personal validation effect", "Text", "Shared understanding"],
     ["model-priorities-and-goal-fit", "Fluent output is not value insight", "Training priorities", "Your actual goal"],
     ["vision-to-morpheme", "Vision becomes an idea", "Vision", "Idea"],
     ["refinement-and-discipline-to-term-of-art", "Refinement and discipline establish a term of art", "Refinement", "Term of art"],
@@ -377,15 +377,18 @@ describe("AiFactoryMotif", () => {
     expect(diagram.closest("figure")).toHaveAttribute("data-variant", "term-of-art-to-implementation");
   });
 
-  it("distinguishes personal meaning from uncommunicated meaning and unsubstantiated value", () => {
+  it("distinguishes personally meaningful text from uncommunicated meaning and unsubstantiated value", () => {
     render(<AiFactoryMotif variant="experience-but-lacking" />);
 
-    const diagram = screen.getByRole("img", { name: /Personal meaning is not yet shared value/ });
+    const diagram = screen.getByRole("img", { name: /personal validation effect/ });
     for (const kind of ["meaning", "text", "understanding", "value"]) {
       expect(diagram.querySelector(`.ai-factory-icon--${kind}`)).toBeInstanceOf(SVGElement);
     }
     expect(diagram.querySelector(".ai-factory-icon--vision")).not.toBeInTheDocument();
-    expect(diagram).toHaveTextContent("Experience");
+    expect(diagram).toHaveTextContent("FAVORABLE AI RESPONSE");
+    expect(diagram).toHaveTextContent("Text");
+    expect(diagram).not.toHaveTextContent("Experience");
+    expect(diagram.querySelector(".ai-factory-icon--text")).toHaveAttribute("transform", "translate(117 184) scale(0.5) translate(-80 -80)");
     expect(diagram).not.toHaveTextContent("Meaning is present.");
     expect(diagram).not.toHaveTextContent("significant to me");
     expect(diagram).not.toHaveTextContent("lived, felt, personal");
@@ -405,7 +408,7 @@ describe("AiFactoryMotif", () => {
   it("leaves missing bridges unlabeled while preserving the disconnect marks and outcome explanations", () => {
     render(<AiFactoryMotif variant="experience-but-lacking" />);
 
-    const diagram = screen.getByRole("img", { name: /Personal meaning is not yet shared value/ });
+    const diagram = screen.getByRole("img", { name: /personal validation effect/ });
     const labels = diagram.querySelector(".ai-factory-motif__connectors")!.querySelectorAll(".ai-factory-motif__connector-label--on-edge");
     expect(labels).toHaveLength(0);
     expect(diagram).not.toHaveTextContent("NOT SHARED");
@@ -422,27 +425,27 @@ describe("AiFactoryMotif", () => {
   it("frames leads to on the text-to-understanding edge with room for both icons and the arrowhead", () => {
     render(<AiFactoryMotif variant="experience-but-lacking" />);
 
-    const diagram = screen.getByRole("img", { name: /Personal meaning is not yet shared value/ });
+    const diagram = screen.getByRole("img", { name: /personal validation effect/ });
     const communication = diagram.querySelector('[data-outcome="communication"]')!;
     const label = communication.querySelector(".ai-factory-motif__connector-label--on-edge")!;
     expect(label).toHaveTextContent("LEADS TO");
-    expect(label.querySelector("text")).toHaveAttribute("x", "600");
+    expect(label.querySelector("text")).toHaveAttribute("x", "616");
     expect(label.querySelector("text")).toHaveAttribute("y", "112");
     expect(label.querySelector("text")).toHaveAttribute("dominant-baseline", "middle");
-    expect(label.querySelector("rect")).toHaveAttribute("x", "570");
+    expect(label.querySelector("rect")).toHaveAttribute("x", "586");
     expect(label.querySelector("rect")).toHaveAttribute("y", "104");
     expect(label.querySelector("rect")).toHaveAttribute("width", "60");
     expect(label.querySelector("rect")).toHaveAttribute("height", "16");
-    expect(communication.querySelector('[data-relationship="text-to-understanding"]')).toHaveAttribute("d", "M556 112H652");
-    expect(communication.querySelector(".ai-factory-icon--text")).toHaveAttribute("transform", "translate(532 112) scale(0.32) translate(-80 -80)");
-    expect(communication.querySelector(".ai-factory-icon--understanding")).toHaveAttribute("transform", "translate(684 112) scale(0.4) translate(-80 -80)");
+    expect(communication.querySelector('[data-relationship="text-to-understanding"]')).toHaveAttribute("d", "M572 112H668");
+    expect(communication.querySelector(".ai-factory-icon--text")).toHaveAttribute("transform", "translate(548 112) scale(0.32) translate(-80 -80)");
+    expect(communication.querySelector(".ai-factory-icon--understanding")).toHaveAttribute("transform", "translate(700 112) scale(0.4) translate(-80 -80)");
     expect(diagram.querySelectorAll(".ai-factory-motif__connector-label--on-edge")).toHaveLength(1);
   });
 
   it("shows text leading to shared understanding and value within a relationship", () => {
     render(<AiFactoryMotif variant="experience-but-lacking" />);
 
-    const diagram = screen.getByRole("img", { name: /Personal meaning is not yet shared value/ });
+    const diagram = screen.getByRole("img", { name: /personal validation effect/ });
     const communication = diagram.querySelector('[data-outcome="communication"]');
     expect(communication?.querySelector(".ai-factory-icon--text")).toBeInTheDocument();
     expect(communication?.querySelector(".ai-factory-icon--understanding")).toBeInTheDocument();
@@ -461,7 +464,7 @@ describe("AiFactoryMotif", () => {
     expect(value?.querySelector(".ai-factory-icon--others")).toHaveAttribute("transform", "translate(712 284) scale(0.75) translate(-80 -80)");
     expect(value?.querySelector(".ai-factory-icon--value")).toHaveAttribute("transform", "translate(628 284) scale(0.4) translate(-80 -80)");
     expect(value?.querySelector('[data-relationship="value-between-people"]')).toHaveAttribute("d", "M558 284H598M658 284H686");
-    expect(value).toHaveTextContent("Value lies within relationships");
+    expect(value).toHaveTextContent("Meaningful difference");
     expect(value).toHaveTextContent("Self");
     expect(value).toHaveTextContent("Others");
   });
@@ -469,7 +472,7 @@ describe("AiFactoryMotif", () => {
   it("reuses the single self dot and three-dot others cluster without term boundaries", () => {
     render(<><AiFactoryIcon kind="self" /><AiFactoryIcon kind="others" /><AiFactoryMotif variant="experience-but-lacking" /></>);
 
-    const diagram = screen.getByRole("img", { name: /Personal meaning is not yet shared value/ });
+    const diagram = screen.getByRole("img", { name: /personal validation effect/ });
     for (const kind of ["self", "others"] as const) {
       const standalone = screen.getByRole("img", { name: kind === "self" ? /^Self:/ : /^Others:/ });
       const composed = diagram.querySelector(`.ai-factory-icon--${kind}`)!;
@@ -489,7 +492,7 @@ describe("AiFactoryMotif", () => {
     render(<><AiFactoryIcon kind="disconnected" /><AiFactoryMotif variant="experience-but-lacking" /></>);
 
     const standalone = screen.getByRole("img", { name: /^Disconnected:/ });
-    const diagram = screen.getByRole("img", { name: /Personal meaning is not yet shared value/ });
+    const diagram = screen.getByRole("img", { name: /personal validation effect/ });
     for (const icon of [standalone, ...diagram.querySelectorAll(".ai-factory-icon--disconnected")]) {
       expect(icon.querySelector(".ai-factory-icon__disconnected-ends")).toHaveAttribute("d", "M32 80H56M56 68V92M104 68V92M104 80H128");
       expect(icon.querySelector(".ai-factory-icon__disconnected-mark")).toHaveAttribute("d", "M72 72L88 88M88 72L72 88");

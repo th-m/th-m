@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="strategy-v3-title strategy-v3-desc">
+<title id="strategy-v3-title">Values, decisions, and goals.</title>
+<desc id="strategy-v3-desc">Three value symbols sit above a dotted blue decision diamond, with two goal symbols below connected by dotted paths.</desc>
+<style>
+text{fill:var(--color-ink);font-family:var(--font-sans)}
+.meta{font-family:var(--font-mono);font-size:12px;letter-spacing:1px;fill:var(--color-muted)}
+.body{font-size:16px;fill:var(--color-muted)}
+.name{font-size:20px;font-weight:500}
+.rule{stroke:var(--color-rule)}
+</style>
+<rect width="1280" height="720" data-thom-role="paper"/>
+<text x="48" y="48" class="meta">STRATEGY / VALUES ABOVE · DECISION BETWEEN · GOALS BELOW</text>
+<text x="48" y="112" class="diagram-title" font-size="48">Values, decisions, and goals.</text>
+<text x="48" y="156" class="body">Rotated 180°, with an open, dotted blue diamond for a decision still taking shape.</text>
+<path d="M48 188H1232" class="rule"/>
+<g transform="translate(56 220) scale(2.2) rotate(180 80 80)"><g fill="none" stroke-width="2">
+  <path d="M48 48V52Q48 60 56 60H64Q72 60 72 68V72M112 48V52Q112 60 104 60H96Q88 60 88 68V72" stroke="var(--color-muted)" stroke-dasharray="1 5" stroke-linecap="round"/>
+  <path d="M80 96V104M32 116V112Q32 104 40 104H120Q128 104 128 112V116M80 104V116" stroke="var(--color-accent)"/>
+  <path d="M80 64L96 80L80 96L64 80Z" fill="none" stroke="#69aed5" stroke-dasharray="1 4" stroke-linecap="round"/>
+</g>
+<g transform="translate(48 28)" fill="none" stroke="var(--color-muted)" stroke-width="1.5"><circle r="6"/><circle r="14" stroke-dasharray="1 4"/><path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/></g>
+<g transform="translate(112 28)" fill="none" stroke="var(--color-muted)" stroke-width="1.5"><circle r="6"/><circle r="14" stroke-dasharray="1 4"/><path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/></g>
+<g transform="translate(32 132)"><circle r="3" fill="var(--color-accent)"/><path d="M0 -16V-8M0 8V16M-16 0H-8M8 0H16M-12 -12L-6 -6M6 6L12 12M12 -12L6 -6M-6 6L-12 12" fill="none" stroke="var(--color-muted)" stroke-width="1.5"/></g>
+<g transform="translate(80 132)"><circle r="3" fill="var(--color-accent)"/><path d="M0 -16V-8M0 8V16M-16 0H-8M8 0H16M-12 -12L-6 -6M6 6L12 12M12 -12L6 -6M-6 6L-12 12" fill="none" stroke="var(--color-muted)" stroke-width="1.5"/></g>
+<g transform="translate(128 132)"><circle r="3" fill="var(--color-accent)"/><path d="M0 -16V-8M0 8V16M-16 0H-8M8 0H16M-12 -12L-6 -6M6 6L12 12M12 -12L6 -6M-6 6L-12 12" fill="none" stroke="var(--color-muted)" stroke-width="1.5"/></g></g>
+<text x="468" y="264" class="meta">VALUES</text>
+<text x="468" y="300" class="name">Three value symbols above</text>
+<text x="468" y="332" class="body">Gold centers and open rays, using the value motif.</text>
+<text x="468" y="396" class="meta" style="fill:#69aed5">DECISION</text>
+<text x="468" y="432" class="name">A dotted blue diamond</text>
+<text x="468" y="464" class="body">An open outline: the decision is still taking shape.</text>
+<text x="468" y="528" class="meta">GOALS</text>
+<text x="468" y="564" class="name">Two goals below</text>
+<text x="468" y="596" class="body">Dotted paths connect the goals to the decision.</text>
+<path d="M924 228V600" class="rule"/>
+<text x="964" y="264" class="meta">AT NODE SIZE</text>
+<rect x="952" y="300" width="280" height="112" fill="var(--color-accent-tint)" stroke="var(--color-rule-solid)"/>
+<g transform="translate(960 320) scale(.45) rotate(180 80 80)"><g fill="none" stroke-width="2">
+  <path d="M48 48V52Q48 60 56 60H64Q72 60 72 68V72M112 48V52Q112 60 104 60H96Q88 60 88 68V72" stroke="var(--color-muted)" stroke-dasharray="1 5" stroke-linecap="round"/>
+  <path d="M80 96V104M32 116V112Q32 104 40 104H120Q128 104 128 112V116M80 104V116" stroke="var(--color-accent)"/>
+  <path d="M80 64L96 80L80 96L64 80Z" fill="none" stroke="#69aed5" stroke-dasharray="1 4" stroke-linecap="round"/>
+</g>
+<g transform="translate(48 28)" fill="none" stroke="var(--color-muted)" stroke-width="1.5"><circle r="6"/><circle r="14" stroke-dasharray="1 4"/><path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/></g>
+<g transform="translate(112 28)" fill="none" stroke="var(--color-muted)" stroke-width="1.5"><circle r="6"/><circle r="14" stroke-dasharray="1 4"/><path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/></g>
+<g transform="translate(32 132)"><circle r="3" fill="var(--color-accent)"/><path d="M0 -16V-8M0 8V16M-16 0H-8M8 0H16M-12 -12L-6 -6M6 6L12 12M12 -12L6 -6M-6 6L-12 12" fill="none" stroke="var(--color-muted)" stroke-width="1.5"/></g>
+<g transform="translate(80 132)"><circle r="3" fill="var(--color-accent)"/><path d="M0 -16V-8M0 8V16M-16 0H-8M8 0H16M-12 -12L-6 -6M6 6L12 12M12 -12L6 -6M-6 6L-12 12" fill="none" stroke="var(--color-muted)" stroke-width="1.5"/></g>
+<g transform="translate(128 132)"><circle r="3" fill="var(--color-accent)"/><path d="M0 -16V-8M0 8V16M-16 0H-8M8 0H16M-12 -12L-6 -6M6 6L12 12M12 -12L6 -6M-6 6L-12 12" fill="none" stroke="var(--color-muted)" stroke-width="1.5"/></g></g>
+<text x="1048" y="332" class="meta">STRATEGY</text>
+<text x="1048" y="364" font-size="16">Publish teaching</text>
+<text x="1048" y="388" font-size="16">materials</text>
+<text x="964" y="468" class="meta">EXAMPLE VALUES</text>
+<text x="964" y="504" class="body">Recognition</text>
+<text x="964" y="536" class="body">Time with family</text>
+<text x="964" y="568" class="body">Contribution</text>
+<path d="M48 640H1232" class="rule"/>
+<text x="48" y="680" class="meta">REVIEW EXAMPLE / GOAL AND VALUE MOTIFS ADAPTED FOR SMALL SIZE / ARTICLE UNCHANGED</text>
+</svg>

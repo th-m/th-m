@@ -42,11 +42,38 @@ describe("ArticleBundleGraph", () => {
     );
   });
 
-  it("draws the five bundle edges for desktop and mobile", () => {
+  it("draws the five bundle relationships", () => {
     const { container } = render(<ArticleBundleGraph posts={posts} />);
     expect(container.querySelectorAll(".home-graph__edges--desktop .home-graph__edge")).toHaveLength(5);
-    expect(container.querySelectorAll(".home-graph__edges--mobile .home-graph__edge")).toHaveLength(5);
-    expect(container.querySelectorAll(".home-graph__edge[marker-end]")).toHaveLength(10);
+    expect(container.querySelectorAll(".home-graph__edge[marker-end]")).toHaveLength(5);
+    expect(container.querySelector(".home-graph__edges")).toHaveAttribute("preserveAspectRatio", "none");
+    expect(screen.getByRole("region", { name: "AI Factory article relationships" })).toHaveAttribute("tabindex", "0");
+  });
+
+  it("pairs every title with the same concept graphics as the motif inventory", () => {
+    render(<ArticleBundleGraph />);
+    const pairs = [
+      ["Vision and Values", "vision", "value"],
+      ["Understanding and Bottlenecks", "understanding", "bottleneck"],
+      ["Truth and Inference", "truth", "inference"],
+      ["The Knowledge Factory", "ontology-node", "automation"],
+      ["The Ontology Factory", "understanding", "ontology-node"],
+      ["Cognitive Factory", "automation", "understanding"],
+    ];
+    for (const [title, source, target] of pairs) {
+      const link = screen.getByRole("link", { name: new RegExp(`^${title}\\.`) });
+      expect(link.querySelector(`.ai-factory-icon--${source}`)).not.toBeNull();
+      expect(link.querySelector(`.ai-factory-icon--${target}`)).not.toBeNull();
+      expect(link.querySelector(".home-graph__node-graphic")).toHaveAttribute("aria-hidden", "true");
+    }
+    expect(screen.getByRole("link", { name: /^The Knowledge Factory\./ }).querySelector(".ai-factory-series-map__flywheel")).not.toBeNull();
+  });
+
+  it("omits unpublished cards and their connections", () => {
+    const { container } = render(<ArticleBundleGraph posts={posts.slice(0, 2)} />);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(container.querySelectorAll(".home-graph__node-graphic")).toHaveLength(2);
+    expect(container.querySelectorAll(".home-graph__edge")).toHaveLength(0);
   });
 
   it("marks the knowledge factory as the hub and renders spotlight cards", () => {

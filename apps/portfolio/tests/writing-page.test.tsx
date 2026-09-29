@@ -71,7 +71,7 @@ describe("ArticleContent MDX rendering", () => {
       name: /Fluent output is not value insight/,
     });
     const experienceGraph = screen.getByRole("img", {
-      name: /Personal meaning is not yet shared value/,
+      name: /personal validation effect/,
     });
 
     expect(prioritiesGraph).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe("ArticleContent MDX rendering", () => {
     expect(screen.getByText(/Once the root goal is supplied/)).toBeInTheDocument();
     expect(screen.getByText(/The ladder answers increasingly powerful causal questions/)).toBeInTheDocument();
     expect(screen.getByRole("img", {
-      name: "A governing goal branches to three opportunities, four solutions, and three experiments",
+      name: "A governing goal branches to two opportunities, three solutions, and two experiments",
     })).toBeInTheDocument();
     expect(screen.getByRole("img", {
       name: "Two governing goals direct a strategy, which coordinates three subgoals while institutional authority constrains it and stakeholder goals influence it",

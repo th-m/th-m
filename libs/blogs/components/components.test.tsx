@@ -24,6 +24,20 @@ describe("shared blog presentation", () => {
     expect(container.querySelector(".article-outline__flow")).toHaveTextContent("Frame → test → learn");
   });
 
+  it("keeps opt-in sections collapsed until their icon heading is activated", () => {
+    const { container } = render(
+      <Section index="04" title="Sources" collapsible icon="text">
+        <p>Reference list</p>
+      </Section>,
+    );
+    const details = container.querySelector("details");
+    const heading = screen.getByRole("heading", { level: 2, name: "Sources" });
+    expect(details).not.toHaveAttribute("open");
+    expect(heading.querySelector(".ai-factory-icon--text")).toBeInTheDocument();
+    fireEvent.click(heading.closest("summary")!);
+    expect(details).toHaveAttribute("open");
+  });
+
   it("supports labeled, titled, emphasized, and unheaded callouts", () => {
     const { container } = render(<>
       <Callout label="Thesis" title="A clear claim" emphasis><p>Evidence matters.</p></Callout>

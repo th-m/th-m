@@ -6,7 +6,7 @@ const primitives = [
   { kind: "dot", name: "Dot", role: "Individual / instance", copy: "A participant, event, or particular instance. A gold dot anchors Self; equal gray dots form Others." },
   { kind: "circle", name: "Circle", role: "Meaning / possibility", copy: "A whole concept or field of meaning. A center, boundary, and surrounding marks distinguish meaning, value, and understanding." },
   { kind: "triangle", name: "Triangle", role: "Information / evaluation", copy: "An informational object or a way to evaluate it. Blue highlights information; the gray dotted Truthy form is the shared interface." },
-  { kind: "diamond", name: "Diamond", role: "Intervention / choice", copy: "A proposed change along a path. Gold identifies the intended intervention, without implying that it has succeeded." },
+  { kind: "diamond", name: "Diamond", role: "Intervention / choice", copy: "An intervention or decision along a path. Gold identifies an intended intervention; Strategy uses a dotted blue diamond for a revisable decision still taking shape." },
   { kind: "pentagon", name: "Pentagon", role: "Artificial agent", copy: "An angular counterpart to the participant dot. Match its visual weight to a person; shape distinguishes the kind of participant." },
   { kind: "frame", name: "Frame", role: "Scope / artifact", copy: "A boundary around a system, artifact, or working space. Containment establishes scope; a label names what is inside." },
   { kind: "line", name: "Line", role: "Connection / movement", copy: "Connects things or describes passage between them. Stroke treatment describes the connection; an arrow adds direction." },
@@ -31,6 +31,7 @@ function Specimen({ kind }: { kind: Primitive }) {
 }
 
 const compositions: Array<{ kind: AiFactoryIconKind; title: string; description: string; rules: [string, string][] }> = [
+  { kind: "strategy", title: "Strategy", description: "A revisable approach connecting values, decisions, and goals.", rules: [["Shape", "Three values above, a decision diamond between, and two goals below."], ["Stroke", "The open diamond and dotted goal paths express a choice still taking shape; solid branches connect values."], ["Color", "Gold marks intended value. Information blue marks deliberation, without certifying the decision."]] },
   { kind: "opportunity", title: "Opportunity", description: "Possible paths toward meaning or value.", rules: [["Shape", "Equal circles identify possibilities in the same family."], ["Stroke", "Dotted branches invite exploration and movement."], ["Color", "Gray keeps one possibility neutral; gold emphasizes meaning or intended value."]] },
   { kind: "experiment", title: "Experiment", description: "A path toward information.", rules: [["Shape", "Equal triangles identify informational outcomes."], ["Stroke", "Dotted branches express testing and movement toward observations."], ["Color", "Gray and blue distinguish neutral and highlighted information, not failure and success."]] },
   { kind: "goal", title: "Goal", description: "A desired outcome that incentivizes movement.", rules: [["Shape", "The center and targeting marks give the movement a focus."], ["Stroke", "The dotted outer circle invites movement toward the goal; it does not make the goal vague."], ["Color", "Gold identifies purpose and intent."]] },

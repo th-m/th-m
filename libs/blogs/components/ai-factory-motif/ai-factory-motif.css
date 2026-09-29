@@ -521,6 +521,12 @@ rect.ai-factory-motif__cognitive-panel--focal {
   vector-effect: non-scaling-stroke;
 }
 
+.ai-factory-motif[data-variant="experience-but-lacking"] .ai-factory-icon__disconnected-mark {
+  stroke: var(--color-error);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
 .ai-factory-motif__experience-outcome > rect {
   fill: none;
   stroke: var(--color-border-strong);

@@ -1,19 +1,21 @@
 /**
  * The six-essay AI Factory bundle. Three foundations converge on the Knowledge
  * Factory, which branches into the Ontology and Cognitive Factory essays.
- * Positions live in fixed desktop and mobile view boxes that the shared graph
- * scales responsively.
+ * Positions preserve the graph at every width; narrow containers use compact
+ * cards, with horizontal scrolling below the minimum readable graph width.
  */
+
+import type { AiFactorySeriesSlug } from "../ai-factory-motif/ai-factory-motif";
 
 export type BundleNodeKind = "fundamental" | "hub" | "branch";
 
 export interface BundleNode {
-  slug: string;
+  slug: AiFactorySeriesSlug;
   title: string;
   kind: BundleNodeKind;
   order: string;
   summary: string;
-  /** Top-left position and size in the 960x600 desktop view box. */
+  /** Top-left position and size in the 960x1120 desktop view box. */
   x: number;
   y: number;
   width: number;
@@ -21,12 +23,11 @@ export interface BundleNode {
 }
 
 export interface BundleEdge {
-  from: string;
-  to: string;
+  from: AiFactorySeriesSlug;
+  to: AiFactorySeriesSlug;
 }
 
-export const BUNDLE_VIEWBOX = { width: 960, height: 600 } as const;
-export const MOBILE_BUNDLE_VIEWBOX = { width: 360, height: 560 } as const;
+export const BUNDLE_VIEWBOX = { width: 960, height: 1120 } as const;
 
 export const articleBundleNodes: BundleNode[] = [
   {
@@ -35,10 +36,10 @@ export const articleBundleNodes: BundleNode[] = [
     kind: "fundamental",
     order: "01",
     summary: "Human values decide which goals deserve pursuit.",
-    x: 30,
+    x: 16,
     y: 20,
-    width: 250,
-    height: 125,
+    width: 280,
+    height: 300,
   },
   {
     slug: "understanding-and-bottlenecks",
@@ -46,10 +47,10 @@ export const articleBundleNodes: BundleNode[] = [
     kind: "fundamental",
     order: "02",
     summary: "Complete learning loops move understanding into bounded teams.",
-    x: 355,
+    x: 340,
     y: 20,
-    width: 250,
-    height: 125,
+    width: 280,
+    height: 300,
   },
   {
     slug: "truth-and-inference",
@@ -57,10 +58,10 @@ export const articleBundleNodes: BundleNode[] = [
     kind: "fundamental",
     order: "03",
     summary: "Philosophies of truth guide practical evaluation of LLM inference.",
-    x: 680,
+    x: 664,
     y: 20,
-    width: 250,
-    height: 125,
+    width: 280,
+    height: 300,
   },
   {
     slug: "the-knowledge-factory",
@@ -68,10 +69,10 @@ export const articleBundleNodes: BundleNode[] = [
     kind: "hub",
     order: "04",
     summary: "Triggers, agent workflows, and feedback turn intent into verified outcomes.",
-    x: 330,
-    y: 230,
-    width: 300,
-    height: 145,
+    x: 320,
+    y: 408,
+    width: 320,
+    height: 300,
   },
   {
     slug: "the-ontology-factory",
@@ -79,10 +80,10 @@ export const articleBundleNodes: BundleNode[] = [
     kind: "branch",
     order: "05",
     summary: "Repository structure makes ownership and dependencies visible.",
-    x: 110,
-    y: 465,
-    width: 240,
-    height: 115,
+    x: 164,
+    y: 800,
+    width: 280,
+    height: 300,
   },
   {
     slug: "the-cognitive-factory",
@@ -90,21 +91,11 @@ export const articleBundleNodes: BundleNode[] = [
     kind: "branch",
     order: "06",
     summary: "Signals and discoverable memory expand what the factory can understand.",
-    x: 610,
-    y: 465,
-    width: 240,
-    height: 115,
+    x: 516,
+    y: 800,
+    width: 280,
+    height: 300,
   },
-];
-
-/** Compact topology used at the portfolio's existing 680px breakpoint. */
-export const articleBundleMobileNodes: BundleNode[] = [
-  { ...articleBundleNodes[0]!, x: 0, y: 10, width: 112, height: 110 },
-  { ...articleBundleNodes[1]!, x: 124, y: 10, width: 112, height: 110 },
-  { ...articleBundleNodes[2]!, x: 248, y: 10, width: 112, height: 110 },
-  { ...articleBundleNodes[3]!, x: 75, y: 225, width: 210, height: 110 },
-  { ...articleBundleNodes[4]!, x: 15, y: 440, width: 150, height: 100 },
-  { ...articleBundleNodes[5]!, x: 195, y: 440, width: 150, height: 100 },
 ];
 
 export const articleBundleEdges: BundleEdge[] = [

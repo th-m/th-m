@@ -1,5 +1,11 @@
 .governing-loop-figure .article-loop {
+  width: 100%;
+}
+.governing-loop-figure .article-loop__content {
   position: relative;
+  box-sizing: border-box;
+  width: min(100%, 720px);
+  margin-inline: auto;
   padding: 0 28px 0 0;
 }
 .governing-loop-figure .article-loop__chain {

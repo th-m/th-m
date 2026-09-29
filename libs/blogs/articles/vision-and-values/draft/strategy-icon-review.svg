@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1120" role="img" aria-labelledby="strategy-review-title strategy-review-desc">
+  <title id="strategy-review-title">Strategy icon proposal in context</title>
+  <desc id="strategy-review-desc">A proposed strategy symbol connects a governing goal through a gold coordinating structure to subordinate goals; a map shows it alongside existing goal and stakeholder icons.</desc>
+  <style>
+    text { fill:var(--color-ink); font-family:var(--font-sans); }
+    .meta { font-family:var(--font-mono); font-size:12px; letter-spacing:1px; fill:var(--color-muted); }
+    .body { font-size:16px; fill:var(--color-muted); }
+    .name { font-size:16px; font-weight:500; }
+    .box { fill:var(--color-paper-2); stroke:var(--color-rule-solid); }
+    .focus { fill:var(--color-accent-tint); stroke:var(--color-accent); }
+    .edge { fill:none; stroke:var(--color-rule-solid); stroke-width:1.5; }
+    .relation { fill:none; stroke:var(--color-muted); stroke-width:1.5; }
+    .rule { stroke:var(--color-rule); fill:none; }
+    .gold { fill:var(--color-accent); }
+  </style>
+  <defs>
+    <marker id="review-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--color-rule-solid)"/></marker>
+    <marker id="review-accent" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--color-accent)"/></marker>
+    <marker id="review-link" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--color-muted)"/></marker>
+  </defs>
+  <rect width="1280" height="1120" data-thom-role="paper"/>
+  <text x="48" y="48" class="meta">AI FACTORY / ICONOGRAPHY PROPOSAL</text>
+  <text x="48" y="108" class="diagram-title" font-size="48">Strategy coordinates goals.</text>
+  <text x="48" y="148" class="body">Consistent goal symbols. A gold coordinating structure. Solid connections.</text>
+  <path d="M48 180H1232" class="rule"/>
+  <g transform="translate(56 192) scale(1.5)">
+    <path d="M80 48V108M32 108V96Q32 88 40 88H120Q128 88 128 96V108" fill="none" stroke="var(--color-accent)" stroke-width="2"/>
+    <circle cx="80" cy="88" r="3" fill="var(--color-accent)"/>
+    <g transform="translate(80 28)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(32 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(80 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(128 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+  </g>
+  <text x="336" y="228" class="meta gold">PROPOSED STRATEGY GLYPH</text>
+  <text x="336" y="268" class="name">One governing goal sets the direction</text>
+  <text x="336" y="308" class="name">A gold junction coordinates the work</text>
+  <text x="336" y="348" class="name">Three subordinate goals share that direction</text>
+  <text x="336" y="388" class="body">The counts illustrate relationships; they do not prescribe a fixed number.</text>
+  <path d="M896 208V404" class="rule"/>
+  <text x="944" y="228" class="meta">AT NODE SIZE</text>
+  <rect x="936" y="268" width="296" height="88" class="focus"/>
+  <g transform="translate(944 280) scale(.4)">
+    <path d="M80 48V108M32 108V96Q32 88 40 88H120Q128 88 128 96V108" fill="none" stroke="var(--color-accent)" stroke-width="2"/>
+    <circle cx="80" cy="88" r="3" fill="var(--color-accent)"/>
+    <g transform="translate(80 28)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(32 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(80 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(128 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+  </g>
+  <text x="1024" y="296" class="meta gold">STRATEGY</text>
+  <text x="1024" y="320" class="name">Publish teaching</text>
+  <text x="1024" y="340" class="name">materials</text>
+  <path d="M48 444H1232" class="rule"/>
+  <text x="48" y="480" class="meta">IN CONTEXT / GOVERNING A STRATEGY</text>
+  <text x="1024" y="480" class="meta">STAKEHOLDER FIELD</text>
+  <path d="M992 516V952" class="rule"/>
+  <!-- Relationships retain the original figure’s direction and wording. -->
+  <path d="M464 628V660Q464 668 472 668H568Q576 668 576 676V724" class="edge" marker-end="url(#review-arrow)"/>
+  <path d="M792 628V660Q792 668 784 668H688Q680 668 680 676V724" class="edge" marker-end="url(#review-arrow)"/>
+  <text x="624" y="696" class="meta" text-anchor="middle">direct</text>
+  <path d="M304 768H472" class="relation" marker-end="url(#review-link)"/>
+  <text x="388" y="752" class="meta" text-anchor="middle">constrains</text>
+  <path d="M784 748H972Q980 748 980 740V636Q980 628 988 628H1024" class="relation" marker-end="url(#review-link)"/>
+  <text x="888" y="732" class="meta" text-anchor="middle">aligns with</text>
+  <path d="M784 788H972Q980 788 980 796V824Q980 832 988 832H1024" class="relation" marker-end="url(#review-link)"/>
+  <text x="888" y="772" class="meta" text-anchor="middle">coordinates with</text>
+  <path d="M536 812V844Q536 852 528 852H360Q352 852 352 860V904" class="edge" marker-end="url(#review-arrow)"/>
+  <path d="M624 812V904" class="edge" marker-end="url(#review-arrow)"/>
+  <path d="M712 812V844Q712 852 720 852H888Q896 852 896 860V904" class="edge" marker-end="url(#review-arrow)"/>
+  <text x="648" y="880" class="meta">coordinates</text>
+  <!-- Existing library icon slots resolve to canonical geometry at export. -->
+  <rect x="328" y="540" width="272" height="88" class="box"/>
+  <g data-thom-icon="goal" transform="translate(340 552) scale(.4)"/>
+  <text x="420" y="572" class="meta">ROOT GOAL</text><text x="420" y="600" class="name">Earn from expertise</text>
+  <rect x="656" y="540" width="272" height="88" class="box"/>
+  <g data-thom-icon="goal" transform="translate(668 552) scale(.4)"/>
+  <text x="748" y="572" class="meta">ROOT GOAL</text><text x="748" y="600" class="name">Protect evenings</text>
+  <rect x="48" y="724" width="256" height="88" class="box"/>
+  <text x="72" y="752" class="meta">CONSTRAINT</text><text x="72" y="784" class="name">Institutional authority</text>
+  <rect x="472" y="724" width="312" height="88" class="focus"/>
+  <g transform="translate(484 736) scale(.4)">
+    <path d="M80 48V108M32 108V96Q32 88 40 88H120Q128 88 128 96V108" fill="none" stroke="var(--color-accent)" stroke-width="2"/>
+    <circle cx="80" cy="88" r="3" fill="var(--color-accent)"/>
+    <g transform="translate(80 28)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(32 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(80 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+    <g transform="translate(128 128)" fill="none" stroke="var(--color-muted)" stroke-width="1.5">
+      <circle r="6"/><circle r="14" stroke-dasharray="1 4"/>
+      <path d="M0 -20V-10M0 10V20M-20 0H-10M10 0H20"/>
+    </g>
+  </g>
+  <text x="564" y="752" class="meta gold">STRATEGY</text><text x="564" y="776" class="name">Publish teaching</text><text x="564" y="796" class="name">materials</text>
+  <rect x="1024" y="584" width="208" height="88" class="box"/>
+  <g data-thom-icon="others" transform="translate(1028 596) scale(.4)"/>
+  <text x="1096" y="612" class="meta">EXTERNAL GOAL</text><text x="1096" y="640" class="name">Customer goals</text>
+  <rect x="1024" y="788" width="208" height="88" class="box"/>
+  <g data-thom-icon="others" transform="translate(1028 800) scale(.4)"/>
+  <text x="1096" y="816" class="meta">EXTERNAL GOAL</text><text x="1096" y="844" class="name">Partner goals</text>
+  <rect x="232" y="904" width="240" height="88" class="box"/>
+  <g data-thom-icon="goal" transform="translate(240 916) scale(.4)"/>
+  <text x="320" y="936" class="meta">GOAL</text><text x="320" y="964" class="name">Reuse lessons</text>
+  <rect x="504" y="904" width="240" height="88" class="box"/>
+  <g data-thom-icon="goal" transform="translate(512 916) scale(.4)"/>
+  <text x="592" y="932" class="meta">GOAL</text><text x="592" y="956" class="name">Bound the</text><text x="592" y="976" class="name">workload</text>
+  <rect x="776" y="904" width="240" height="88" class="box"/>
+  <g data-thom-icon="goal" transform="translate(784 916) scale(.4)"/>
+  <text x="864" y="936" class="meta">GOAL</text><text x="864" y="964" class="name">Test net benefit</text>
+  <path d="M48 1032H1232" class="rule"/>
+  <text x="48" y="1064" class="body">Solid lines connect the roles. Labels distinguish direction, coordination, and constraint.</text>
+  <text x="48" y="1096" class="meta">REVIEW MOCKUP / ARTICLE AND SHARED ICON CATALOG UNCHANGED</text>
+</svg>
