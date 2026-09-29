@@ -36,7 +36,7 @@ const consolidationAnchors: Record<string, string[]> = {
     "I see Revelation describing complete organizational capture in the last days.",
   ],
   "vision-and-values": [
-    "complete coverage of recorded facts is not complete acquaintance with a person.",
+    "We do need to ask what “better” means before building him the wrong thing.",
     "The ladder answers increasingly powerful causal questions; it does not add a fourth rung called",
     "Once the root goal is supplied, it becomes valuable to explore opportunities",
   ],

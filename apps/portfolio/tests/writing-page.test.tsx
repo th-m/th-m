@@ -60,23 +60,23 @@ const dedicatedPageSlugs = [
 ] as const;
 
 describe("ArticleContent MDX rendering", () => {
-  it("renders the two Vision and Values motif graphs in context", () => {
+  it("renders the Vision and Values figures in context", () => {
     render(
       <ToolDrawerProvider>
         <ArticleContent article={article("vision-and-values")} />
       </ToolDrawerProvider>,
     );
 
-    const prioritiesGraph = screen.getByRole("img", {
-      name: /Fluent output is not value insight/,
-    });
     const experienceGraph = screen.getByRole("img", {
       name: /personal validation effect/,
     });
+    const relationalGraph = screen.getByRole("img", {
+      name: /Jon Doe is connected to factual nodes/,
+    });
 
-    expect(prioritiesGraph).toBeInTheDocument();
     expect(experienceGraph).toBeInTheDocument();
-    expect(prioritiesGraph.compareDocumentPosition(experienceGraph) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(relationalGraph).toBeInTheDocument();
+    expect(experienceGraph.compareDocumentPosition(relationalGraph) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("renders the canonical MDX article selected by slug", () => {
@@ -87,11 +87,11 @@ describe("ArticleContent MDX rendering", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Public title" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "A Plan Is Not a Strategy" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Fluency Can Feel Like Understanding" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Cost of the Average" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Signal and Strategy" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fluency Feels 'Right'" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "What Language Carries—and What It Leaves Out" })).toBeInTheDocument();
-    expect(screen.getByText(/complete coverage of recorded facts/)).toBeInTheDocument();
-    expect(screen.getByText(/Alicia is pronounced/)).toHaveTextContent("ah-LEE-sha");
+    expect(screen.getByText(/We do need to ask what “better” means/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Vision Gives Direction. Authority Makes It Governing." })).toBeInTheDocument();
     expect(screen.getByText(/Once the root goal is supplied/)).toBeInTheDocument();
     expect(screen.getByText(/The ladder answers increasingly powerful causal questions/)).toBeInTheDocument();
@@ -99,12 +99,12 @@ describe("ArticleContent MDX rendering", () => {
       name: "A governing goal branches to two opportunities, three solutions, and two experiments",
     })).toBeInTheDocument();
     expect(screen.getByRole("img", {
-      name: "Two governing goals direct a strategy, which coordinates three subgoals while institutional authority constrains it and stakeholder goals influence it",
+      name: "Two values drive a strategy, which coordinates three goals while institutional authority constrains it; the bounded internal hierarchy connects to customers and partners",
     })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "A System Can Be Coherent and Still Be Wrong" })).toBeInTheDocument();
     expect(screen.getByText(/false evaluative closure/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Shared Intent Lets Teams Think for Themselves" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Retain Authority Over the Ends" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Retain Authority Over the Ends/ })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "AI Factory" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sources" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /The Signal Layer: What to Build When Anything Can Be Built/ })).not.toHaveLength(0);
@@ -123,7 +123,7 @@ describe("ArticleContent MDX rendering", () => {
     expect(openingQuote.tagName).toBe("STRONG");
     expect(openingQuote.closest("blockquote")).toBeInTheDocument();
     expect(screen.getAllByRole("blockquote")[0]).toContainElement(openingQuote);
-    expect(screen.getByText("Barnum effect")).toHaveClass("thom-tooltip-trigger");
+    expect(screen.getByText("human value")).toHaveClass("thom-tooltip-trigger");
     expect(screen.getByText("Four requirements").closest(".article-claim")).toBeInTheDocument();
     expect(screen.getByText("False evaluative closure", { exact: true }).closest(".article-claim"))
       .toBeInTheDocument();
