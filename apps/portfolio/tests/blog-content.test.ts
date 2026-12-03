@@ -74,7 +74,7 @@ describe("article MDX module staging", () => {
   it("stages article modules while resolving shared figures through package exports", async () => {
     const generatedPage = resolve(projectRoot, "src/generated/blog-pages", slug);
     const generatedArticle = await readFile(resolve(generatedPage, "article.mdx"), "utf8");
-    expect(generatedArticle).toContain('<Asset id="model-priorities-and-goal-fit" />');
+    expect(generatedArticle).toContain('<Asset id="relational-knowing-figure" />');
     expect(generatedArticle).toContain('<Asset id="experience-but-lacking" />');
     await expect(readFile(resolve(generatedPage, "article-components.tsx"), "utf8")).resolves.toContain(
       'export { default } from "./components/registry"',
