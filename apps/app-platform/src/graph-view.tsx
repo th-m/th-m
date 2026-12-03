@@ -10,6 +10,7 @@ import { ChevronDown, PanelRight } from "lucide-react";
 import type { Deployment, EnvironmentGraph, Resource } from "./graph-data";
 import { activeDeployment, displayName, formatTime, resourceTypes, tenantNames } from "./graph-model";
 import { GraphPromotionHistory } from "./promotion-history";
+import { hostedDemo } from "./hosted-demo";
 import { graphTone, infrastructureAppearance, infrastructureTypeLabel, NodeIcon, useGraphReveal } from "./graph-chrome";
 import { DirectedConnections, InspectAction, inspectNode, useNodeInspection } from "./node-inspection";
 import type { NodeTarget, OpenNode } from "./node-inspection";
@@ -175,7 +176,7 @@ function NodeDetails({ node, graph, target, select, onOpen }: {
         <div><dt>Environment</dt><dd>{displayName(graph.environment.name)}</dd></div>
         {resourceType.blockPackage && <div><dt>Block package</dt><dd><code>{resourceType.blockPackage}</code></dd></div>}
       </dl>
-      <InspectAction node={target} open={onOpen} />
+      {!hostedDemo && <InspectAction node={target} open={onOpen} />}
       <DirectedConnections node={target} select={select} />
     </div>
   );
@@ -200,7 +201,7 @@ function LiveWorkspace({ graph, onOpen, promotedRevision, nodeNames }: { graph: 
       ? inspectNode(item, node.data.category, items, [], select, node.data.status, node.data.statusChangedAt, node.data.observation)
       : undefined;
   }
-  const inspection = useNodeInspection(resolve, onOpen);
+  const inspection = useNodeInspection(resolve, hostedDemo ? undefined : onOpen);
   const inspectedTarget = inspected && resolve(inspected.id);
   function select(id: string) {
     setNodes((current) => current.map((node) => !!node.selected === (node.id === id) ? node : { ...node, selected: node.id === id }));
@@ -238,7 +239,7 @@ function LiveWorkspace({ graph, onOpen, promotedRevision, nodeNames }: { graph: 
             ? <NodeDetails node={inspected} graph={graph} target={inspectedTarget} select={select} onOpen={onOpen} />
             : <EnvironmentOverview graph={graph} />}
           <DeploymentHistory graph={graph} />
-          <GraphPromotionHistory graph={graph} promotedRevision={promotedRevision} />
+          {!hostedDemo && <GraphPromotionHistory graph={graph} promotedRevision={promotedRevision} />}
         </div>
       </aside>
     </section>

@@ -1,0 +1,64 @@
+{
+  "tenant": "atlas-demo",
+  "project": {
+    "id": "10000000-0000-4000-8000-000000000005",
+    "displayName": "Ogentic Platform",
+    "nxProject": "docs-web",
+    "repoPath": "apps/docs-web"
+  },
+  "environment": {
+    "id": "10000000-0000-4000-8000-000000000010",
+    "name": "preview",
+    "activeDeploymentId": null
+  },
+  "deployments": [
+    {
+      "id": "10000000-0000-4000-8000-000000000030",
+      "commit": "4c99acc58d8e4aed4ededf2e30422d037d18be9b",
+      "status": "ready",
+      "template": "web-storage-search",
+      "templateVersion": "0.1.0",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "statusChangedAt": "2026-12-01T09:02:00.000Z"
+    }
+  ],
+  "resources": [
+    {
+      "id": "10000000-0000-4000-8000-000000000061",
+      "name": "artifacts",
+      "kind": "object_bucket",
+      "status": "planned",
+      "statusChangedAt": null,
+      "observation": {
+        "kind": "object_bucket",
+        "objects": [
+          {
+            "key": "examples/getting-started.md",
+            "version": null
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000060",
+      "name": "web-stack",
+      "kind": "stack",
+      "status": "planned",
+      "statusChangedAt": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000062",
+      "name": "document-search",
+      "kind": "vector_index",
+      "status": "planned",
+      "statusChangedAt": null,
+      "observation": {
+        "kind": "vector_index",
+        "modelVersion": "fixture-embed-v1",
+        "dimensions": 1024,
+        "metric": "cosine"
+      }
+    }
+  ]
+}

@@ -9,7 +9,8 @@ const workspaceDependencies = fileURLToPath(new URL("../../node_modules", import
 const local = { host: "127.0.0.1", port: 5193, strictPort: true, cors: false };
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tablerAssets(), fixtureGraphApi(loadEnv(mode, root, ["APP_PLATFORM_DB_", "APP_PLATFORM_PREVIEW_", "APP_PLATFORM_API_"]))],
+  plugins: [react(), tablerAssets(), mode !== "hosted-demo"
+    && fixtureGraphApi(loadEnv(mode, root, ["APP_PLATFORM_DB_", "APP_PLATFORM_PREVIEW_", "APP_PLATFORM_API_"]))],
   server: { ...local, fs: { allow: [root, workspaceDependencies] } },
   preview: local,
   build: { rolldownOptions: { output: {

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import type { EnvironmentGraph, GraphResponse, GraphSelection } from "./graph-data";
+import { hostedDemo, readHostedGraph } from "./hosted-demo";
 
 const refreshInterval = 10_000;
 
 export async function readGraph(selection: GraphSelection, signal: AbortSignal): Promise<GraphResponse> {
+  if (hostedDemo) return readHostedGraph(selection);
   const query = new URLSearchParams();
   if (selection.tenant) query.set("tenant", selection.tenant);
   if (selection.project) query.set("project", selection.project);
@@ -21,7 +23,7 @@ type LiveRead = { source: EnvironmentGraph; graph: EnvironmentGraph; stale: bool
 export function useLiveGraph(source: EnvironmentGraph | null | undefined, active: boolean) {
   const [read, setRead] = useState<LiveRead>();
   useEffect(() => {
-    if (!source || !active) return;
+    if (hostedDemo || !source || !active) return;
     const initial = source;
     const scope = { tenant: source.tenant, project: source.project.id, environment: source.environment.name };
     let disposed = false;

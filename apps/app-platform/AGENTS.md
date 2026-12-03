@@ -53,6 +53,15 @@ Follow the [Project cutover runbook](project-cutover.md) for fixture setup,
 reviewed Ontology merges, and coordinated server and database rollout. Use the
 SQL and HTTP checks to verify immutable revisions and fixture writer grants.
 
+Build the public Preview demo locally with
+`bun run nx run app-platform:publish --mode=hosted-demo`. The build uses
+`fixtures/hosted-preview.json`, exported by `readGraph` from a disposable
+Postgres cluster seeded with `db/fixtures/atlas-juniper.sql`. Export future
+revisions only from disposable fixture databases. Deploy the contents of
+`dist` with Amplify Gen 3 prebuilt deployment to the `ogentic-app-platform`
+app in the Thom Engineering Sandbox. The hosted canvas saves drafts in
+session storage. Shared drafts and promotion require the loopback API.
+
 ## Required Verification Parameters Within Nested Context
 
 Run `bun run nx run app-platform:typecheck` and `bun run nx run app-platform:test`.

@@ -28,6 +28,7 @@ import type { NodeTarget, OpenNode } from "./node-inspection";
 import type { ReactNode } from "react";
 import { promotionEndpoint } from "./promotion-data";
 import { PromotionDialog } from "./promotion-dialog";
+import { hostedDemo, loadHostedDraft, saveHostedDraft } from "./hosted-demo";
 
 export type DraftActivity = { dirty: boolean; saving: boolean };
 
@@ -85,7 +86,7 @@ function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove,
             <input value={node.data.label} onChange={(event) => onRename(node.id, event.target.value)}
               maxLength={maxDraftLabelLength} disabled={locked} required />
           </label>}
-          {targetNode && <><InspectAction node={targetNode} open={onOpen} saveBeforeEdit={!nameInEditor} disabled={openDisabled} />
+          {targetNode && <>{!hostedDemo && <InspectAction node={targetNode} open={onOpen} saveBeforeEdit={!nameInEditor} disabled={openDisabled} />}
             <DirectedConnections node={targetNode} select={locked ? undefined : onSelect} /></>}
           {targets.length > 0 && (
             <div className="connect-form">
@@ -156,7 +157,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
     const current = graph.resources.find((resource) => resource.id === id && resource.kind === expectedKind);
     return inspectNode(item, design.data.blockType, items, edges, selectNode, current?.status, current?.statusChangedAt, current?.observation);
   };
-  const inspection = useNodeInspection(resolve, openDraftNode, erdPreview);
+  const inspection = useNodeInspection(resolve, hostedDemo ? undefined : openDraftNode, erdPreview);
   const labels = useMemo(() => new Map(shownNodes.map((item) => [item.id, item.data.label])), [shownNodes]);
   const tones = useMemo(() => new Map(nodes.map(({ id, data }) => [id, infrastructureAppearance(data.blockType).tone])), [nodes]);
   const labeledEdges = useMemo(() => accentedEdges(labelDesignEdges(edges, labels), node?.id, tones), [edges, labels, node?.id, tones]);
@@ -240,10 +241,11 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
     setPending(open ? "save-edit" : "save");
     setIssue(undefined);
     try {
-      const response = await fetch(endpoint, {
+      const saveRequest = { expectedRevision: saved.revision, document: validated };
+      const response = hostedDemo ? saveHostedDraft(endpoint, saveRequest) : await fetch(endpoint, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedRevision: saved.revision, document: validated }),
+        body: JSON.stringify(saveRequest),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -302,14 +304,14 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   return (
     <section className="workspace graph-shell draft-workspace" aria-label="Draft editor">
         <div className="workspace-bar draft-toolbar">
-          <span className="draft-status" role="status">{status}</span>
+          <span className="draft-status" role="status">{status}{hostedDemo && " · Drafts stay in this browser tab"}</span>
           <div className="draft-actions">
             <button className="draft-button draft-primary" type="button" onClick={() => void save()}
               disabled={!!pending || !valid || (!dirty && saved.revision !== null) || issue?.conflict}>
               <Save size={15} aria-hidden="true" /> Save draft
             </button>
-            <button className="draft-button" type="button" disabled={!canPromote}
-              onClick={() => setConfirmingRevision(saved.revision ?? undefined)}>Promote draft</button>
+            {!hostedDemo && <button className="draft-button" type="button" disabled={!canPromote}
+              onClick={() => setConfirmingRevision(saved.revision ?? undefined)}>Promote draft</button>}
           </div>
         </div>
       <div className="canvas">
@@ -351,7 +353,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
         </div>
       </div>
       <DraftDetails key={node?.id ?? edge?.id} node={node} edge={edge} nodes={shownNodes} edges={edges}
-        nameInEditor={!!node && savedNodeIds.has(node.id)}
+        nameInEditor={!hostedDemo && !!node && savedNodeIds.has(node.id)}
         locked={locked} openDisabled={!!pending || (!!node && !savedNodeIds.has(node.id) && (!valid || !!issue?.conflict))}
         onRename={(id, label) => setNodes((current) => current.map((item) => item.id === id
           ? { ...item, ariaLabel: `${draftTypeLabel(item.data.blockType)} ${label}`, data: { ...item.data, label } }
@@ -386,7 +388,7 @@ export function DraftView({ graph, onActivity, onPromoted, onOpen, erdPreview, n
     const controller = new AbortController();
     async function getDraft() {
       try {
-        const response = await fetch(endpoint, { signal: controller.signal });
+        const response = hostedDemo ? Response.json(loadHostedDraft(endpoint)) : await fetch(endpoint, { signal: controller.signal });
         if (!response.ok) {
           const failure: { error?: string } = await response.json();
           throw new Error(failure.error ?? "Could not open the draft.");

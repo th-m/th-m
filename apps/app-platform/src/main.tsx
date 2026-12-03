@@ -6,6 +6,7 @@ import type { DraftActivity } from "./draft-editor";
 import type { EnvironmentGraph, GraphResponse, GraphSelection } from "./graph-data";
 import { displayName, tenantNames } from "./graph-model";
 import { GraphView } from "./graph-view";
+import { hostedDemo } from "./hosted-demo";
 import { readGraph, useLiveGraph } from "./live-graph";
 import { idleActivity } from "./data-link-panel";
 import { databaseDraftType } from "./draft-catalog";
@@ -133,7 +134,7 @@ function App() {
   const refresh = () => setAttempt((value) => value + 1);
 
   useEffect(() => {
-    if (!namesTenant || !namesProject || !namesEnvironment) return;
+    if (hostedDemo || !namesTenant || !namesProject || !namesEnvironment) return;
     const controller = new AbortController();
     const editorScope = { tenant: namesTenant, project: namesProject, environment: namesEnvironment };
     let reading = false;
@@ -275,7 +276,7 @@ function App() {
             <Picker label="Project" value={selection?.project} options={(tenant?.projects ?? []).map(({ id, displayName }) => ({
               id, name: displayName,
             }))} disabled={saving || loading} onChange={(id) => chooseScope({ tenant: tenant?.slug, project: id })} />
-            <div className="local-label"><span />Local demo</div>
+            <div className="local-label"><span />{hostedDemo ? "Hosted demo" : "Local demo"}</div>
           </div>
         </div>
       </header>
@@ -284,8 +285,10 @@ function App() {
           <div className="workspace-bar explorer-toolbar" role="group" aria-label="Workspace toolbar">
             <div className="layer-switch" role="group" aria-label="Workspace">
               <button type="button" aria-pressed={hasEnvironmentControls} onClick={() => returnToGraph()}>Infrastructure</button>
-              <button type="button" aria-pressed={isOntology} onClick={() => openProjectWorkspace("ontology")}>Ontology</button>
-              <button type="button" aria-pressed={isDesignSystem} onClick={() => openProjectWorkspace("design-system")}>Design System</button>
+              {!hostedDemo && <>
+                <button type="button" aria-pressed={isOntology} onClick={() => openProjectWorkspace("ontology")}>Ontology</button>
+                <button type="button" aria-pressed={isDesignSystem} onClick={() => openProjectWorkspace("design-system")}>Design System</button>
+              </>}
             </div>
             {hasEnvironmentControls && <Picker label="Environment" value={selection?.environment} options={(project?.environments ?? []).map((name) => ({
               id: name, name: displayName(name),

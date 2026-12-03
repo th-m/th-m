@@ -65,7 +65,7 @@ export function InspectAction({ node, open, saveBeforeEdit, disabled }: {
       onClick={(event) => open(node, false, event.currentTarget)}>View details</button>;
 }
 
-export function useNodeInspection(resolve: (id: string) => NodeTarget | undefined, open: OpenNode, erdPreview?: ReactNode) {
+export function useNodeInspection(resolve: (id: string) => NodeTarget | undefined, open?: OpenNode, erdPreview?: ReactNode) {
   const [hoverId, setHover] = useState<string>();
   const hover = hoverId ? resolve(hoverId) : undefined;
   const pointer = useMotionValue({ x: 0, y: 0 });
@@ -82,7 +82,7 @@ export function useNodeInspection(resolve: (id: string) => NodeTarget | undefine
   function openNode(event: MouseEvent, node: { id: string }) {
     hide();
     const target = resolve(node.id);
-    if (target && event.currentTarget instanceof HTMLElement) open(target, false, event.currentTarget);
+    if (target && event.currentTarget instanceof HTMLElement) open?.(target, false, event.currentTarget);
   }
   function fromElement(element: EventTarget | null) {
     return element instanceof HTMLElement ? element.closest<HTMLElement>(".react-flow__node[data-id]") : null;
@@ -96,7 +96,7 @@ export function useNodeInspection(resolve: (id: string) => NodeTarget | undefine
   }
   function key(event: KeyboardEvent) {
     if (event.key === "Escape") hide();
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || !open) return;
     const element = fromElement(event.target);
     const target = element?.dataset.id && resolve(element.dataset.id);
     if (!target || !element) return;
