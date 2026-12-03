@@ -48,10 +48,11 @@ function SpecializedEditor(props: NodeEditorProps) {
   </Suspense>;
 }
 
-export function NodeEditorWorkspace({ scope, mode, node, initiallyEditing, nameOnly, projectedName, onName, onActivity, select }: {
+export function NodeEditorWorkspace({ scope, mode, node, initiallyEditing, nameOnly, projectedName, onName, onActivity, onBeginEditing, select }: {
   scope: EditorScope; mode: EditorMode; node: NodeTarget; initiallyEditing: boolean; nameOnly?: boolean; projectedName?: string;
   onName: (id: string, name: string) => void;
   onActivity: (activity: DraftActivity) => void;
+  onBeginEditing?: () => void;
   select?: (id: string) => void;
 }) {
   const { tenant, app, environment } = scope;
@@ -189,7 +190,10 @@ export function NodeEditorWorkspace({ scope, mode, node, initiallyEditing, nameO
       <h2>{currentNode.name}</h2>
       {status && <span className="draft-status" role="status">{status}</span>}
       {allowedEdit && (editing ? <button type="button" className="draft-button" disabled={saving || loadingStack}
-        onClick={() => setEditing(false)}>Read</button> : <HoverBorderGradient onClick={() => setEditing(true)}>Edit</HoverBorderGradient>)}
+        onClick={() => setEditing(false)}>Read</button> : <HoverBorderGradient onClick={() => {
+        setEditing(true);
+        onBeginEditing?.();
+      }}>Edit</HoverBorderGradient>)}
     </div>}
     {problem && <div className="node-editor-feedback" role="alert">{problem}
       {(!load || conflict) && <button className="draft-button" type="button" onClick={() => {

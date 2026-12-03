@@ -63,7 +63,7 @@ function App() {
   const [dataOpened, setDataOpened] = useState(false);
   const [editingData, setEditingData] = useState(false);
   const [nodeTarget, setNodeTarget] = useState<NodeTarget>();
-  const [editNode, setEditNode] = useState(false);
+  const [editingNodes, setEditingNodes] = useState(false);
   const [nodeActivity, setNodeActivity] = useState(idleActivity);
   const [names, setNames] = useState<{ key: string; values: Record<string, string> }>();
   const [namesAttempt, setNamesAttempt] = useState(0);
@@ -161,7 +161,7 @@ function App() {
   }, [namesKey]);
 
   function leaveNode() {
-    return !nodeActivity.saving && (!nodeActivity.dirty || window.confirm("Discard unsaved node editor changes?"));
+    return !saving && (!nodeActivity.dirty || window.confirm("Discard unsaved node editor changes?"));
   }
 
   function returnToGraph(skipGuard = false) {
@@ -183,33 +183,34 @@ function App() {
   const openNode: OpenNode = (target, edit = false, focus) => {
     returnFocus.current = focus;
     setNodeTarget(target);
-    setEditNode(edit);
+    const editing = editingNodes || edit;
+    if (edit) setEditingNodes(true);
     if (target.blockType === databaseDraftType) {
       setLayer("database");
-      setEditingData(edit);
-      if (edit) setDataOpened(true);
+      setEditingData(editing);
+      if (editing) setDataOpened(true);
     }
   };
 
   function changeView(next: GraphViewMode) {
     if (!leaveNode()) return false;
     if (view === "draft") {
-      if (draftActivity.saving || (draftActivity.dirty && !window.confirm("Discard unsaved draft edits?"))) return false;
+      if (draftActivity.dirty && !window.confirm("Discard unsaved draft edits?")) return false;
       setDraftActivity({ dirty: false, saving: false });
     }
     returnToGraph(true);
     setPromotedRevision(undefined);
     setDraftSource(next === "draft" ? liveGraph ?? undefined : undefined);
     setView(next);
+    setEditingNodes(next === "draft");
     return true;
   }
 
-  function chooseScope(next: GraphSelection, nextView: GraphViewMode = "live") {
+  function chooseScope(next: GraphSelection) {
     if (saving) return;
     const sameApp = next.tenant === committed?.tenant && next.app === committed?.app;
     if ((nodeActivity.dirty || draftActivity.dirty || linkActivity.dirty || (!sameApp && (dataActivity.dirty || ontologyActivity.dirty)))
       && !window.confirm("Discard unsaved edits for the selection you are leaving?")) return;
-    setView(nextView);
     setDraftSource(undefined);
     setPromotedRevision(undefined);
     setNodeTarget(undefined);
@@ -266,9 +267,9 @@ function App() {
               id: name, name: displayName(name),
             }))} disabled={saving || loading} onChange={(name) => chooseScope({
               tenant: tenant?.slug, app: app?.slug, environment: name,
-            }, isInfrastructure ? view : "live")} />}
-            {isInfrastructure && view === "draft" && (
-              <button className="draft-button mode-button" type="button" disabled={draftActivity.saving}
+            })} />}
+            {!isOntology && (view === "draft" || editingNodes) && (
+              <button className="draft-button mode-button" type="button" disabled={saving}
                 onClick={() => changeView("live")}>View live</button>
             )}
             {liveVisible && liveGraph &&
@@ -302,7 +303,7 @@ function App() {
           </div>}
           {expandedNode && scope && !loading && !error && <Suspense fallback={<section className="message" role="status">Opening node…</section>}>
             <NodeEditorWorkspace key={`${namesKey}:${view}:${expandedNode.id}`} scope={scope} mode={view} node={expandedNode}
-              initiallyEditing={editNode} projectedName={nodeNames[expandedNode.id]} onName={savedNodeName} onActivity={setNodeActivity} select={selectConnection} />
+              initiallyEditing={editingNodes} onBeginEditing={() => setEditingNodes(true)} projectedName={nodeNames[expandedNode.id]} onName={savedNodeName} onActivity={setNodeActivity} select={selectConnection} />
           </Suspense>}
           {ontologyOpened && <div className="workspace-layer" hidden={!isOntology || loading || !!error}>
             {scope ? <Suspense fallback={<section className="message" role="status">Loading ontology…</section>}>
@@ -316,12 +317,12 @@ function App() {
           {isDatabase && !editingData && !loading && !error && scope &&
             <Suspense fallback={<section className="message" role="status">Loading database…</section>}>
               <DatabaseRead key={JSON.stringify(scope)} scope={scope} node={nodeTarget && { ...nodeTarget, name: nodeNames[nodeTarget.id] ?? nodeTarget.name }} selectConnection={selectConnection}
-                onEdit={() => { setDataOpened(true); setEditingData(true); }} />
+                onEdit={() => { setEditingNodes(true); setDataOpened(true); setEditingData(true); }} />
             </Suspense>}
           {dataOpened && <div className="workspace-layer" hidden={!isDatabase || !editingData || loading || !!error}>
             {committed?.tenant && committed.app
               ? <Suspense fallback={<section className="message" role="status">Loading data model…</section>}>
-                {isDatabase && editingData && <button type="button" className="draft-button data-read-action" disabled={nodeActivity.saving} onClick={() => { if (leaveNode()) setEditingData(false); }}>Read</button>}
+                {isDatabase && editingData && <button type="button" className="draft-button data-read-action" disabled={saving} onClick={() => { if (leaveNode()) setEditingData(false); }}>Read</button>}
                 <DataView key={JSON.stringify([committed.tenant, committed.app])} tenant={committed.tenant} app={committed.app}
                   environment={committed.environment} active={isDatabase && editingData && !loading && !error}
                   onActivity={setDataActivity} onLinkActivity={setLinkActivity} nodeId={nodeTarget?.id} />

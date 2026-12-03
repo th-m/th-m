@@ -9,11 +9,11 @@ import {
 } from "@xyflow/react";
 import type { Connection, Edge, XYPosition } from "@xyflow/react";
 import { PanelRight, Save, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { blockCategories, draftBlocks, draftTypeLabel, fileBucketDraftType, findDraftBlock } from "./draft-catalog";
 import {
-  maxDraftCoordinate, maxDraftEdges, maxDraftLabelLength, maxDraftNodes, parseDraft, withoutDraftContextNodes,
+  isDraftRevision, maxDraftCoordinate, maxDraftEdges, maxDraftLabelLength, maxDraftNodes, parseDraft, withoutDraftContextNodes,
 } from "./draft-data";
 import type { DraftDocument, SavedDraft } from "./draft-data";
 import { designConnectionItems, designEdgeOptions, designNodeTypes, labelDesignEdges, toDesignNode } from "./design-canvas";
@@ -22,6 +22,7 @@ import type { EnvironmentGraph } from "./graph-data";
 import { buildCanvas } from "./graph-view";
 import { accentedEdges, graphTone, infrastructureAppearance, infrastructureTypeLabel, NodeIcon, useGraphReveal } from "./graph-chrome";
 import { EditorDock } from "./editor-dock";
+import { editorKind } from "./node-editors/contract";
 import { DirectedConnections, InspectAction, inspectNode, useNodeInspection } from "./node-inspection";
 import type { NodeTarget, OpenNode } from "./node-inspection";
 import type { ReactNode } from "react";
@@ -49,7 +50,7 @@ function draftEndpoint(graph: EnvironmentGraph) {
   })}`;
 }
 
-function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove, onSelect, targetNode, onOpen, nameInEditor }: {
+function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove, onSelect, targetNode, onOpen, nameInEditor, openDisabled, locked }: {
   node?: DesignNode;
   edge?: Edge;
   nodes: DesignNode[];
@@ -60,6 +61,8 @@ function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove,
   onSelect: (id: string) => void;
   targetNode?: NodeTarget;
   nameInEditor: boolean;
+  openDisabled: boolean;
+  locked: boolean;
   onOpen: OpenNode;
 }) {
   const [target, setTarget] = useState("");
@@ -80,24 +83,24 @@ function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove,
           {!nameInEditor && <label className="draft-field">
             <span>Display name</span>
             <input value={node.data.label} onChange={(event) => onRename(node.id, event.target.value)}
-              maxLength={maxDraftLabelLength} required />
+              maxLength={maxDraftLabelLength} disabled={locked} required />
           </label>}
-          {targetNode && <><InspectAction node={targetNode} open={onOpen} />
-            <DirectedConnections node={targetNode} select={onSelect} /></>}
+          {targetNode && <><InspectAction node={targetNode} open={onOpen} saveBeforeEdit={!nameInEditor} disabled={openDisabled} />
+            <DirectedConnections node={targetNode} select={locked ? undefined : onSelect} /></>}
           {targets.length > 0 && (
             <div className="connect-form">
               <label className="draft-field">
                 <span>Connect to</span>
-                <select value={validTarget} onChange={(event) => setTarget(event.target.value)}>
+                <select value={validTarget} disabled={locked} onChange={(event) => setTarget(event.target.value)}>
                   <option value="">Choose a node</option>
                   {targets.map((item) => <option key={item.id} value={item.id}>{item.data.label}</option>)}
                 </select>
               </label>
-              <button className="draft-button" type="button" disabled={!validTarget}
+              <button className="draft-button" type="button" disabled={locked || !validTarget}
                 onClick={() => { onConnect(node.id, validTarget); setTarget(""); }}>Connect</button>
             </div>
           )}
-          <button className="draft-button draft-remove" type="button" onClick={onRemove}>
+          <button className="draft-button draft-remove" type="button" disabled={locked} onClick={onRemove}>
             <Trash2 size={15} aria-hidden="true" /> Remove node
           </button>
         </> : edge ? <>
@@ -106,7 +109,7 @@ function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove,
             <div><dt>From</dt><dd>{selectedName(edge.source)}</dd></div>
             <div><dt>To</dt><dd>{selectedName(edge.target)}</dd></div>
           </dl>
-          <button className="draft-button draft-remove" type="button" onClick={onRemove}>
+          <button className="draft-button draft-remove" type="button" disabled={locked} onClick={onRemove}>
             <Trash2 size={15} aria-hidden="true" /> Remove connection
           </button>
         </> : <p className="draft-inspector-empty">Select a node or connection to see its details.</p>}
@@ -129,7 +132,10 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   const [nodes, setNodes, onNodesChange] = useNodesState<DesignNode>(initial.document.nodes.map(toDesignNode));
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initial.document.edges);
   const [saved, setSaved] = useState(initial);
-  const [pending, setPending] = useState<"save" | "promote">();
+  const [pending, setPending] = useState<"save" | "save-edit" | "promote">();
+  const activeSave = useRef<{ controller: AbortController; openingEditor: boolean } | undefined>(undefined);
+  const savedNodeIds = useMemo(() => new Set(saved.document.nodes.map(({ id }) => id)), [saved.document]);
+  const locked = pending === "save-edit";
   const [confirmingRevision, setConfirmingRevision] = useState<number>();
   const [issue, setIssue] = useState<{ text: string; conflict: boolean }>();
   const { viewport, reveal } = useGraphReveal();
@@ -150,7 +156,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
     const current = graph.resources.find((resource) => resource.id === id && resource.kind === expectedKind);
     return inspectNode(item, design.data.blockType, items, edges, selectNode, current?.status, current?.statusChangedAt, current?.observation);
   };
-  const inspection = useNodeInspection(resolve, onOpen, erdPreview);
+  const inspection = useNodeInspection(resolve, openDraftNode, erdPreview);
   const labels = useMemo(() => new Map(shownNodes.map((item) => [item.id, item.data.label])), [shownNodes]);
   const tones = useMemo(() => new Map(nodes.map(({ id, data }) => [id, infrastructureAppearance(data.blockType).tone])), [nodes]);
   const labeledEdges = useMemo(() => accentedEdges(labelDesignEdges(edges, labels), node?.id, tones), [edges, labels, node?.id, tones]);
@@ -168,6 +174,21 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   const canPromote = valid && !dirty && saved.revision !== null && !issue?.conflict && !pending;
 
   useEffect(() => { onActivity({ dirty, saving: !!pending }); }, [onActivity, dirty, pending]);
+  useEffect(() => () => activeSave.current?.controller.abort(), []);
+
+  function openDraftNode(target: NodeTarget, edit?: boolean, focus?: HTMLElement) {
+    if (activeSave.current || pending) return;
+    if (savedNodeIds.has(target.id) || !editorKind(target.blockType)) {
+      onOpen(target, edit, focus);
+      return;
+    }
+    if (issue?.conflict) return;
+    if (!validated) {
+      setIssue({ text: "Check the draft’s node names, layout, and connections before editing this node.", conflict: false });
+      return;
+    }
+    void save({ target, focus });
+  }
 
   function selectNode(id: string) {
     setNodes((current) => current.map((item) => !!item.selected === (item.id === id) ? item : { ...item, selected: item.id === id }));
@@ -176,6 +197,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   }
 
   function addBlock(type: string, position?: XYPosition) {
+    if (activeSave.current?.openingEditor) return;
     const block = findDraftBlock(type);
     const bounds = viewport.current?.getBoundingClientRect();
     if (!block || !bounds || nodes.length >= maxDraftNodes) return;
@@ -195,13 +217,14 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   }
 
   function connect(source: string, target: string) {
-    if (source === target || !labels.has(source) || !labels.has(target)) return;
+    if (activeSave.current?.openingEditor || source === target || !labels.has(source) || !labels.has(target)) return;
     setEdges((current) => current.length >= maxDraftEdges ? current : addEdge({
       id: crypto.randomUUID(), source, target,
     }, current));
   }
 
   function remove() {
+    if (activeSave.current?.openingEditor) return;
     if (node) {
       setNodes((current) => current.filter((item) => item.id !== node.id));
       setEdges((current) => current.filter((item) => item.source !== node.id && item.target !== node.id));
@@ -210,32 +233,48 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
     }
   }
 
-  async function save() {
-    if (pending || !validated || (!dirty && saved.revision !== null)) return;
-    setPending("save");
+  async function save(open?: { target: NodeTarget; focus?: HTMLElement }) {
+    if (activeSave.current || pending || !validated || issue?.conflict || (!dirty && saved.revision !== null)) return;
+    const controller = new AbortController();
+    activeSave.current = { controller, openingEditor: !!open };
+    setPending(open ? "save-edit" : "save");
     setIssue(undefined);
     try {
       const response = await fetch(endpoint, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expectedRevision: saved.revision, document: validated }),
+        signal: controller.signal,
       });
-      if (response.ok) {
-        const result: SavedDraft = await response.json();
-        setSaved(result);
-      } else {
-        const result: { error?: string } = await response.json();
-        setIssue({ text: result.error ?? "Save could not finish. Your edits are still here.", conflict: response.status === 409 });
+      if (!response.ok) {
+        const failure: { error?: unknown } | null = await response.json().catch(() => null);
+        if (!controller.signal.aborted) setIssue({
+          text: typeof failure?.error === "string" ? failure.error : response.status === 409
+            ? "The saved draft changed. Reload it before saving again." : "Save could not finish. Your edits are still here.",
+          conflict: response.status === 409,
+        });
+        return;
+      }
+      const result: SavedDraft = await response.json();
+      if (controller.signal.aborted) return;
+      const persisted = parseDraft(result.document);
+      if (!isDraftRevision(result.revision) || !persisted) throw new Error("Draft save response is invalid.");
+      setSaved({ revision: result.revision, document: persisted });
+      if (open && persisted.nodes.some(({ id, type }) => id === open.target.id && type === open.target.blockType)) {
+        onOpen(open.target, true, open.focus);
+      } else if (open) {
+        setIssue({ text: "The node was not included in the saved draft.", conflict: false });
       }
     } catch {
-      setIssue({ text: "Save could not finish. Your edits are still here.", conflict: false });
+      if (!controller.signal.aborted) setIssue({ text: "Save could not finish. Your edits are still here.", conflict: false });
     } finally {
-      setPending(undefined);
+      if (activeSave.current?.controller === controller) activeSave.current = undefined;
+      if (!controller.signal.aborted) setPending(undefined);
     }
   }
 
   async function promote(revision: number) {
-    if (!canPromote || revision !== saved.revision) return;
+    if (activeSave.current || !canPromote || revision !== saved.revision) return;
     setPending("promote");
     setIssue(undefined);
     try {
@@ -258,7 +297,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
     }
   }
 
-  const status = pending === "save" ? "Saving…" : !valid ? "Check node names and layout"
+  const status = pending === "save" || pending === "save-edit" ? "Saving…" : !valid ? "Check node names and layout"
     : dirty ? "Unsaved edits" : saved.revision === null ? "No saved draft yet" : `Saved revision ${saved.revision}`;
   return (
     <section className="workspace graph-shell draft-workspace" aria-label="Draft editor">
@@ -287,11 +326,12 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
             event.preventDefault();
             event.dataTransfer.dropEffect = "copy";
           }}>
-          <ReactFlow {...inspection.flow} nodes={shownNodes} edges={labeledEdges} nodeTypes={designNodeTypes} onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange} defaultEdgeOptions={designEdgeOptions}
+          <ReactFlow {...inspection.flow} nodes={shownNodes} edges={labeledEdges} nodeTypes={designNodeTypes} onNodesChange={locked ? undefined : onNodesChange}
+            onEdgesChange={locked ? undefined : onEdgesChange} defaultEdgeOptions={designEdgeOptions}
             onConnect={({ source, target }: Connection) => connect(source, target)}
             isValidConnection={({ source, target }) => source !== target}
-            edgesReconnectable={false} elevateEdgesOnSelect={false} multiSelectionKeyCode={null}
+            nodesDraggable={!locked} nodesConnectable={!locked} elementsSelectable={!locked}
+            deleteKeyCode={locked ? null : undefined} edgesReconnectable={false} elevateEdgesOnSelect={false} multiSelectionKeyCode={null}
             nodeExtent={[[-maxDraftCoordinate, -maxDraftCoordinate], [maxDraftCoordinate, maxDraftCoordinate]]}
             fitView fitViewOptions={{ padding: .15, maxZoom: 1 }} minZoom={.18} maxZoom={2}>
             <Controls position="bottom-right" showInteractive={false} />
@@ -301,7 +341,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
           <EditorDock groups={paletteGroups.map((category) => ({
             id: category, title: blockCategories[category].label,
             actions: draftBlocks.filter((block) => block.category === category).map((block) => ({
-              id: block.id, title: block.name, disabled: nodes.length >= maxDraftNodes, run: () => addBlock(block.id),
+              id: block.id, title: block.name, disabled: locked || nodes.length >= maxDraftNodes, run: () => addBlock(block.id),
               drag: (event) => {
                 event.dataTransfer.setData(blockTransferType, block.id);
                 event.dataTransfer.effectAllowed = "copy";
@@ -311,11 +351,12 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
         </div>
       </div>
       <DraftDetails key={node?.id ?? edge?.id} node={node} edge={edge} nodes={shownNodes} edges={edges}
-        nameInEditor={!!node && (saved.document.nodes.some((item) => item.id === node.id) || graph.resources.some((item) => item.id === node.id))}
+        nameInEditor={!!node && savedNodeIds.has(node.id)}
+        locked={locked} openDisabled={!!pending || (!!node && !savedNodeIds.has(node.id) && (!valid || !!issue?.conflict))}
         onRename={(id, label) => setNodes((current) => current.map((item) => item.id === id
           ? { ...item, ariaLabel: `${draftTypeLabel(item.data.blockType)} ${label}`, data: { ...item.data, label } }
           : item))}
-        onConnect={connect} onRemove={remove} onSelect={selectNode} targetNode={node && resolve(node.id)} onOpen={onOpen} />
+        onConnect={connect} onRemove={remove} onSelect={selectNode} targetNode={node && resolve(node.id)} onOpen={openDraftNode} />
       {confirmingRevision !== undefined && <PromotionDialog graph={graph} revision={confirmingRevision}
         promoting={pending === "promote"} onCancel={() => setConfirmingRevision(undefined)}
         onConfirm={() => void promote(confirmingRevision)} />}

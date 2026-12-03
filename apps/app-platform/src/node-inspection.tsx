@@ -54,10 +54,15 @@ export function NodeReadDetails({ node, select }: { node: NodeTarget; select?: (
   </div>;
 }
 
-export function InspectAction({ node, open }: { node: NodeTarget; open: OpenNode }) {
+export function InspectAction({ node, open, saveBeforeEdit, disabled }: {
+  node: NodeTarget; open: OpenNode; saveBeforeEdit?: boolean; disabled?: boolean;
+}) {
   return editorKind(node.blockType)
-    ? <HoverBorderGradient onClick={(event) => open(node, true, event.currentTarget)}>Edit</HoverBorderGradient>
-    : <button type="button" className="draft-button" onClick={(event) => open(node, false, event.currentTarget)}>View details</button>;
+    ? <HoverBorderGradient disabled={disabled} onClick={(event) => open(node, true, event.currentTarget)}>
+      {saveBeforeEdit ? "Save and edit" : "Edit"}
+    </HoverBorderGradient>
+    : <button type="button" className="draft-button" disabled={disabled}
+      onClick={(event) => open(node, false, event.currentTarget)}>View details</button>;
 }
 
 export function useNodeInspection(resolve: (id: string) => NodeTarget | undefined, open: OpenNode, erdPreview?: ReactNode) {
