@@ -129,7 +129,7 @@ function ApiContract({ contract }: { contract: ApiArtifactDetail }) {
     <header className="api-contract-header">
       <div>
         <h2>{title}</h2>
-        <p>Version {version} · OpenAPI {openapi}{artifact.sample ? " · Sample artifact" : ""}</p>
+        <p>Version {version} · OpenAPI {openapi}{artifact.sample ? " · Sample artifact" : ""} · Source <code title={artifact.revision}>{artifact.revision.slice(0, 12)}</code></p>
       </div>
       <details>
         <summary>Source provenance</summary>

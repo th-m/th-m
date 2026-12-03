@@ -47,6 +47,11 @@ have their own storage and leave live records intact.
   verified logical identity mappings. A matching label alone does not join
   resources. Only the Database editor can publish, through its existing review
   flow.
+- The Apps palette adds API nodes that inspect approved generated OpenAPI
+  contracts and UI nodes that compose components with browser modules. The
+  Design System stores reusable tokens, components, and layouts by app
+  revision. UI drafts stay on their selected revision until an editor previews
+  and adopts an update. The isolated preview uses fixtures.
 
 ## Key Terms
 

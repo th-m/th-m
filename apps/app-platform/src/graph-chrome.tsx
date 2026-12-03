@@ -3,7 +3,7 @@ import type { Edge } from "@xyflow/react";
 import { ArrowUpRight } from "lucide-react";
 import { useRef } from "react";
 import type { CSSProperties } from "react";
-import { blockCategories, fileBucketDraftType, findDraftBlock } from "./draft-catalog";
+import { apiDraftType, blockCategories, fileBucketDraftType, findDraftBlock, uiDraftType } from "./draft-catalog";
 import type { BlockCategory } from "./draft-catalog";
 import { tablerAssetRoot } from "./table-icon-search";
 
@@ -18,6 +18,7 @@ const appearances = {
   configuration: { color: "#f9a8c4", icon: "settings" },
   observability: { color: "#c8df83", icon: "eye" },
   hosting: { color: "#76bdff", icon: "world" },
+  apps: { color: "#b3a8f5", icon: "apps" },
   neutral: { color: neutralColor, icon: "box-multiple" },
   database: databaseAppearance,
 } as const;
@@ -30,6 +31,7 @@ const liveCategories: ReadonlyMap<string, BlockCategory> = new Map([
 const nodeIcons = new Map([
   ["app", "package"], ["environment", "git-branch"], ["deployment", "rocket"],
   ["stack", "building"], ["object_bucket", "box"], [fileBucketDraftType, "box"],
+  [apiDraftType, "api"], [uiDraftType, "browser"],
 ]);
 
 export function infrastructureAppearance(type: string) {

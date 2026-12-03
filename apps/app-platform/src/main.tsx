@@ -24,6 +24,7 @@ const DataView = lazy(() => import("./erd-editor").then(({ DataView }) => ({ def
 const DatabaseRead = lazy(() => import("./database-views").then(({ DatabaseRead }) => ({ default: DatabaseRead })));
 const ErdMiniature = lazy(() => import("./database-views").then(({ ErdMiniature }) => ({ default: ErdMiniature })));
 const OntologyView = lazy(() => import("./ontology-view").then(({ OntologyView }) => ({ default: OntologyView })));
+const DesignSystemView = lazy(() => import("./design-system/view").then(({ DesignSystemView }) => ({ default: DesignSystemView })));
 
 function Picker({ label, value, options, onChange, disabled }: {
   label: string;
@@ -48,6 +49,7 @@ function Picker({ label, value, options, onChange, disabled }: {
 }
 
 type GraphViewMode = "live" | "draft";
+type AppWorkspace = "ontology" | "design-system";
 
 function App() {
   const [request, setRequest] = useState<GraphSelection>({});
@@ -58,8 +60,8 @@ function App() {
   const [view, setView] = useState<GraphViewMode>("live");
   const [draftSource, setDraftSource] = useState<EnvironmentGraph>();
   const [promotedRevision, setPromotedRevision] = useState<number>();
-  const [layer, setLayer] = useState<"infrastructure" | "ontology" | "database">("infrastructure");
-  const [ontologyOpened, setOntologyOpened] = useState(false);
+  const [layer, setLayer] = useState<"infrastructure" | "database" | AppWorkspace>("infrastructure");
+  const [openedWorkspaces, setOpenedWorkspaces] = useState<Partial<Record<AppWorkspace, boolean>>>({});
   const [dataOpened, setDataOpened] = useState(false);
   const [editingData, setEditingData] = useState(false);
   const [nodeTarget, setNodeTarget] = useState<NodeTarget>();
@@ -72,8 +74,10 @@ function App() {
   const [dataActivity, setDataActivity] = useState(idleActivity);
   const [linkActivity, setLinkActivity] = useState(idleActivity);
   const [ontologyActivity, setOntologyActivity] = useState(idleActivity);
-  const saving = nodeActivity.saving || draftActivity.saving || dataActivity.saving || linkActivity.saving || ontologyActivity.saving;
-  const dirty = nodeActivity.dirty || draftActivity.dirty || dataActivity.dirty || linkActivity.dirty || ontologyActivity.dirty;
+  const [designActivity, setDesignActivity] = useState(idleActivity);
+  const activities = [nodeActivity, draftActivity, dataActivity, linkActivity, ontologyActivity, designActivity];
+  const saving = activities.some((activity) => activity.saving);
+  const dirty = activities.some((activity) => activity.dirty);
 
   useEffect(() => {
     if (!dirty && !saving) return;
@@ -110,8 +114,10 @@ function App() {
   const graph = result?.graph;
   const committed = result?.selection;
   const isOntology = layer === "ontology";
+  const isDesignSystem = layer === "design-system";
   const isDatabase = layer === "database";
   const isInfrastructure = layer === "infrastructure";
+  const hasEnvironmentControls = isInfrastructure || isDatabase;
   const scope = committed?.tenant && committed.app
     ? { tenant: committed.tenant, app: committed.app, environment: committed.environment }
     : undefined;
@@ -180,6 +186,14 @@ function App() {
     if (reveal) requestAnimationFrame(() => reveal(id));
   }
 
+  function openAppWorkspace(workspace: AppWorkspace) {
+    if (!leaveNode()) return;
+    setNodeTarget(undefined);
+    returnFocus.current = undefined;
+    setOpenedWorkspaces((opened) => opened[workspace] ? opened : { ...opened, [workspace]: true });
+    setLayer(workspace);
+  }
+
   const openNode: OpenNode = (target, edit = false, focus) => {
     returnFocus.current = focus;
     setNodeTarget(target);
@@ -209,7 +223,8 @@ function App() {
   function chooseScope(next: GraphSelection) {
     if (saving) return;
     const sameApp = next.tenant === committed?.tenant && next.app === committed?.app;
-    if ((nodeActivity.dirty || draftActivity.dirty || linkActivity.dirty || (!sameApp && (dataActivity.dirty || ontologyActivity.dirty)))
+    const appHasEdits = dataActivity.dirty || ontologyActivity.dirty || designActivity.dirty;
+    if ((nodeActivity.dirty || draftActivity.dirty || linkActivity.dirty || (!sameApp && appHasEdits))
       && !window.confirm("Discard unsaved edits for the selection you are leaving?")) return;
     setDraftSource(undefined);
     setPromotedRevision(undefined);
@@ -221,6 +236,7 @@ function App() {
     if (!sameApp) {
       setDataActivity(idleActivity);
       setOntologyActivity(idleActivity);
+      setDesignActivity(idleActivity);
       setDataOpened(false);
     }
     setLoading(true);
@@ -254,21 +270,16 @@ function App() {
         <div className="explorer-shell">
           <div className="workspace-bar explorer-toolbar" role="group" aria-label="Workspace toolbar">
             <div className="layer-switch" role="group" aria-label="Workspace">
-              <button type="button" aria-pressed={!isOntology} onClick={() => returnToGraph()}>Infrastructure</button>
-              <button type="button" aria-pressed={isOntology} onClick={() => {
-                if (!leaveNode()) return;
-                setNodeTarget(undefined);
-                returnFocus.current = undefined;
-                setOntologyOpened(true);
-                setLayer("ontology");
-              }}>Ontology</button>
+              <button type="button" aria-pressed={hasEnvironmentControls} onClick={() => returnToGraph()}>Infrastructure</button>
+              <button type="button" aria-pressed={isOntology} onClick={() => openAppWorkspace("ontology")}>Ontology</button>
+              <button type="button" aria-pressed={isDesignSystem} onClick={() => openAppWorkspace("design-system")}>Design System</button>
             </div>
-            {!isOntology && <Picker label="Environment" value={selection?.environment} options={(app?.environments ?? []).map((name) => ({
+            {hasEnvironmentControls && <Picker label="Environment" value={selection?.environment} options={(app?.environments ?? []).map((name) => ({
               id: name, name: displayName(name),
             }))} disabled={saving || loading} onChange={(name) => chooseScope({
               tenant: tenant?.slug, app: app?.slug, environment: name,
             })} />}
-            {!isOntology && (view === "draft" || editingNodes) && (
+            {hasEnvironmentControls && (view === "draft" || editingNodes) && (
               <button className="draft-button mode-button" type="button" disabled={saving}
                 onClick={() => changeView("live")}>View live</button>
             )}
@@ -305,11 +316,17 @@ function App() {
             <NodeEditorWorkspace key={`${namesKey}:${view}:${expandedNode.id}`} scope={scope} mode={view} node={expandedNode}
               initiallyEditing={editingNodes} onBeginEditing={() => setEditingNodes(true)} projectedName={nodeNames[expandedNode.id]} onName={savedNodeName} onActivity={setNodeActivity} select={selectConnection} />
           </Suspense>}
-          {ontologyOpened && <div className="workspace-layer" hidden={!isOntology || loading || !!error}>
+          {openedWorkspaces.ontology && <div className="workspace-layer" hidden={!isOntology || loading || !!error}>
             {scope ? <Suspense fallback={<section className="message" role="status">Loading ontology…</section>}>
               <OntologyView key={JSON.stringify([scope.tenant, scope.app])} tenant={scope.tenant} app={scope.app}
                 onActivity={setOntologyActivity} />
             </Suspense> : <section className="message" role="status">Choose an app to open its model library.</section>}
+          </div>}
+          {openedWorkspaces["design-system"] && <div className="workspace-layer" hidden={!isDesignSystem || loading || !!error}>
+            {scope ? <Suspense fallback={<section className="message" role="status">Loading Design System…</section>}>
+              <DesignSystemView key={JSON.stringify([scope.tenant, scope.app])} tenant={scope.tenant} app={scope.app}
+                onActivity={setDesignActivity} />
+            </Suspense> : <section className="message" role="status">Choose an app to open its Design System.</section>}
           </div>}
           {isDatabase && editingData && nodeTarget && scope && !loading && !error &&
             <Suspense fallback={null}><NodeEditorWorkspace key={`${namesKey}:${view}:${nodeTarget.id}`}

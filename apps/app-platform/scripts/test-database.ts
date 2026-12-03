@@ -11,6 +11,7 @@ import { verifyObservabilityAndConfigurationApi } from "./test-observability-and
 import { verifyNodeEditorStorage } from "./test-node-editors";
 import { verifyDraftApi } from "./test-drafts";
 import { verifyPreviewApi } from "./test-preview";
+import { verifyAppsApi } from "./test-app-designs";
 
 const project = fileURLToPath(new URL("..", import.meta.url));
 const directory = mkdtempSync("/tmp/thm-platform-");
@@ -60,6 +61,7 @@ function snapshot() {
     "--exclude-table=app_platform.infrastructure_node_names",
     "--exclude-table=app_platform.infrastructure_node_settings",
     "--exclude-table=app_platform.infrastructure_stack_templates",
+    "--exclude-table=app_platform.design_system_revisions",
   ]);
   // Patched pg_dump releases use a fresh psql script guard for every dump.
   return stdout.replace(/^\\(?:un)?restrict .*\n/gm, "");
@@ -114,6 +116,7 @@ try {
   await verifyResourceObservations(directory, false);
   psql(["--single-transaction", "-f", "db/migrations/20261203065915_store_fixture_node_editors.sql"]);
   psql(["--single-transaction", "-f", "db/migrations/20261203070219_allow_fixture_resource_observations.sql"]);
+  psql(["--single-transaction", "-f", "db/migrations/20261203073928_store_fixture_design_system.sql"]);
   await verifyResourceObservations(directory);
   psql(["-f", verify]);
   const initial = snapshot();
@@ -126,6 +129,7 @@ try {
   psql(["-f", "db/verify/fixture-promotion-access.sql"]);
   psql(["-f", "db/verify/fixture-data-access.sql", "-f", "db/verify/fixture-node-editor-access.sql"]);
   psql(["-f", "db/verify/fixture-resource-observations.sql"]);
+  psql(["-f", "db/verify/fixture-design-system-access.sql"]);
   await verifyNodeEditorStorage(directory);
   psql([], `
     BEGIN;
@@ -208,6 +212,7 @@ try {
   `);
   await verifyDraftApi(directory);
   await verifyNodeEditorApi(directory);
+  await verifyAppsApi(directory);
   await verifyObservabilityAndConfigurationApi(directory);
   psql(["-c", "CREATE DATABASE app_platform_preview_local"]);
   psql(["-d", "app_platform_preview_local", "--single-transaction", "-f", "db/preview/0001_managed_preview.sql"]);

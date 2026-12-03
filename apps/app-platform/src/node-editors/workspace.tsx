@@ -7,7 +7,7 @@ import type { NodeSettings, SavedStackTemplate } from "../node-editor-data";
 import { NodeReadDetails } from "../node-inspection";
 import type { NodeTarget } from "../node-inspection";
 import { editorKind, kindsWithTemplates } from "./contract";
-import type { EditorMode, NodeEditorProps } from "./contract";
+import type { EditorKind, EditorMode, NodeEditorProps } from "./contract";
 import { DataServicesEditor } from "./data-services";
 import { isDataServiceKind } from "./data-services/settings";
 import type { EditorSave, EditorScope, NodeEditorResult } from "./editor-data";
@@ -17,6 +17,9 @@ import { ObservabilityEditor } from "./observability";
 import { isObservabilityKind } from "./observability/settings";
 
 const RuntimeEditor = lazy(() => import("./runtime").then(({ RuntimeEditor }) => ({ default: RuntimeEditor })));
+const ApiNodeEditor = lazy(() => import("./apps/api").then(({ ApiNodeEditor }) => ({ default: ApiNodeEditor })));
+const UiNodeEditor = lazy(() => import("./apps/ui").then(({ UiNodeEditor }) => ({ default: UiNodeEditor })));
+const appEditors: Partial<Record<EditorKind, typeof RuntimeEditor>> = { API: ApiNodeEditor, UI: UiNodeEditor };
 
 const quietActivity: DraftActivity = { dirty: false, saving: false };
 const emptySettings: NodeSettings = {};
@@ -43,8 +46,9 @@ function prepare(result: NodeEditorResult, fallback: string): Load {
 function SpecializedEditor(props: NodeEditorProps) {
   if (isDataServiceKind(props.kind)) return <DataServicesEditor {...props} />;
   if (isObservabilityKind(props.kind)) return <ObservabilityEditor {...props} />;
-  return <Suspense fallback={<p className="node-editor-empty" role="status">Opening runtime editor…</p>}>
-    <RuntimeEditor {...props} />
+  const Editor = appEditors[props.kind] ?? RuntimeEditor;
+  return <Suspense fallback={<p className="node-editor-empty" role="status">Opening {props.kind} editor…</p>}>
+    <Editor {...props} />
   </Suspense>;
 }
 

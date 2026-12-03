@@ -40,7 +40,7 @@
 @media (max-width: 860px) {
   .aceternity-dock-desktop { display: none; }
   .aceternity-dock-mobile { display: flex; }
-  .aceternity-dock-mobile-items { left: calc(100% + 6px); bottom: 0; }
+  .aceternity-dock-mobile-items { left: calc(100% + 6px); bottom: 0; max-height: min(16rem, 55vh); overflow-y: auto; overscroll-behavior: contain; }
   .aceternity-dock-mobile-items button { width: auto; min-height: 30px; padding: 2px 7px; display: flex; gap: 6px; white-space: nowrap; }
   .aceternity-dock-mobile-items .node-icon { width: 20px; height: 20px; }
 }

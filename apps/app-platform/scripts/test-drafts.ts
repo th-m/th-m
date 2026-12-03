@@ -11,7 +11,8 @@ import { verifyDataApi } from "./test-data-models";
 import { verifyOntologyApi } from "./test-ontology";
 
 export async function verifyDraftApi(socket: string) {
-  assert.equal(draftBlocks.length, 18);
+  assert.equal(draftBlocks.filter(({ category }) => category !== "apps").length, 18);
+  assert.deepEqual(draftBlocks.filter(({ category }) => category === "apps").map(({ name }) => name), ["API", "UI"]);
   assert.equal(new Set(draftBlocks.map(({ id }) => id)).size, draftBlocks.length);
   const handler = createFixtureGraphHandler({ APP_PLATFORM_DB_SOCKET: socket });
   const server = createServer((req, res) => {

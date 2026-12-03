@@ -8,11 +8,16 @@ import type { NodeEditorIdentity, NodeSettings } from "../node-editor-data.ts";
 import { editorKind, kindsWithTemplates } from "../node-editors/contract.ts";
 import type { EditorKind, EditorMode } from "../node-editors/contract.ts";
 import type { EditorSave, NodeEditorResult } from "../node-editors/editor-data.ts";
+import { validateApiSettings } from "../node-editors/apps/api-data.ts";
+import type { ApiArtifactDetail } from "../node-editors/apps/api-data.ts";
+import { parseUiSettings, validateUiSettings } from "../node-editors/apps/ui-document.ts";
+import type { OperationPin } from "../node-editors/apps/ui-document.ts";
 import { settingList, validateDataServices } from "../node-editors/data-services/settings.ts";
 import { readMetrics, readWidgets, validateObservability } from "../node-editors/observability/settings.ts";
 import { validateRuntime } from "../node-editors/runtime/settings.ts";
 import { inspectTemplate, validateTemplate } from "../node-editors/runtime/template-data.ts";
 import { loadGraphDraft, lockGraphDraft } from "./graph-drafts.ts";
+import { hasDesignSystemRevision } from "./design-system-store.ts";
 import { loadHandlerTrace } from "./handler-source.ts";
 import {
   loadNodeEditor, loadNodeNames, loadResourceNodeKeys, loadStackTemplate, nodeEditorStorageAvailable,
@@ -29,6 +34,7 @@ export class NodeEditorRequestError extends Error {
 
 type EditorNode = NodeEditorIdentity & { name: string };
 type EditorGraph = { graph: EnvironmentGraph; live: Map<string, EditorNode>; draft: Map<string, EditorNode>; edges: { source: string; target: string }[] };
+type ReadApprovedArtifact = (id: string) => Promise<ApiArtifactDetail | undefined>;
 
 async function describeEditorGraph(reader: postgres.Sql, writer: postgres.ISql, scope: NodeEditorScope, selection: {
   tenant: string; app: string; environment: string;
@@ -90,6 +96,8 @@ function validateEditorSettings(
     return "Choose a resource from the owning stack.";
   }
   if (kind === "Database" || kind === "CloudFormation stack") return "This node has no additional design settings.";
+  if (kind === "API") return validateApiSettings(own);
+  if (kind === "UI") return validateUiSettings(own);
   return validateRuntime(kind, own) ?? validateDataServices(kind, own) ?? validateObservability(kind, own);
 }
 
@@ -167,6 +175,29 @@ async function validateChangedMetrics(
   }
 }
 
+function sameOperationPin(saved: OperationPin | undefined, next: OperationPin) {
+  return saved?.artifactId === next.artifactId && saved.sha256 === next.sha256 && saved.operationId === next.operationId
+    && saved.inputFingerprint === next.inputFingerprint && saved.outputFingerprint === next.outputFingerprint;
+}
+
+async function validateUiOperations(next: NodeSettings, previous: NodeSettings, readArtifact?: ReadApprovedArtifact) {
+  const previousModules = new Map(parseUiSettings(previous)?.document?.modules.map((module) => [module.id, module]));
+  const artifacts = new Map<string, ApiArtifactDetail | undefined>();
+  for (const module of parseUiSettings(next)?.document?.modules ?? []) {
+    if (module.kind !== "http" || !module.operation) continue;
+    const pin = module.operation;
+    const saved = previousModules.get(module.id);
+    if (saved?.kind === "http" && sameOperationPin(saved.operation, pin)) continue;
+    if (!artifacts.has(pin.artifactId)) artifacts.set(pin.artifactId, await readArtifact?.(pin.artifactId));
+    const detail = artifacts.get(pin.artifactId);
+    const operation = detail?.operations.find(({ operationId }) => operationId === pin.operationId);
+    if (detail?.artifact.sha256 !== pin.sha256 || !operation || operation.inputFingerprint !== pin.inputFingerprint
+        || operation.outputFingerprint !== pin.outputFingerprint) {
+      throw new NodeEditorRequestError(422, "Choose an operation from the current approved API artifact.");
+    }
+  }
+}
+
 function parseSave(value: unknown): EditorSave {
   const invalid = () => new NodeEditorRequestError(422, "Check the edited name, settings, and template.");
   if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid();
@@ -222,7 +253,7 @@ function getTraceBindings(data: EditorGraph, nodeId: string, mode: EditorMode, s
 }
 
 export async function handleNodeEditor({
-  reader, writer, scope, selection, nodeId, stackId, mode, workspaceRoot, body,
+  reader, writer, scope, selection, nodeId, stackId, mode, workspaceRoot, body, readApprovedArtifact,
 }: {
   reader: postgres.Sql;
   writer: postgres.Sql;
@@ -233,6 +264,7 @@ export async function handleNodeEditor({
   mode?: EditorMode;
   workspaceRoot: string;
   body?: unknown;
+  readApprovedArtifact?: ReadApprovedArtifact;
 }): Promise<NodeEditorResult | Record<string, string>> {
   if (!await nodeEditorStorageAvailable(reader)) {
     if (!nodeId) return {};
@@ -264,6 +296,21 @@ export async function handleNodeEditor({
       const problem = validateEditorSettings(kind, next, data, node, mode, before)
         ?? validateConnectedReferences(kind, next, data, node, mode, before);
       if (problem) throw new NodeEditorRequestError(422, problem);
+      if (kind === "API" && typeof next.artifactId === "string"
+          && (next.artifactId !== before.artifactId || next.artifactSha256 !== before.artifactSha256)) {
+        const digest = next.artifactSha256;
+        const artifact = typeof digest === "string" ? await readApprovedArtifact?.(next.artifactId) : undefined;
+        if (!artifact || artifact.artifact.sha256 !== digest) {
+          throw new NodeEditorRequestError(422, "Choose an approved API artifact for this environment.");
+        }
+      }
+      if (kind === "UI") {
+        if (typeof next.designRevision === "number" && next.designRevision !== before.designRevision
+            && !await hasDesignSystemRevision(tx, scope, next.designRevision)) {
+          throw new NodeEditorRequestError(422, "Choose a saved Design System revision for this app.");
+        }
+        await validateUiOperations(next, before, readApprovedArtifact);
+      }
       if (kind === "Dashboard") {
         const metricIssue = await validateChangedMetrics(tx, scope, next, before, data, mode);
         if (metricIssue) throw new NodeEditorRequestError(422, metricIssue);

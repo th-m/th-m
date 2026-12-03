@@ -18,6 +18,9 @@ import { handleNodeEditor, NodeEditorRequestError } from "./node-editor-api.ts";
 import { NodeEditorConflict } from "./node-editor-store.ts";
 import { parseOntologySave } from "../ontology-data.ts";
 import { listOntology, loadOntology, OntologyConflict, saveOntology } from "./ontology-models.ts";
+import { parseDesignSystemSave } from "../design-system/document.ts";
+import { DesignSystemConflict, readDesignSystem, saveDesignSystem } from "./design-system-store.ts";
+import { ApiArtifactError, createApiArtifactHandler } from "./api-artifacts.ts";
 
 export const readerRole = "app_platform_fixture_reader";
 export const draftWriterRole = "app_platform_fixture_draft_writer";
@@ -111,6 +114,10 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
   const previewService = createPreviewService(env);
   let reader: postgres.Sql | undefined;
   let writer: postgres.Sql | undefined;
+  const readApiArtifact = createApiArtifactHandler({ env, assertScope: ({ tenant, app, environment }) => {
+    reader ??= connectGraphDatabase(env);
+    return findGraphEnvironment(reader, tenant, app, environment);
+  } });
 
   const graphMiddleware: Connect.NextHandleFunction = async (req, res, next) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -121,11 +128,14 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     const dataLink = url.pathname === "/api/data-link";
     const data = model || dataLink;
     const ontology = url.pathname === "/api/ontology";
+    const designSystem = url.pathname === "/api/design-system";
+    const apiArtifacts = url.pathname === "/api/api-artifacts";
     const preview = url.pathname === "/api/database-preview";
     const review = url.pathname === "/api/database-preview/review";
     const confirm = url.pathname === "/api/database-preview/confirm";
     const previewWrite = (review || confirm) && req.method === "POST";
-    if (url.pathname !== "/api/graph" && !draft && !promotions && !data && !ontology && !nodeEditor && !preview && !review && !confirm) {
+    if (url.pathname !== "/api/graph" && !draft && !promotions && !data && !ontology && !designSystem
+        && !apiArtifacts && !nodeEditor && !preview && !review && !confirm) {
       next();
       return;
     }
@@ -144,9 +154,10 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     }
     const saving = draft && req.method === "PUT";
     const promoting = promotions && req.method === "POST";
-    const savingData = (data || ontology || nodeEditor) && req.method === "PUT";
+    const documentEndpoint = data || ontology || designSystem || nodeEditor;
+    const savingData = documentEndpoint && req.method === "PUT";
     if (review || confirm ? !previewWrite : req.method !== "GET" && !saving && !promoting && !savingData) {
-      res.setHeader("Allow", draft || data || ontology || nodeEditor ? "GET, PUT" : promotions ? "GET, POST" : review || confirm ? "POST" : "GET");
+      res.setHeader("Allow", draft || documentEndpoint ? "GET, PUT" : promotions ? "GET, POST" : review || confirm ? "POST" : "GET");
       send(405, { error: "This endpoint does not accept that method." });
       return;
     }
@@ -154,17 +165,23 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       send(403, { error: "Design changes require the local explorer." });
       return;
     }
-    let historyRevision: number | undefined;
-    if (promotions && !promoting && url.searchParams.has("revision")) {
+    let requestedRevision: number | undefined;
+    if (((promotions && !promoting) || (designSystem && !savingData)) && url.searchParams.has("revision")) {
       const [raw, ...duplicates] = url.searchParams.getAll("revision");
       const revision = Number(raw);
       if (duplicates.length || !/^[1-9][0-9]{0,9}$/.test(raw) || !isDraftRevision(revision)) {
-        send(400, { error: "Choose a valid promoted revision." });
+        send(400, { error: designSystem ? "Choose a valid Design System revision." : "Choose a valid promoted revision." });
         return;
       }
-      historyRevision = revision;
+      requestedRevision = revision;
       url.searchParams.delete("revision");
     }
+    const artifact = apiArtifacts ? url.searchParams.getAll("artifact") : [];
+    if (artifact.length > 1 || (artifact[0] !== undefined && !artifact[0])) {
+      send(400, { error: "Choose one approved API artifact." });
+      return;
+    }
+    if (apiArtifacts) url.searchParams.delete("artifact");
     const modelId = ontology ? url.searchParams.getAll("model") : [];
     if (modelId.length > 0) {
       if (modelId.length !== 1 || !isId(modelId[0]) || savingData) {
@@ -193,11 +210,33 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     }
     try {
       reader ??= connectGraphDatabase(env);
-      if (!draft && !promotions && !data && !ontology && !nodeEditor && !preview && !previewWrite) {
+      if (url.pathname === "/api/graph") {
         send(200, await readGraph(reader, selection));
         return;
       }
       const { tenant, app, environment } = selection;
+      if (apiArtifacts) {
+        if (!tenant || !app || !environment) throw new DraftRequestError(400, "Choose an environment for the API artifact.");
+        send(200, await readApiArtifact({ tenant, app, environment }, artifact[0]));
+        return;
+      }
+      if (designSystem) {
+        if (!tenant || !app || environment) throw new DraftRequestError(400, "Choose a tenant and app for the Design System.");
+        const scope = await findGraphApp(reader, tenant, app);
+        writer ??= connectGraphDatabase(env, draftWriterRole);
+        if (savingData) {
+          const save = parseDesignSystemSave(await readJson(req, draftBodyLimit));
+          if (!save) throw new DraftRequestError(422, "Check the Design System tokens, components, and layouts.");
+          send(200, await saveDesignSystem(writer, scope, save));
+        } else {
+          const result = await readDesignSystem(writer, scope, requestedRevision);
+          if (requestedRevision !== undefined && !result.current) {
+            throw new DraftRequestError(404, "That Design System revision was not found for this app.");
+          }
+          send(200, result);
+        }
+        return;
+      }
       if (ontology) {
         if (!tenant || !app || environment) throw new DraftRequestError(400, "Choose a tenant and app for the ontology.");
         const scope = await findGraphApp(reader, tenant, app);
@@ -263,6 +302,15 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
           reader, writer, scope, selection: { tenant, app, environment }, nodeId: node[0],
           mode: mode[0] === "live" || mode[0] === "draft" ? mode[0] : undefined,
           stackId: stack[0], workspaceRoot, body: savingData ? await readJson(req, nodeEditorBodyLimit) : undefined,
+          readApprovedArtifact: async (id) => {
+            try {
+              const detail = await readApiArtifact({ tenant, app, environment }, id);
+              return Array.isArray(detail) ? undefined : detail;
+            } catch (error) {
+              if (error instanceof ApiArtifactError && error.status === 404) return undefined;
+              throw error;
+            }
+          },
         }));
         return;
       }
@@ -285,14 +333,14 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       if (promotionRevision !== null) {
         send(200, await promoteGraphDraft(writer, scope, promotionRevision));
       } else if (promotions) {
-        send(200, await loadPromotions(writer, scope, historyRevision));
+        send(200, await loadPromotions(writer, scope, requestedRevision));
       } else {
         send(200, save ? await saveGraphDraft(writer, scope, save) : await loadGraphDraft(writer, scope));
       }
     } catch (error) {
-      if (error instanceof DraftRequestError || error instanceof PreviewError || error instanceof NodeEditorRequestError) {
+      if (error instanceof DraftRequestError || error instanceof PreviewError || error instanceof NodeEditorRequestError || error instanceof ApiArtifactError) {
         send(error.status, { error: error.message });
-      } else if (error instanceof NodeEditorConflict) {
+      } else if (error instanceof NodeEditorConflict || error instanceof DesignSystemConflict) {
         send(409, { error: error.message });
       } else if (error instanceof DraftConflict) {
         send(409, { error: "A newer revision is saved. Your unsaved edits are still here." });
@@ -312,6 +360,10 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
         send(503, { error: "Ontology storage is unavailable in this database." });
       } else if (ontology && error instanceof postgres.PostgresError && error.code === "23514") {
         send(413, { error: "This ontology model is too large to save." });
+      } else if (designSystem && error instanceof postgres.PostgresError && error.code === "42P01") {
+        send(503, { error: "Design System storage is unavailable on this fixture database." });
+      } else if (designSystem && error instanceof postgres.PostgresError && error.code === "23514") {
+        send(422, { error: "This Design System document exceeds the storage limits or is invalid." });
       } else if (error instanceof DataLinkConflict) {
         send(409, { error: "The Database link changed. Reload it and review your choice." });
       } else if (error instanceof DatabaseChoiceUnavailable) {

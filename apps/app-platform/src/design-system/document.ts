@@ -1,4 +1,5 @@
 export const designSystemLimit = 131_072;
+const maxRevision = 2_147_483_647;
 export const componentKinds = ["Heading", "Text", "Input", "Button", "Table", "Checkbox"] as const;
 export const tokenKinds = ["color", "spacing", "font"] as const;
 export const fontChoices = ["system", "serif", "mono"] as const;
@@ -99,7 +100,7 @@ export function displayLabel(value: unknown): value is string {
 }
 
 export function designRevision(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value < 2_147_483_647;
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= maxRevision;
 }
 
 function list<T>(value: unknown, max: number, check: (item: unknown) => item is T): value is T[] {
@@ -172,7 +173,7 @@ export function parseDesignSystemDocument(value: unknown): DesignSystemDocument 
 
 export function parseDesignSystemSave(value: unknown): DesignSystemSave | null {
   if (!hasShape(value, ["expectedRevision", "document"]) ||
-    (value.expectedRevision !== null && !designRevision(value.expectedRevision))) return null;
+    (value.expectedRevision !== null && (!designRevision(value.expectedRevision) || value.expectedRevision === maxRevision))) return null;
   const document = parseDesignSystemDocument(value.document);
   return document && { expectedRevision: value.expectedRevision, document };
 }

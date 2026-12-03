@@ -7,7 +7,7 @@
     "start": "vite",
     "publish": "vite build",
     "typecheck": "tsc -p tsconfig.json --pretty false",
-    "test": "bun test scripts/test-runtime.test.ts src/node-editors/data-services && bun run scripts/test-observability-editors.ts && bun run scripts/test-database.ts"
+    "test": "bun test scripts/test-runtime.test.ts src/node-editors/data-services src/node-editors/apps src/design-system && bun run scripts/test-observability-editors.ts && bun run scripts/test-database.ts"
   },
   "dependencies": {
     "@codemirror/commands": "6.10.4",

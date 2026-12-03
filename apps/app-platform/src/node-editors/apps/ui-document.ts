@@ -1,8 +1,8 @@
 import {
   componentActions, componentInputs, designId, designRevision, displayLabel, hasShape, safeText, uniqueIds,
-} from "../../design-system/document";
-import type { DesignComponent, DesignLayout, DesignSystemDocument, DesignToken } from "../../design-system/document";
-import type { NodeSettings } from "../../node-editor-data";
+} from "../../design-system/document.ts";
+import type { DesignComponent, DesignLayout, DesignSystemDocument, DesignToken } from "../../design-system/document.ts";
+import type { NodeSettings } from "../../node-editor-data.ts";
 
 export const uiDocumentLimit = 31_000;
 export const moduleKinds = ["localStorage", "indexedDB", "http"] as const;

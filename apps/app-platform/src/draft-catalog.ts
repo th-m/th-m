@@ -9,11 +9,12 @@ export const blockCategories = {
   configuration: { label: "Configuration", anchor: "configuration" },
   observability: { label: "Observability", anchor: "observability" },
   hosting: { label: "Hosting", anchor: "hosting" },
+  apps: { label: "Apps" },
 } as const;
 
 export type BlockCategory = keyof typeof blockCategories;
 
-function block(name: string, slug: string, category: BlockCategory) {
+function block(name: string, slug: string, category: Exclude<BlockCategory, "apps">) {
   return {
     id: `@aws-cdk-blocks/bb-${slug}@1.0.0#${name}`,
     name,
@@ -21,6 +22,9 @@ function block(name: string, slug: string, category: BlockCategory) {
     href: `${reference}#${blockCategories[category].anchor}`,
   };
 }
+
+export const apiDraftType = "app-platform:api";
+export const uiDraftType = "app-platform:ui";
 
 export const draftBlocks = [
   block("Auth", "auth", "auth"),
@@ -41,6 +45,8 @@ export const draftBlocks = [
   block("Tracer", "tracer", "observability"),
   block("Dashboard", "dashboard", "observability"),
   { id: "aws-cdk-blocks@1.0.1/cdk#Hosting", name: "Hosting", category: "hosting", href: `${reference}#hosting` },
+  { id: apiDraftType, name: "API", category: "apps" },
+  { id: uiDraftType, name: "UI", category: "apps" },
 ] as const;
 
 const blockById = new Map(draftBlocks.map((item) => [item.id, item]));

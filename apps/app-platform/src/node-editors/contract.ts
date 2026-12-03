@@ -8,6 +8,7 @@ export const editorKinds = [
   "Auth", "KVStore", "Database", "FileBucket", "S3 vector index", "Realtime", "AsyncJob", "CronJob",
   "Compute", "Hosting", "Agent", "KnowledgeBase", "EmailClient", "AppSetting", "Secret",
   "Metrics", "Logger", "Tracer", "Dashboard", "CloudFormation stack",
+  "API", "UI",
 ] as const;
 
 export type EditorKind = typeof editorKinds[number];
