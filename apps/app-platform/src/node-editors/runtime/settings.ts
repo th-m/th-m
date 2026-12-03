@@ -70,6 +70,63 @@ function jsonError(value: string, label: string, objectOnly = false): string | u
   }
 }
 
+function jsonObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+const messageTypes: Record<string, (value: unknown) => boolean> = {
+  string: value => typeof value === "string",
+  number: value => typeof value === "number" && Number.isFinite(value),
+  integer: value => typeof value === "number" && Number.isInteger(value),
+  boolean: value => typeof value === "boolean",
+  null: value => value === null,
+  object: jsonObject,
+  array: Array.isArray,
+};
+
+function messageSchemaError(schema: unknown, value: unknown, path = "$", depth = 0): string | undefined {
+  if (depth >= 20) return "Message schema exceeds the supported nesting depth.";
+  if (typeof schema === "boolean") return schema ? undefined : `Sample message ${path} is blocked by its schema.`;
+  if (!jsonObject(schema)) return `Message schema at ${path} must be an object or boolean.`;
+  if (Object.hasOwn(schema, "type")) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+    if (!types.length || !types.every((type): type is string => typeof type === "string" && Object.hasOwn(messageTypes, type))) {
+      return `Message schema at ${path} has an unsupported JSON type.`;
+    }
+    if (!types.some(type => messageTypes[type](value))) return `Sample message ${path} must be ${types.join(" or ")}.`;
+  }
+  if (jsonObject(value)) {
+    const required = schema.required;
+    if (Object.hasOwn(schema, "required")) {
+      if (!Array.isArray(required) || !required.every(name => typeof name === "string")) {
+        return `Message schema at ${path} must list required fields by name.`;
+      }
+      const absent = required.find(name => !Object.hasOwn(value, name));
+      if (absent !== undefined) return `Sample message ${path} is missing required field ${absent}.`;
+    }
+    if (Object.hasOwn(schema, "properties")) {
+      if (!jsonObject(schema.properties)) return `Message schema properties at ${path} must be an object.`;
+      for (const [name, field] of Object.entries(schema.properties)) {
+        if (!Object.hasOwn(value, name)) continue;
+        const error = messageSchemaError(field, value[name], `${path}.${name}`, depth + 1);
+        if (error) return error;
+      }
+    }
+  }
+  if (Array.isArray(value) && Object.hasOwn(schema, "items")) {
+    for (const [index, item] of value.entries()) {
+      const error = messageSchemaError(schema.items, item, `${path}[${index}]`, depth + 1);
+      if (error) return error;
+    }
+  }
+}
+
+function validateRealtimeMessage(schema: string, example: string): string | undefined {
+  const invalid = jsonError(schema, "Message schema", true) ?? jsonError(example, "Sample message");
+  if (invalid || !schema.trim() || !example.trim()) return invalid;
+  return messageSchemaError(JSON.parse(schema), JSON.parse(example));
+}
+
 type FieldType = "string" | "number" | "boolean" | "object";
 const runtimeFields: Partial<Record<EditorKind, Record<string, FieldType>>> = {
   Compute: { runtime: "string", handlerPath: "string", handlerExport: "string", sourceBindings: "object" },
@@ -107,8 +164,7 @@ export function validateRuntime(kind: EditorKind, settings: NodeSettings): strin
       const value = stringSetting(settings, key);
       if (value && !/^[A-Za-z0-9_./-]{1,128}$/.test(value)) return "Use a supported namespace or channel name.";
     }
-    return jsonError(stringSetting(settings, "messageSchema"), "Message schema", true)
-      ?? jsonError(stringSetting(settings, "messageExample"), "Sample message");
+    return validateRealtimeMessage(stringSetting(settings, "messageSchema"), stringSetting(settings, "messageExample"));
   }
   if (kind === "AsyncJob") {
     const ranges = [["deliveryAttempts", 1, 1000], ["batchSize", 1, 10_000], ["batchWindow", 0, 300]] as const;

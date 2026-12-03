@@ -42,3 +42,8 @@
 .runtime-route-tree { margin: 2px 0; padding: 10px; background: #162438; border: 1px solid #334f6b; border-radius: 9px; }
 .runtime-route-tree li { border-left: 1px solid #44617e; padding-left: 10px; }
 .runtime-route-tree small { color: var(--muted); margin-left: 8px; }
+
+.runtime-inspection { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #314b63; border-radius: 8px; }
+.runtime-inspection h3 { margin: 0; font-size: .92rem; }
+.runtime-route-tree details > button { margin: 4px 0; }
+.runtime-route-tree button[aria-pressed="true"] { border-color: #8dbde8; color: #e8f5ff; }

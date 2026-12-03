@@ -167,7 +167,7 @@ export function inspectTemplate(body: string): TemplateInspection {
             && !shortTags.has(item.value.tag ?? "") && !dynamicSecret.test(literal)) {
             addDiagnostic(`Use a secret reference for ${key}.`, nodeOffset(item.value));
           }
-          if (key === "Ref" || key === "Fn::GetAtt") {
+          if (value.items.length === 1 && (key === "Ref" || key === "Fn::GetAtt")) {
             addReference(owner, key === "Ref" ? "Ref" : "GetAtt", item.value, item.key);
           } else {
             visit(item.value, owner, depth + 1);

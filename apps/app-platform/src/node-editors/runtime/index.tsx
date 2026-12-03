@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react";
+import { displayName, formatTime } from "../../graph-model";
 import type { NodeSettings } from "../../node-editor-data";
 import type { EditorKind, NodeEditorProps } from "../contract";
 import { EditorTabs, RelationDiagram } from "../ui";
@@ -14,23 +15,26 @@ function TextField({ label, value, change, hint, lines }: {
   label: string; value: string; change: (next: string) => void; hint?: string; lines?: number;
 }) {
   const id = useId();
-  return <label className="runtime-field">
-    <span>{label}</span>
-    {lines ? <textarea rows={lines} value={value} onChange={event => change(event.target.value)}
-      aria-describedby={hint ? id : undefined} /> : <input value={value} onChange={event => change(event.target.value)}
-      aria-describedby={hint ? id : undefined} />}
-    {hint && <small id={id}>{hint}</small>}
-  </label>;
+  const hintId = hint ? `${id}-hint` : undefined;
+  return <div className="runtime-field">
+    <label htmlFor={id}>{label}</label>
+    {lines ? <textarea id={id} rows={lines} value={value} onChange={event => change(event.target.value)}
+      aria-describedby={hintId} /> : <input id={id} value={value} onChange={event => change(event.target.value)}
+      aria-describedby={hintId} />}
+    {hint && <small id={hintId}>{hint}</small>}
+  </div>;
 }
 
 function SelectField({ label, value, change, options }: {
   label: string; value: string; change: (value: string) => void; options: { value: string; label: string }[];
 }) {
-  return <label className="runtime-field"><span>{label}</span>
-    <select value={value} onChange={event => change(event.target.value)}>
+  const id = useId();
+  return <div className="runtime-field">
+    <label htmlFor={id}>{label}</label>
+    <select id={id} value={value} onChange={event => change(event.target.value)}>
       {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
-  </label>;
+  </div>;
 }
 
 function NumberField({ label, value, min, max, change }: {
@@ -110,7 +114,7 @@ function RuntimeForms({ props }: { props: NodeEditorProps }) {
         <TextField label="Namespace" value={str("namespace")} change={set("namespace")} />
         <TextField label="Channel name" value={str("channel")} change={set("channel")} />
         <TextField label="Message schema" value={str("messageSchema")} change={set("messageSchema")} lines={5}
-          hint="Enter a JSON object describing the message." />
+          hint="Use a JSON Schema object with types, properties, and required fields to validate the sample message." />
         <TextField label="Sample message" value={str("messageExample")} change={set("messageExample")} lines={5} />
         <p className="runtime-caption">Realtime uses the app’s default compute.</p>
       </div>;
@@ -223,31 +227,42 @@ function StructuredPreview({ title, value }: { title: string; value: string }) {
 }
 
 function RealtimeFlow({ settings, node, edit }: Pick<NodeEditorProps, "settings" | "node" | "edit">) {
+  const [selectedId, setSelectedId] = useState("channel");
   const channel = stringSetting(settings, "channel");
   const namespace = stringSetting(settings, "namespace");
   const inputs = node.inputs.map(item => ({ id: `publisher:${item.key}`, label: item.name, detail: item.type }));
   const outputs = node.outputs.map(item => ({ id: `subscriber:${item.key}`, label: item.name, detail: item.type }));
+  const selected = [...inputs, ...outputs].find(item => item.id === selectedId);
   const show = Boolean(channel || namespace || inputs.length || outputs.length || edit);
+  if (!show) return <p className="node-editor-empty">No channel or publisher and subscriber bindings are recorded.</p>;
   return <>
-    {show ? <RelationDiagram label="Realtime channel flow" nodes={[
+    <RelationDiagram label="Realtime channel flow" nodes={[
       ...inputs, { id: "channel", label: channel || "Channel", detail: namespace || "Namespace unavailable" }, ...outputs,
-    ]} edges={[
+    ]} selected={selected?.id ?? "channel"} onSelect={setSelectedId} edges={[
       ...inputs.map(item => ({ from: item.id, to: "channel", label: "Publishes" })),
       ...outputs.map(item => ({ from: "channel", to: item.id, label: "Subscribes" })),
-    ]} /> : <p className="node-editor-empty">No channel or publisher and subscriber bindings are recorded.</p>}
-    <p className="runtime-caption">Realtime uses the app’s default compute.</p>
-    <StructuredPreview title="Message schema" value={stringSetting(settings, "messageSchema")} />
-    <StructuredPreview title="Sample message" value={stringSetting(settings, "messageExample")} />
+    ]} />
+    <section className="runtime-inspection" aria-label="Channel inspector">
+      <h3>{selected ? selected.label : channel || "Channel"}</h3>
+      <p className="runtime-caption">{selected
+        ? `${selected.id.startsWith("publisher:") ? "Publishes to" : "Subscribes to"} ${channel || "this channel"} · ${selected.detail}`
+        : `Namespace · ${namespace || "Unavailable"}`}</p>
+      <p className="runtime-caption">Realtime uses the app’s default compute.</p>
+      <StructuredPreview title="Message schema" value={stringSetting(settings, "messageSchema")} />
+      <StructuredPreview title="Sample message" value={stringSetting(settings, "messageExample")} />
+    </section>
   </>;
 }
 
 function AsyncJobFlow({ settings, node, edit }: Pick<NodeEditorProps, "settings" | "node" | "edit">) {
+  const [selectedId, setSelectedId] = useState("worker");
   const handler = stringSetting(settings, "handlerPath");
-  const configured = edit || Boolean(handler) || Object.hasOwn(settings, "deliveryAttempts");
+  const configured = edit || Object.keys(settings).some(key => key !== "stackNodeId" && key !== "templateLogicalId");
   if (!configured) return <p className="node-editor-empty">No job or worker configuration is recorded.</p>;
   const attempts = numberSetting(settings, "deliveryAttempts", 3);
+  const trackStatus = booleanSetting(settings, "trackStatus");
   const nodes = [
-    { id: "enqueue", label: "Enqueue", detail: node.inputs[0]?.name },
+    { id: "enqueue", label: "Enqueue" },
     { id: "queue", label: "Job queue" },
     { id: "worker", label: "Worker", detail: handler || "Handler unavailable" },
     { id: "dead-letter", label: "Dead-letter queue", detail: `After ${attempts} delivery ${attempts === 1 ? "attempt" : "attempts"}` },
@@ -255,10 +270,21 @@ function AsyncJobFlow({ settings, node, edit }: Pick<NodeEditorProps, "settings"
   const edges = [{ from: "enqueue", to: "queue", label: "Submit" }, { from: "queue", to: "worker", label: "Process" },
     { from: "worker", to: "dead-letter", label: "Final attempt failed" }];
   if (attempts > 1) edges.push({ from: "worker", to: "queue", label: "Retry" });
+  const selected = nodes.find(step => step.id === selectedId) ?? nodes[2];
   return <>
-    <RelationDiagram label="Async job delivery and recovery" nodes={nodes} edges={edges} />
-    {booleanSetting(settings, "trackStatus") && <p className="runtime-caption">Status tracking enabled</p>}
-    <StructuredPreview title="Sample payload" value={stringSetting(settings, "payload")} />
+    <RelationDiagram label="Async job delivery and recovery" nodes={nodes} edges={edges} selected={selected.id} onSelect={setSelectedId} />
+    <section className="runtime-inspection" aria-label="Job step inspector">
+      <h3>{selected.label}</h3>
+      {selected.id === "worker" && <p className="runtime-caption">Handler · {handler || "Unavailable"}</p>}
+      {selected.id === "queue" && <p className="runtime-caption">Up to {numberSetting(settings, "batchSize", 10)} messages per batch
+        · {numberSetting(settings, "batchWindow", 5)}s batching window</p>}
+      {selected.id === "dead-letter" && <p className="runtime-caption">{selected.detail}</p>}
+      {selected.id === "enqueue" && <>
+        <p className="runtime-caption">{node.inputs.length ? `Linked senders · ${node.inputs.map(item => item.name).join(", ")}` : "No linked senders."}</p>
+        <StructuredPreview title="Sample payload" value={stringSetting(settings, "payload")} />
+      </>}
+      {trackStatus && <p className="runtime-caption">Status tracking enabled · No job runs recorded</p>}
+    </section>
   </>;
 }
 
@@ -287,23 +313,37 @@ function CronTimeline({ settings }: { settings: NodeSettings }) {
 
 type RouteBranch = { path: string; destination?: string; children: Map<string, RouteBranch> };
 
-function RouteTree({ branch, backend }: { branch: RouteBranch; backend?: string }) {
+function RouteTree({ branch, selected, select }: {
+  branch: RouteBranch; selected?: string; select: (path: string) => void;
+}) {
   const children = Array.from(branch.children.values()).sort((a, b) => a.path.localeCompare(b.path));
-  const label = <><code>{branch.path}</code>{branch.destination && <small>{branch.destination}
-    {branch.destination === "backend" && <> · {backend || "Binding unavailable"}</>}</small>}</>;
-  return <li>{children.length > 0 ? <details open><summary>{label}</summary>
-    <ul>{children.map(item => <RouteTree key={item.path} branch={item} backend={backend} />)}</ul>
-  </details> : <div>{label}</div>}</li>;
+  const choose = branch.destination && <button type="button" className="draft-button" aria-pressed={selected === branch.path}
+    aria-label={`Inspect route ${branch.path}`} onClick={() => select(branch.path)}>
+    <code>{branch.path}</code><small>{branch.destination}</small>
+  </button>;
+  return <li>{children.length > 0 ? <details open><summary><code>{branch.path}</code></summary>
+    {choose}
+    <ul>{children.map(item => <RouteTree key={item.path} branch={item} selected={selected} select={select} />)}</ul>
+  </details> : choose}</li>;
 }
 
-function HostingRoutes({ settings, node }: Pick<NodeEditorProps, "settings" | "node">) {
+function RecordedRuntimeStatus({ node }: { node: NodeEditorProps["node"] }) {
+  return node.status && <p className="runtime-caption">Recorded state · {displayName(node.status)}
+    {node.statusChangedAt && <> · <time dateTime={node.statusChangedAt}>{formatTime(node.statusChangedAt)}</time></>}
+  </p>;
+}
+
+function HostingRoutes({ settings, node, edit }: Pick<NodeEditorProps, "settings" | "node" | "edit">) {
+  const [selectedPath, setSelectedPath] = useState<string>();
   const draftRoutes = stringSetting(settings, "routeDeclarations");
   const backendId = stringSetting(settings, "backendNodeId");
   const backend = connectionOptions(node).find(item => item.value === backendId)?.label;
-  if (!draftRoutes) return <p className="node-editor-empty">No hosting route declarations are recorded.</p>;
   const tree: RouteBranch = { path: "/", children: new Map() };
+  let routes: ReturnType<typeof parseHostRoutes> = [];
+  let invalid = false;
   try {
-    for (const route of parseHostRoutes(draftRoutes)) {
+    routes = parseHostRoutes(draftRoutes);
+    for (const route of routes) {
       let branch = tree;
       for (const segment of route.path.split("/").filter(Boolean)) {
         let child = branch.children.get(segment);
@@ -316,11 +356,26 @@ function HostingRoutes({ settings, node }: Pick<NodeEditorProps, "settings" | "n
       branch.destination = route.destination;
     }
   } catch {
-    return <p className="node-editor-empty">The route declarations could not be read. Review Settings.</p>;
+    invalid = true;
   }
-  return <ul className="runtime-route-tree" aria-label="Hosting route tree">
-    <RouteTree branch={tree} backend={backend} />
-  </ul>;
+  const selected = routes.find(item => item.path === selectedPath) ?? routes[0];
+  return <>
+    {!edit && <>
+      <p className="runtime-caption">Site address unavailable</p>
+      <RecordedRuntimeStatus node={node} />
+    </>}
+    {invalid ? <p className="node-editor-empty">The route declarations could not be read. Review Settings.</p>
+      : selected ? <>
+        <ul className="runtime-route-tree" aria-label="Hosting route tree">
+          <RouteTree branch={tree} selected={selected.path} select={setSelectedPath} />
+        </ul>
+        <section className="runtime-inspection" aria-label="Route inspector">
+          <h3><code>{selected.path}</code></h3>
+          <p className="runtime-caption">Destination · {selected.destination}</p>
+          {selected.destination === "backend" && <p className="runtime-caption">Backend · {backend || "Binding unavailable"}</p>}
+        </section>
+      </> : <p className="node-editor-empty">No hosting route declarations are recorded.</p>}
+  </>;
 }
 
 const runtimeTabs: Partial<Record<EditorKind, readonly string[]>> = {
@@ -350,6 +405,11 @@ export function RuntimeEditor(props: NodeEditorProps) {
     {tab === "Channel flow" && <RealtimeFlow settings={settings} node={node} edit={edit} />}
     {tab === "Job flow" && <AsyncJobFlow settings={settings} node={node} edit={edit} />}
     {tab === "Schedule" && <CronTimeline settings={settings} />}
-    {tab === "Routes" && <HostingRoutes settings={settings} node={node} />}
+    {tab === "Routes" && <HostingRoutes settings={settings} node={node} edit={edit} />}
+    {kind === "CloudFormation stack" && !edit && <section className="runtime-inspection" aria-label="Stack observations">
+      <h3>Stack observations</h3>
+      <RecordedRuntimeStatus node={node} />
+      <p className="runtime-caption">Provider stack events unavailable</p>
+    </section>}
   </div>;
 }

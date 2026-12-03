@@ -136,14 +136,37 @@ function isFunction(node: ts.Node): node is HandlerFunction {
 }
 
 function selectedHandler(source: ts.SourceFile, name: string): HandlerFunction | undefined {
+  const declarations = new Map<string, ts.Expression | HandlerFunction>();
+  let alias: string | undefined;
+  let defaultExpression: ts.Expression | undefined;
   for (const statement of source.statements) {
-    if (ts.isFunctionDeclaration(statement) && (statement.name?.text === name
-      || (name === "default" && statement.modifiers?.some(mod => mod.kind === ts.SyntaxKind.DefaultKeyword)))) return statement;
-    if (ts.isVariableStatement(statement)) {
-      const declaration = statement.declarationList.declarations.find(item => ts.isIdentifier(item.name) && item.name.text === name);
-      if (declaration?.initializer && isFunction(declaration.initializer)) return declaration.initializer;
+    if (ts.isFunctionDeclaration(statement)) {
+      if (statement.name) declarations.set(statement.name.text, statement);
+      if (name === "default" && statement.modifiers?.some(mod => mod.kind === ts.SyntaxKind.DefaultKeyword)) return statement;
+    } else if (ts.isVariableStatement(statement)) {
+      for (const { name, initializer } of statement.declarationList.declarations) {
+        if (ts.isIdentifier(name) && initializer) declarations.set(name.text, initializer);
+      }
+    } else if (name === "default" && ts.isExportAssignment(statement) && !statement.isExportEquals) {
+      defaultExpression = statement.expression;
+    } else if (ts.isExportDeclaration(statement) && !statement.moduleSpecifier
+        && !statement.isTypeOnly && statement.exportClause && ts.isNamedExports(statement.exportClause)) {
+      const match = statement.exportClause.elements.find(item => !item.isTypeOnly && item.name.text === name);
+      if (match) alias = match.propertyName?.text ?? match.name.text;
     }
-    if (name === "default" && ts.isExportAssignment(statement) && isFunction(statement.expression)) return statement.expression;
+  }
+
+  let current = defaultExpression ?? declarations.get(alias ?? name);
+  const seen = new Set<string>();
+  while (current) {
+    if (isFunction(current)) return current;
+    if (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
+      current = current.expression;
+      continue;
+    }
+    if (!ts.isIdentifier(current) || seen.has(current.text)) return;
+    seen.add(current.text);
+    current = declarations.get(current.text);
   }
 }
 
@@ -254,6 +277,34 @@ function returnValues(functionNode: HandlerFunction): ts.ReturnStatement[] {
   return returns;
 }
 
+function alwaysExits(node: ts.Statement): boolean {
+  if (ts.isReturnStatement(node) || ts.isThrowStatement(node)) return true;
+  if (ts.isBlock(node)) return node.statements.some(alwaysExits);
+  return ts.isIfStatement(node) && Boolean(node.elseStatement)
+    && alwaysExits(node.thenStatement) && alwaysExits(node.elseStatement!);
+}
+
+function returnGuards(statement: ts.ReturnStatement, body: ts.Block): { condition: ts.Expression; branch: string }[] | undefined {
+  const guards: { condition: ts.Expression; branch: string }[] = [];
+  for (let node: ts.Node = statement; node !== body && node.parent; node = node.parent) {
+    const parent = node.parent;
+    if (ts.isIfStatement(parent)) {
+      guards.unshift({ condition: parent.expression, branch: node === parent.thenStatement ? "True" : "False" });
+    }
+    if (!ts.isBlock(parent)) continue;
+    const previous: typeof guards = [];
+    for (const sibling of parent.statements) {
+      if (sibling === node) break;
+      if (alwaysExits(sibling)) return;
+      if (!ts.isIfStatement(sibling)) continue;
+      if (alwaysExits(sibling.thenStatement)) previous.push({ condition: sibling.expression, branch: "False" });
+      if (sibling.elseStatement && alwaysExits(sibling.elseStatement)) previous.push({ condition: sibling.expression, branch: "True" });
+    }
+    guards.unshift(...previous);
+  }
+  return guards;
+}
+
 const operations: Partial<Record<string, string>> = {
   filter: "Filter records", map: "Transform records", flatMap: "Expand records", reduce: "Aggregate values",
   sort: "Sort records", slice: "Slice values", find: "Find a record", some: "Check any record",
@@ -299,12 +350,8 @@ export function traceHandler(
     }
     for (const statement of returnValues(fn)) {
       if (!statement.expression || steps.length >= maxSteps) continue;
-      const guards: { condition: ts.Expression; branch: string }[] = [];
-      for (let node: ts.Node = statement; node.parent !== fn.body && node.parent; node = node.parent) {
-        if (ts.isIfStatement(node.parent)) {
-          guards.unshift({ condition: node.parent.expression, branch: node === node.parent.thenStatement ? "True" : "False" });
-        }
-      }
+      const guards = returnGuards(statement, fn.body);
+      if (!guards) continue;
       let previous = parent;
       for (const guard of guards) {
         if (steps.length >= maxSteps) break;

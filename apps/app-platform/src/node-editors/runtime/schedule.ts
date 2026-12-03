@@ -60,14 +60,14 @@ function parseSchedule(raw: string): Schedule {
     month: field(month, [1, 12], months),
     weekday: aws ? field(weekday, [1, 7], awsWeekdays, n => n - 1) : field(weekday, [0, 7], weekdays, n => n % 7),
     year: field(year, [1970, 2199]),
-    useDay: day !== "?" && day !== "*",
-    useWeekday: weekday !== "?" && weekday !== "*",
+    useDay: day !== "?" && !day.startsWith("*"),
+    useWeekday: weekday !== "?" && !weekday.startsWith("*"),
   };
 }
 
 function zonedFormat(timeZone: string) {
   return new Intl.DateTimeFormat("en-GB", { timeZone, year: "numeric", month: "numeric", day: "numeric",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" });
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
 export function validateSchedule(raw: string, zone: string): string | undefined {
@@ -80,38 +80,47 @@ export function validateSchedule(raw: string, zone: string): string | undefined 
   }
 }
 
+const minuteMs = 60_000;
+
+function civilTime(format: Intl.DateTimeFormat, minute: number): number {
+  const parts = Object.fromEntries(format.formatToParts(minute * minuteMs).map(part => [part.type, Number(part.value)]));
+  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+}
+
 export function nextScheduledRuns(raw: string, zone: string, from: number, count = 5): { runs: number[]; error?: string } {
   const error = validateSchedule(raw, zone);
   if (error) return { runs: [], error };
   const schedule = parseSchedule(raw);
   const format = zonedFormat(zone || "UTC");
   const runs: number[] = [];
-  const minuteMs = 60_000;
   if (schedule.kind === "rate") {
     for (let step = 1; step <= count; step++) runs.push(from + step * schedule.minutes * minuteMs);
     return { runs };
   }
 
-  // Step minute offsets that are valid in the selected zone and cap preview work at a 40-day window.
-  const wallTimeMatches = new Set<string>();
-  let start = Math.floor(from / minuteMs) + 1;
-  const last = start + 40 * 1440;
-  const minutes = Array.from(schedule.minute).sort((a, b) => a - b);
-  while (start < last && runs.length < count) {
-    const instant = start * minuteMs;
-    const parts = Object.fromEntries(format.formatToParts(instant).map(part => [part.type, part.value]));
-    const minute = Number(parts.minute);
-    const increment = minutes.find(value => value > minute);
-    const onDay = schedule.day.has(Number(parts.day));
-    const onWeekday = schedule.weekday.has(weekdays[parts.weekday.toUpperCase()]);
-    const dateMatch = schedule.useDay && schedule.useWeekday ? onDay || onWeekday : onDay && onWeekday;
-    if (schedule.minute.has(minute) && dateMatch && schedule.month.has(Number(parts.month))
-      && schedule.year.has(Number(parts.year)) && schedule.hour.has(Number(parts.hour))) {
-      const key = [parts.year, parts.month, parts.day, parts.hour, parts.minute].join("-");
-      if (!wallTimeMatches.has(key)) runs.push(instant);
-      wallTimeMatches.add(key);
+  const nextMinute = Math.floor(from / minuteMs) + 1;
+  const lastMinute = nextMinute + 40 * 1440;
+  // Start early enough to recognize a repeated local time whose first occurrence already passed.
+  const firstHour = Math.floor((nextMinute - 24 * 60) / 60) * 60;
+  const seen = new Set<number>();
+  let wallAtHour = civilTime(format, firstHour);
+  for (let hour = firstHour; hour < lastMinute && runs.length < count; hour += 60) {
+    const wallAtNextHour = civilTime(format, hour + 60);
+    const inTransition = wallAtNextHour - wallAtHour !== 60 * minuteMs;
+    for (let elapsed = 0; elapsed < 60 && hour + elapsed < lastMinute && runs.length < count; elapsed++) {
+      const minute = hour + elapsed;
+      const wall = inTransition ? civilTime(format, minute) : wallAtHour + elapsed * minuteMs;
+      const civil = new Date(wall);
+      if (!schedule.minute.has(civil.getUTCMinutes()) || !schedule.hour.has(civil.getUTCHours())
+        || !schedule.month.has(civil.getUTCMonth() + 1) || !schedule.year.has(civil.getUTCFullYear())) continue;
+      const onDay = schedule.day.has(civil.getUTCDate());
+      const onWeekday = schedule.weekday.has(civil.getUTCDay());
+      const dateMatch = schedule.useDay && schedule.useWeekday ? onDay || onWeekday : onDay && onWeekday;
+      if (!dateMatch || seen.has(wall)) continue;
+      seen.add(wall);
+      if (minute >= nextMinute) runs.push(minute * minuteMs);
     }
-    start += increment !== undefined ? increment - minute : 60 - minute + minutes[0];
+    wallAtHour = wallAtNextHour;
   }
   return { runs };
 }

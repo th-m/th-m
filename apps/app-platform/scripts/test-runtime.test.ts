@@ -5,6 +5,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { NodeEditorProps } from "../src/node-editors/contract.ts";
+import { RuntimeEditor } from "../src/node-editors/runtime/index.tsx";
 import { nextScheduledRuns, validateSchedule } from "../src/node-editors/runtime/schedule.ts";
 import { parseHostRoutes, validateRuntime } from "../src/node-editors/runtime/settings.ts";
 import { externalTemplateSync, syncTemplateBody } from "../src/node-editors/runtime/template-code-state.ts";
@@ -27,6 +31,23 @@ describe("Runtime editor inputs", () => {
     expect(validateRuntime("Hosting", { routeDeclarations: "/api/ -> backend\n/api -> static" })).toContain("more than once");
   });
 
+  test("checks Realtime sample field types against nested JSON declarations", () => {
+    const messageSchema = JSON.stringify({
+      type: "object", properties: {
+        update: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
+        changes: { type: "array", items: { type: "integer" } },
+      }, required: ["update", "changes"],
+    });
+    const settings = { namespace: "documents", channel: "updates", messageSchema };
+    expect(validateRuntime("Realtime", { ...settings, messageExample: '{"update":{"name":"Demo"},"changes":[1]}' })).toBeUndefined();
+    expect(validateRuntime("Realtime", { ...settings, messageExample: '{"update":{"name":13},"changes":[]}' }))
+      .toBe("Sample message $.update.name must be string.");
+    expect(validateRuntime("Realtime", { ...settings, messageExample: '{"update":{"name":"Demo"},"changes":[1.5]}' }))
+      .toBe("Sample message $.changes[0] must be integer.");
+    expect(validateRuntime("Realtime", { ...settings, messageExample: '{"update":{},"changes":[]}' }))
+      .toBe("Sample message $.update is missing required field name.");
+  });
+
   test("previews stable local wall time across daylight saving and rejects invalid schedules", () => {
     const from = Date.parse("2026-03-07T08:00:00Z");
     const result = nextScheduledRuns("cron(30 9 * * ? *)", "America/Los_Angeles", from, 3);
@@ -37,6 +58,10 @@ describe("Runtime editor inputs", () => {
     expect(fallback.runs.map(time => new Date(time).toISOString())).toEqual([
       "2026-11-01T08:30:00.000Z", "2026-11-02T09:30:00.000Z",
     ]);
+    const afterFirstRun = nextScheduledRuns("30 1 * * *", "America/Los_Angeles", Date.parse("2026-11-01T08:55:00Z"), 1);
+    expect(afterFirstRun.runs.map(time => new Date(time).toISOString())).toEqual(["2026-11-02T09:30:00.000Z"]);
+    const halfHourJump = nextScheduledRuns("cron(35 2 * * ? *)", "Australia/Lord_Howe", Date.parse("2026-10-03T15:15:00Z"), 1);
+    expect(halfHourJump.runs.map(time => new Date(time).toISOString())).toEqual(["2026-10-03T15:35:00.000Z"]);
     expect(nextScheduledRuns("rate(5 minutes)", "UTC", 0, 2).runs).toEqual([300_000, 600_000]);
     expect(validateSchedule("cron(80 9 * * ? *)", "UTC")).toContain("Invalid cron field");
     expect(validateSchedule("rate(5 minutes)", "bad/timezone")).toContain("IANA time zone");
@@ -83,6 +108,14 @@ describe("CloudFormation resource relationships", () => {
     expect(inspectTemplate(json).edges).toEqual([{ from: "Worker", to: "Bucket", label: "GetAtt" }]);
   });
 
+  test("leaves ordinary property maps with a Ref key alone", () => {
+    const template = JSON.stringify({ Resources: {
+      Bucket: { Type: "Custom::ServiceInput", Properties: { Options: { Ref: "ordinary value", Name: "mode" } } },
+    } });
+    expect(inspectTemplate(template).edges).toEqual([]);
+    expect(validateTemplate(template)).toBeUndefined();
+  });
+
   test("identifies unknown targets, cycles, maps and obvious plaintext credential literals", () => {
     const header = "Resources:\n  A:\n    Type: AWS::S3::Bucket\n";
     expect(validateTemplate(header + "    DependsOn: Missing")).toContain("unknown resource Missing");
@@ -108,6 +141,25 @@ describe("Compute handler provenance and static flow", () => {
     expect(result.steps.some(item => item.label === "Filter records")).toBe(true);
     expect(result.steps.some(item => item.kind === "source" && item.binding === "Document database" && item.location.line === 2)).toBe(true);
     expect(result.steps.some(item => item.kind === "unresolved" && item.label.includes("unknownHandler"))).toBe(true);
+  });
+
+  test("resolves export aliases and follows the fallback after an early return", () => {
+    const source = [
+      "const serve = (request: Request) => {",
+      "  if (request.url) return database.query();",
+      "  return cache.get();",
+      "};",
+      "export { serve as handleRequest };",
+      "export default serve;",
+    ].join("\n");
+    for (const handler of ["default", "handleRequest"]) {
+      const result = traceHandler(source, "handler.ts", handler, { database: "Database", cache: "Cache" });
+      const branches = result.steps.filter(item => item.kind === "branch");
+      expect(branches.map(branch => branch.label)).toEqual(["request.url", "request.url"]);
+      expect(result.links.filter(item => branches.some(branch => branch.id === item.to)).map(item => item.label))
+        .toEqual(["True", "False"]);
+      expect(result.steps.filter(item => item.kind === "source").map(item => item.binding)).toEqual(["Database", "Cache"]);
+    }
   });
 
   test("marks reassigned and mutated values unresolved without attributing their old data source", () => {
@@ -162,5 +214,36 @@ describe("Compute handler provenance and static flow", () => {
     } finally {
       rmSync(workspace, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Node-specific runtime views", () => {
+  const node = { id: "runtime-node", type: "Fixture", name: "Fixture", blockType: "fixture", tone: "data", inputs: [], outputs: [] } as const;
+  const editor = (kind: NodeEditorProps["kind"], settings: NodeEditorProps["settings"], template?: string) =>
+    renderToStaticMarkup(createElement(RuntimeEditor, {
+      kind, edit: false, settings, changeSettings: () => {}, node: { ...node, inputs: [], outputs: [] }, template,
+    }));
+
+  test("exposes channel and job inspectors with configured flow details", () => {
+    const channel = editor("Realtime", { namespace: "documents", channel: "updates", messageExample: '{"id":7}' });
+    expect(channel).toContain('aria-label="Channel inspector"');
+    expect(channel).toContain("Namespace · documents");
+    expect(channel).toContain("Sample message");
+    const job = editor("AsyncJob", { handlerPath: "src/jobs/worker.ts", deliveryAttempts: 4, trackStatus: true });
+    expect(job).toContain('aria-label="Job step inspector"');
+    expect(job).toContain("src/jobs/worker.ts");
+    expect(job).toContain("Dead-letter queue");
+    expect(job).toContain("No job runs recorded");
+  });
+
+  test("exposes Hosting route selection and honest runtime fallbacks", () => {
+    const hosting = editor("Hosting", { routeDeclarations: "/api -> backend\n/docs/[id] -> server-rendered" });
+    expect(hosting).toContain('aria-label="Inspect route /docs/[id]"');
+    expect(hosting).toContain('aria-label="Route inspector"');
+    expect(hosting).toContain("Site address unavailable");
+    expect(hosting).toContain("Binding unavailable");
+    const stack = editor("CloudFormation stack", {}, "Resources:\n  Queue:\n    Type: AWS::SQS::Queue");
+    expect(stack).toContain("CloudFormation resource dependencies");
+    expect(stack).toContain("Provider stack events unavailable");
   });
 });
