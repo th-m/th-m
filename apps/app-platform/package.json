@@ -6,6 +6,7 @@
   "scripts": {
     "start": "vite",
     "publish": "vite build",
+    "bundle-amplify": "vite build --mode amplify && bun scripts/bundle-amplify.ts",
     "typecheck": "tsc -p tsconfig.json --pretty false",
     "test": "bun test scripts/test-runtime.test.ts scripts/test-ontology-layout.test.ts src/node-editors/data-services src/node-editors/apps src/design-system && bun run scripts/test-observability-editors.ts && bun run scripts/test-database.ts"
   },
@@ -44,6 +45,11 @@
       },
       "publish": {
         "outputs": ["{projectRoot}/dist"]
+      },
+      "bundle-amplify": {
+        "dependsOn": ["typecheck", "test"],
+        "outputs": ["{projectRoot}/.amplify"],
+        "cache": false
       },
       "typecheck": {
         "outputs": []

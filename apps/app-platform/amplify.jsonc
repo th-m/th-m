@@ -1,3 +1,6 @@
 {
-  "name": "ogentic-app-platform"
+  "name": "ogentic-app-platform",
+  "deploy": {
+    "output_directory": ".amplify"
+  }
 }

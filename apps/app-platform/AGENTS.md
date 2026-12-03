@@ -59,8 +59,19 @@ Build the public Preview demo locally with
 Postgres cluster seeded with `db/fixtures/atlas-juniper.sql`. Export future
 revisions only from disposable fixture databases. Deploy the contents of
 `dist` with Amplify Gen 3 prebuilt deployment to the `ogentic-app-platform`
-app in the Thom Engineering Sandbox. The hosted canvas saves drafts in
-session storage. Shared drafts and promotion require the loopback API.
+app in the Thom Engineering Sandbox. The hosted demo canvas saves drafts in
+session storage.
+
+Build the hosted editor and its Node.js API locally with
+`bun run nx run app-platform:bundle-amplify`. Deploy `.amplify` to the
+Amplify preview environment as a prebuilt bundle. Set
+`APP_PLATFORM_EDITOR_ORIGIN` to the preview URL origin and keep
+`APP_PLATFORM_EDITOR_KEY`, `APP_PLATFORM_DB_PASSWORD`, and
+`APP_PLATFORM_DB_WRITER_PASSWORD` in Amplify runtime secrets. The hosted
+reader and writer logins inherit the existing fixture roles. Set
+`APP_PLATFORM_DB_POOLER_HOST` from Supabase and `APP_PLATFORM_DB_CA_PEM`
+to the verified Supabase CA. The hosted server requires an editor session
+for every API request and checks the request origin on writes.
 
 ## Required Verification Parameters Within Nested Context
 

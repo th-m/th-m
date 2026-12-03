@@ -276,7 +276,7 @@ function App() {
             <Picker label="Project" value={selection?.project} options={(tenant?.projects ?? []).map(({ id, displayName }) => ({
               id, name: displayName,
             }))} disabled={saving || loading} onChange={(id) => chooseScope({ tenant: tenant?.slug, project: id })} />
-            <div className="local-label"><span />{hostedDemo ? "Hosted demo" : "Local demo"}</div>
+            <div className="local-label"><span />{hostedDemo ? "Hosted demo" : import.meta.env.MODE === "amplify" ? "Hosted editor" : "Local demo"}</div>
           </div>
         </div>
       </header>

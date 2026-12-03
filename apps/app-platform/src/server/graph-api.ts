@@ -43,11 +43,12 @@ export function parseSelection(params: URLSearchParams): GraphSelection | null {
 
 export function connectGraphDatabase(env: Record<string, string | undefined>, role: FixtureRole = readerRole): postgres.Sql {
   const writing = role === draftWriterRole;
+  const amplify = env.APP_PLATFORM_DB_AMPLIFY === "true";
   const options = {
     database: "postgres",
     username: role,
     port: 5432,
-    max: 2,
+    max: amplify ? 1 : 2,
     idle_timeout: 30,
     connect_timeout: 5,
     connection: { application_name: writing ? "app-platform-drafts" : "app-platform-graph", statement_timeout: 5000 },
@@ -62,18 +63,22 @@ export function connectGraphDatabase(env: Record<string, string | undefined>, ro
   const password = writing ? env.APP_PLATFORM_DB_WRITER_PASSWORD : env.APP_PLATFORM_DB_PASSWORD;
   const caPath = env.APP_PLATFORM_DB_CA_FILE;
   const poolerHost = env.APP_PLATFORM_DB_POOLER_HOST;
-  if (!password || !caPath || !isAbsolute(caPath)) throw new Error("MangoVoice fixture database settings are missing.");
+  const ca = env.APP_PLATFORM_DB_CA_PEM || (caPath && isAbsolute(caPath) ? readFileSync(caPath) : undefined);
+  if (!password || !ca) {
+    throw new Error("MangoVoice fixture database settings are missing.");
+  }
   if (poolerHost && !/^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(poolerHost)) {
     throw new Error("Use the Supabase session pooler host from the MangoVoice project.");
   }
   const host = poolerHost || mangoVoiceHost;
+  const login = amplify ? writing ? "app_platform_amplify_writer" : "app_platform_amplify_reader" : role;
   return postgres({
     ...options,
     host,
-    username: poolerHost ? `${role}.${mangoVoiceProject}` : role,
+    username: poolerHost ? `${login}.${mangoVoiceProject}` : login,
     password,
     ssl: {
-      ca: readFileSync(caPath),
+      ca,
       servername: host,
       rejectUnauthorized: true,
     },
@@ -110,7 +115,7 @@ async function readJson(req: IncomingMessage, byteLimit: number): Promise<unknow
   }
 }
 
-export function createFixtureGraphHandler(env: Record<string, string>) {
+export function createFixtureGraphHandler(env: Record<string, string | undefined>, hostedOrigin?: string) {
   const previewService = createPreviewService(env);
   let reader: postgres.Sql | undefined;
   let writer: postgres.Sql | undefined;
@@ -148,8 +153,9 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     };
     const host = req.headers.host ?? "";
     const origin = req.headers.origin;
-    if (!/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(host) || (origin && origin !== `http://${host}`)) {
-      send(403, { error: "The graph is available only from the local demo." });
+    const allowedOrigin = hostedOrigin ?? (/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(host) ? `http://${host}` : undefined);
+    if (!allowedOrigin || (origin && origin !== allowedOrigin)) {
+      send(403, { error: "The graph requires a same-origin request." });
       return;
     }
     const saving = draft && req.method === "PUT";
@@ -161,8 +167,8 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       send(405, { error: "This endpoint does not accept that method." });
       return;
     }
-    if ((saving || promoting || savingData || previewWrite) && origin !== `http://${host}`) {
-      send(403, { error: "Design changes require the local explorer." });
+    if ((saving || promoting || savingData || previewWrite) && origin !== allowedOrigin) {
+      send(403, { error: "Design changes require a same-origin request." });
       return;
     }
     let requestedRevision: number | undefined;
@@ -372,7 +378,8 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       } else if (preview || previewWrite) {
         send(503, { error: "The configured database could not be reached. Check its binding and try again." });
       } else {
-        send(503, { error: "The fixture database is unavailable. Check the local server’s database settings and retry." });
+        if (hostedOrigin) console.error("Fixture graph request failed", url.pathname, (error as { code?: string })?.code ?? "unknown");
+        send(503, { error: "The fixture database is unavailable. Check the server’s database settings and retry." });
       }
     }
   };
