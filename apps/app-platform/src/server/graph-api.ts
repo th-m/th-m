@@ -71,7 +71,8 @@ export function connectGraphDatabase(env: Record<string, string | undefined>, ro
     throw new Error("Use the Supabase session pooler host from the MangoVoice project.");
   }
   const host = poolerHost || mangoVoiceHost;
-  const login = amplify ? writing ? "app_platform_amplify_writer" : "app_platform_amplify_reader" : role;
+  const prefix = env.AMPLIFY_ENVIRONMENT_NAME === "production" ? "app_platform_amplify_prod" : "app_platform_amplify";
+  const login = amplify ? `${prefix}_${writing ? "writer" : "reader"}` : role;
   return postgres({
     ...options,
     host,
