@@ -29,7 +29,7 @@ function useSaved(scope: PreviewScope) {
   return { saved, failure };
 }
 
-function useDatabaseLink({ tenant, app, environment }: PreviewScope, nodeId?: string) {
+function useDatabaseLink({ tenant, app, environment }: PreviewScope, nodeId: string | undefined, attempt: number) {
   const endpoint = environment && nodeId ? "/api/data-link?" + new URLSearchParams({ tenant, app, environment }) : undefined;
   const [loaded, setLoaded] = useState<{ endpoint: string; link?: DataLinkState["link"]; failed?: boolean }>();
   useEffect(() => {
@@ -39,7 +39,7 @@ function useDatabaseLink({ tenant, app, environment }: PreviewScope, nodeId?: st
       if (!controller.signal.aborted) setLoaded({ endpoint, link });
     }).catch(() => { if (!controller.signal.aborted) setLoaded({ endpoint, failed: true }); });
     return () => controller.abort();
-  }, [endpoint]);
+  }, [endpoint, attempt]);
   return loaded?.endpoint === endpoint ? loaded : undefined;
 }
 
@@ -71,7 +71,8 @@ export function DatabaseRead(props: DatabaseReadProps) {
 function DatabaseReadPanel({ scope, node, onEdit, selectConnection }: DatabaseReadProps) {
   const { saved, failure } = useSaved(scope);
   const { status, refresh } = usePreviewStatus(scope, true);
-  const linked = useDatabaseLink(scope, node?.id);
+  const [linkAttempt, retryLink] = useState(0);
+  const linked = useDatabaseLink(scope, node?.id, linkAttempt);
   const link = linked?.link;
   const linkedHere = !!node && link?.id === node.id;
   const inspectTarget = !node || (linkedHere && !link?.missing);
@@ -92,7 +93,7 @@ function DatabaseReadPanel({ scope, node, onEdit, selectConnection }: DatabaseRe
     <div className="workspace-bar draft-toolbar">
       <Database size={17} aria-hidden="true" /><h2>{node?.name ?? "Database"}</h2>
       <span className="draft-status">{deployed ? "Deployed schema" : drifted ? "Observed schema" : "Shared ERD design"}</span>
-      <button type="button" className="draft-button" onClick={refresh}>Refresh status</button>
+      <button type="button" className="draft-button" onClick={() => { refresh(); retryLink((attempt) => attempt + 1); }}>Refresh status</button>
       <button type="button" className="draft-button" onClick={onEdit}>Edit</button>
     </div>
     <div className="canvas">
@@ -124,9 +125,9 @@ function DatabaseReadPanel({ scope, node, onEdit, selectConnection }: DatabaseRe
             <div><dt>Environment</dt><dd>{displayName(scope.environment ?? "")}</dd></div>
             <div><dt>{inspectTarget ? "Health" : "Environment target health"}</dt><dd>{status?.state === "healthy" ? "Reachable, schema verified" : status?.state === "drifted"
               ? "Schema drift" : status?.state === "unreachable" ? "Unreachable" : "Unknown"}</dd></div>
-            {status?.database && <div><dt>Database</dt><dd>{status.database}</dd></div>}
-            {status?.observedAt && <div><dt>Observed</dt><dd>{new Date(status.observedAt).toLocaleString()}</dd></div>}
-            {status?.revision && <div><dt>Applied ERD revision</dt><dd>{status.revision}</dd></div>}
+            {inspectTarget && status?.database && <div><dt>Database</dt><dd>{status.database}</dd></div>}
+            {inspectTarget && status?.observedAt && <div><dt>Observed</dt><dd>{new Date(status.observedAt).toLocaleString()}</dd></div>}
+            {inspectTarget && status?.revision && <div><dt>Applied ERD revision</dt><dd>{status.revision}</dd></div>}
             {saved && <div><dt>Saved design revision</dt><dd>{saved.revision}</dd></div>}
           </dl>
           {status?.state === "unbound" && <p className="empty-history">No deployment target is bound to this environment.</p>}

@@ -94,12 +94,23 @@ export async function verifyObservabilityAndConfigurationApi(socket: string) {
       width: 1, metric: "", computeId: "" };
     await update("Dashboard", null, { widgets: [{ ...graph, width: 3 }] }, 422);
     await update("Dashboard", null, { widgets: [{ ...graph, metric: "" }] }, 422);
+    await update("Dashboard", null, { widgets: [{ ...graph, metric: "NeverDefined" }] }, 422);
     await update("Dashboard", null, { widgets: [graph, table] });
     const layout = { widgets: moveWidget([{ ...graph, width: 2 }, table], table.id, 0) };
     await update("Dashboard", 1, layout);
     await update("Dashboard", 1, { widgets: [] }, 409);
     assert.deepEqual(readWidgets(await reopen("Dashboard", 2, layout)).map(({ id, width }) => [id, width]),
       [[table.id, 1], [graph.id, 2]]);
+
+    await update("Metrics", 1, { definitions: [] });
+    await reopen("Metrics", 2, { definitions: [] });
+    const resizedMissingMetric = { widgets: [{ ...graph, width: 2, title: "Retained missing metric" }, table] };
+    await update("Dashboard", 2, resizedMissingMetric);
+    await update("Dashboard", 3, { widgets: [resizedMissingMetric.widgets[0], { ...table,
+      metric: metric.name, metricNodeId: ids.Metrics,
+    }] }, 422);
+    await update("Dashboard", 3, { widgets: [{ ...resizedMissingMetric.widgets[0], metric: "NeverDefined" }, table] }, 422);
+    await reopen("Dashboard", 3, resizedMissingMetric);
 
     const base = { key: "feature.tuning", description: "Demo setting" };
     await update("AppSetting", null, { valueType: "string", value: "blue" }, 422);

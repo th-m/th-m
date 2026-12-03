@@ -8,8 +8,8 @@ import type { NodeEditorIdentity, NodeSettings } from "../node-editor-data.ts";
 import { editorKind, kindsWithTemplates } from "../node-editors/contract.ts";
 import type { EditorKind, EditorMode } from "../node-editors/contract.ts";
 import type { EditorSave, NodeEditorResult } from "../node-editors/editor-data.ts";
-import { validateDataServices } from "../node-editors/data-services/settings.ts";
-import { validateObservability } from "../node-editors/observability/settings.ts";
+import { settingList, validateDataServices } from "../node-editors/data-services/settings.ts";
+import { readMetrics, readWidgets, validateObservability } from "../node-editors/observability/settings.ts";
 import { validateRuntime } from "../node-editors/runtime/settings.ts";
 import { inspectTemplate, validateTemplate } from "../node-editors/runtime/template-data.ts";
 import { loadGraphDraft, lockGraphDraft } from "./graph-drafts.ts";
@@ -78,22 +78,93 @@ function resolveStack(data: EditorGraph, node: EditorNode, stackId: unknown, mod
   return stack?.blockType === "stack" ? stack : null;
 }
 
-function validateEditorSettings(kind: EditorKind, settings: NodeSettings, modeData: EditorGraph, node: EditorNode, mode: EditorMode) {
+function validateEditorSettings(
+  kind: EditorKind, settings: NodeSettings, modeData: EditorGraph, node: EditorNode, mode: EditorMode, previous: NodeSettings,
+) {
   const { stackNodeId, templateLogicalId, ...own } = settings;
-  if (stackNodeId !== undefined && (!kindsWithTemplates.includes(kind) || !resolveStack(modeData, node, stackNodeId, mode))) {
+  if (stackNodeId !== undefined && (!kindsWithTemplates.includes(kind) || !isId(stackNodeId)
+      || (stackNodeId !== previous.stackNodeId && !resolveStack(modeData, node, stackNodeId, mode)))) {
     return "Choose a saved stack in this environment.";
   }
   if (templateLogicalId !== undefined && (!stackNodeId || typeof templateLogicalId !== "string" || !/^[A-Za-z][A-Za-z0-9]{0,254}$/.test(templateLogicalId))) {
     return "Choose a resource from the owning stack.";
   }
-  const references = kind === "Compute" ? Object.values(own.sourceBindings ?? {})
-    : kind === "Hosting" && own.backendNodeId ? [own.backendNodeId] : [];
-  const linked = linkedNodes(modeData, node.nodeId);
-  if (references.some((id) => typeof id !== "string" || !linked.has(id) || !modeData[mode].has(id))) {
-    return "Choose a node connected in the saved Infrastructure draft.";
-  }
   if (kind === "Database" || kind === "CloudFormation stack") return "This node has no additional design settings.";
   return validateRuntime(kind, own) ?? validateDataServices(kind, own) ?? validateObservability(kind, own);
+}
+
+function validateConnectedReferences(
+  kind: EditorKind, settings: NodeSettings, graph: EditorGraph, node: EditorNode, mode: EditorMode, previous: NodeSettings,
+) {
+  const links = linkedNodes(graph, node.nodeId);
+  function connected(id: unknown, required?: EditorKind): boolean {
+    if (typeof id !== "string" || !links.has(id)) return false;
+    const target = graph[mode].get(id);
+    return !!target && (!required || editorKind(target.blockType) === required);
+  }
+
+  if (kind === "Compute") {
+    const existing = new Map(Object.entries(previous.sourceBindings ?? {}));
+    if (Object.entries(settings.sourceBindings ?? {}).some(([symbol, id]) => id !== existing.get(symbol) && !connected(id))) {
+      return "Choose a data source connected in the saved Infrastructure draft.";
+    }
+  }
+  if (kind === "Hosting" && settings.backendNodeId && settings.backendNodeId !== previous.backendNodeId && !connected(settings.backendNodeId)) {
+    return "Choose a backend connected in the saved Infrastructure draft.";
+  }
+  const isGraphReference = (id: unknown) => typeof id === "string" && isId(id.toLowerCase());
+  if (kind === "S3 vector index" && settings.embeddingProducer && settings.embeddingProducer !== previous.embeddingProducer
+      && (!connected(settings.embeddingProducer)
+      || !graph.edges.some(({ source, target }) => source === settings.embeddingProducer && target === node.nodeId))) {
+    return "Choose an incoming embedding producer from the saved Infrastructure draft.";
+  }
+  if (kind === "Auth" && isGraphReference(settings.secretRef) && settings.secretRef !== previous.secretRef && !connected(settings.secretRef, "Secret")) {
+    return "Choose a connected Secret or use a Secrets Manager ARN.";
+  }
+  if (kind === "KnowledgeBase" && isGraphReference(settings.index) && settings.index !== previous.index && !connected(settings.index, "S3 vector index")) {
+    return "Choose a connected S3 vector index.";
+  }
+  if (kind === "Agent") {
+    const priorTools = new Set(settingList(previous, "tools"));
+    const priorKnowledge = new Set(settingList(previous, "knowledge"));
+    if (settingList(settings, "tools").some((id) => isGraphReference(id) && !priorTools.has(id) && !connected(id))
+        || settingList(settings, "knowledge").some((id) => isGraphReference(id) && !priorKnowledge.has(id) && !connected(id, "KnowledgeBase"))) {
+      return "Choose connected tools and KnowledgeBase nodes.";
+    }
+  }
+  if (kind === "Dashboard") {
+    const priorWidgets = new Map(readWidgets(previous).map((item) => [item.id, item]));
+    if (readWidgets(settings).some(({ id, computeId, metricNodeId, metric }) => {
+      const prior = priorWidgets.get(id);
+      return (computeId && computeId !== prior?.computeId && !connected(computeId, "Compute"))
+        || (metricNodeId && (metricNodeId !== prior?.metricNodeId || metric !== prior?.metric) && !connected(metricNodeId, "Metrics"));
+    })) {
+      return "Choose connected Compute and Metrics nodes for Dashboard widgets.";
+    }
+  }
+}
+
+async function validateChangedMetrics(
+  sql: postgres.ISql, scope: NodeEditorScope, settings: NodeSettings, previous: NodeSettings, graph: EditorGraph, mode: EditorMode,
+) {
+  const previousWidgets = new Map(readWidgets(previous).map((widget) => [widget.id, widget]));
+  const changes = readWidgets(settings).flatMap(({ id, metricNodeId, metric }) => {
+    const widget = previousWidgets.get(id);
+    if (!metricNodeId || (metricNodeId === widget?.metricNodeId && metric === widget?.metric)) return [];
+    const target = graph[mode].get(metricNodeId);
+    return target ? [{ logicalKey: target.logicalKey, metric }] : [];
+  });
+  if (!changes.length) return;
+
+  const keys = [...new Set(changes.map(({ logicalKey }) => logicalKey))];
+  const rows = await sql<{ node_key: string; settings: NodeSettings }[]>`
+    SELECT node_key, settings FROM app_platform.infrastructure_node_settings
+    WHERE tenant_id = ${scope.tenant_id} AND environment_id = ${scope.environment_id} AND node_key IN ${sql(keys)}
+  `;
+  const definitions = new Map(rows.map(({ node_key, settings }) => [node_key, new Set(readMetrics(settings).map(({ name }) => name))]));
+  if (changes.some(({ logicalKey, metric }) => !definitions.get(logicalKey)?.has(metric))) {
+    return "Choose a metric from the connected node’s saved definitions.";
+  }
 }
 
 function parseSave(value: unknown): EditorSave {
@@ -186,18 +257,26 @@ export async function handleNodeEditor({
     const data = await describeEditorGraph(reader, tx, scope, selection);
     const node = queryNode(data, nodeId, mode);
     const kind = editorKind(node.blockType)!;
-    if (save.settings) {
-      const problem = validateEditorSettings(kind, save.settings.settings, data, node, mode);
+    const before = save.settings ? (await loadNodeEditor(tx, scope, node)).settings?.settings ?? {} : {};
+    const next = save.settings?.settings;
+    if (next) {
+      const problem = validateEditorSettings(kind, next, data, node, mode, before)
+        ?? validateConnectedReferences(kind, next, data, node, mode, before);
       if (problem) throw new NodeEditorRequestError(422, problem);
+      if (kind === "Dashboard") {
+        const metricIssue = await validateChangedMetrics(tx, scope, next, before, data, mode);
+        if (metricIssue) throw new NodeEditorRequestError(422, metricIssue);
+      }
     }
     if (save.template && kind !== "CloudFormation stack" && !kindsWithTemplates.includes(kind)) {
       throw new NodeEditorRequestError(422, "This editor does not own a template.");
     }
     if (save.name) await saveNodeName(tx, scope, node, save.name);
     if (save.settings) await saveNodeSettings(tx, scope, node, save.settings);
-    if (save.template || save.settings?.settings.templateLogicalId) {
-      const { settings } = await loadNodeEditor(tx, scope, node);
-      const stack = resolveStack(data, node, settings?.settings.stackNodeId, mode);
+    const changedResource = next?.templateLogicalId && (next.stackNodeId !== before.stackNodeId || next.templateLogicalId !== before.templateLogicalId);
+    if (save.template || changedResource) {
+      const current = next ?? (await loadNodeEditor(tx, scope, node)).settings?.settings;
+      const stack = resolveStack(data, node, current?.stackNodeId, mode);
       if (save.template) {
         if (!stack || stack.nodeId !== save.stackId) throw new NodeEditorRequestError(409, "The selected stack changed. Reopen the template.");
         const issue = validateTemplate(save.template.content);
@@ -216,9 +295,9 @@ export async function handleNodeEditor({
           throw new NodeEditorRequestError(422, `Unlink ${missing.join(", ")} in their node editors before removing them.`);
         }
         await saveStackTemplate(tx, scope, stack.logicalKey, save.template);
-      } else if (save.settings?.settings.templateLogicalId) {
+      } else {
         const template = stack && await loadStackTemplate(tx, scope, stack.logicalKey);
-        if (!template || !inspectTemplate(template.content).resources.some(({ id }) => id === save.settings?.settings.templateLogicalId)) {
+        if (!template || !inspectTemplate(template.content).resources.some(({ id }) => id === next?.templateLogicalId)) {
           throw new NodeEditorRequestError(422, "That resource is unavailable in the owning stack.");
         }
       }

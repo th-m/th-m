@@ -291,7 +291,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
             onEdgesChange={onEdgesChange} defaultEdgeOptions={designEdgeOptions}
             onConnect={({ source, target }: Connection) => connect(source, target)}
             isValidConnection={({ source, target }) => source !== target}
-            edgesReconnectable={false} multiSelectionKeyCode={null}
+            edgesReconnectable={false} elevateEdgesOnSelect={false} multiSelectionKeyCode={null}
             nodeExtent={[[-maxDraftCoordinate, -maxDraftCoordinate], [maxDraftCoordinate, maxDraftCoordinate]]}
             fitView fitViewOptions={{ padding: .15, maxZoom: 1 }} minZoom={.18} maxZoom={2}>
             <Controls position="bottom-right" showInteractive={false} />
