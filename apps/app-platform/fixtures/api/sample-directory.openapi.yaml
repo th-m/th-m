@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: Sample Directory
+  version: 1.0.0
+  description: Independently authored fixture for the local app explorer.
+security:
+  - SampleBearer: []
+paths:
+  /sample/v1/directoryEntries:
+    get:
+      operationId: listDirectoryEntries
+      summary: List directory entries
+      parameters:
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: page_token
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Directory entries with a continuation token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectoryPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createDirectoryEntry
+      summary: Add an entry to the directory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDirectoryEntry"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectoryEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+components:
+  schemas:
+    NewDirectoryEntry:
+      type: object
+      required: [display_name]
+      properties:
+        display_name:
+          type: string
+        category:
+          type: string
+          enum: [person, team]
+    DirectoryEntry:
+      type: object
+      required: [name, display_name]
+      properties:
+        name:
+          type: string
+        display_name:
+          type: string
+        category:
+          type: string
+    DirectoryPage:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/DirectoryEntry"
+        next_page_token:
+          type: string
+  responses:
+    Unauthorized:
+      description: Sign-in is required
+  securitySchemes:
+    SampleBearer:
+      type: http
+      scheme: bearer
