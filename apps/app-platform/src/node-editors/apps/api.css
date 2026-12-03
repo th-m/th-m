@@ -1,0 +1,210 @@
+.api-workspace,
+.api-operation,
+.api-operation section {
+  display: grid;
+  gap: .8rem;
+  min-width: 0;
+}
+
+.api-workspace :is(h2, h3, h4, p, ul, ol, dl) {
+  margin: 0;
+}
+
+.api-artifact-picker,
+.api-contract-header,
+.api-operation-list,
+.api-operation,
+.api-definitions {
+  border: 1px solid #334155;
+  border-radius: .75rem;
+  background: #111c2c;
+  padding: .875rem;
+}
+
+.api-workspace :is(label, .api-operation-list button > span:last-child) {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+}
+
+.api-workspace label {
+  width: min(100%, 26rem);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.api-workspace :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  background: #0c1523;
+  color: inherit;
+  border: 1px solid #465871;
+  border-radius: .45rem;
+  padding: .55rem .65rem;
+  font: inherit;
+  color-scheme: dark;
+}
+
+.api-workspace :is(summary, button, input, select):focus-visible {
+  outline: 2px solid #7fcfff;
+  outline-offset: 3px;
+}
+
+.api-contract-header,
+.api-load-message {
+  display: grid;
+  gap: .5rem;
+}
+
+.api-load-message button {
+  justify-self: start;
+}
+
+.api-contract-header h2 {
+  font-size: 1.2rem;
+}
+
+.api-contract-header p,
+.api-operation header p,
+.api-operation section > p,
+.api-operation-list small {
+  color: #aebfd6;
+}
+
+.api-contract-header p,
+.api-operation section,
+.api-workspace details {
+  font-size: .875rem;
+}
+
+.api-workspace summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.api-workspace details > :not(summary),
+.api-operation-list ul {
+  margin-top: .45rem;
+}
+
+.api-workspace details > details {
+  margin-left: .75rem;
+}
+
+.api-provenance {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .3rem .8rem;
+  color: #c7d5e7;
+}
+
+.api-provenance dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.api-contract-columns {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.85fr);
+  gap: .8rem;
+  align-items: start;
+}
+
+.api-operation-list ul {
+  display: grid;
+  gap: .35rem;
+  list-style: none;
+  padding: 0;
+}
+
+.api-operation-list button {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: .45rem;
+  padding: .45rem;
+  width: 100%;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.api-operation-list button:hover {
+  background: #1d2a40;
+}
+
+.api-operation-list button[aria-pressed="true"] {
+  background: #1b324c;
+  border-color: #577998;
+}
+
+.api-operation-title {
+  display: flex;
+  gap: .5rem;
+  align-items: baseline;
+}
+
+.api-operation-title h3 {
+  min-width: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.api-method,
+.api-response-status {
+  display: inline-block;
+  border-radius: .25rem;
+  background: #42384c;
+  color: #f0c7ff;
+  padding: .1rem .32rem;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.api-method[data-method="GET"] {
+  background: #18364b;
+  color: #a7ddff;
+}
+
+.api-method[data-method="POST"],
+.api-response-status[data-success="true"] {
+  background: #1b3a34;
+  color: #b3f1d4;
+}
+
+.api-operation section {
+  border-top: 1px solid #334155;
+  padding-top: .65rem;
+  gap: .45rem;
+}
+
+.api-operation ol {
+  padding-left: 1.25rem;
+}
+
+.api-operation li + li {
+  margin-top: .3rem;
+}
+
+.api-schema {
+  margin: .35rem 0 0;
+  max-height: 22rem;
+  overflow: auto;
+  border: 1px solid #334155;
+  border-radius: .45rem;
+  background: #0c1523;
+  color: #d9e8f7;
+  padding: .6rem;
+  font-size: .8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 820px) {
+  .api-contract-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
