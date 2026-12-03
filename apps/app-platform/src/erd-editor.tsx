@@ -14,24 +14,13 @@ import { canReference, erdLimits, fieldKeys, fieldTypes, parseErd } from "./erd-
 import type { ErdDocument, ErdField, ErdTable, ForeignKey, SavedErd } from "./erd-data";
 import { arrangeErdTables, placeNewTable } from "./erd-layout";
 import { GraphConnections, graphTone, NodeIcon, useGraphReveal } from "./graph-chrome";
-import type { ConnectionRow } from "./graph-chrome";
+import { tableConnections } from "./erd-connections";
 import { automaticTableIcon, tableIconFallback } from "./table-icon-search";
 import { TableIconControl, useTablerIndex } from "./table-icon-picker";
 import { OntologyImport } from "./ontology-import";
 import { mergeOntology } from "./ontology-erd";
 import type { SavedOntology } from "./ontology-data";
 
-function tableConnections(table: ErdTable, document: ErdDocument): ConnectionRow[] {
-  const fields = new Map(document.tables.flatMap((owner) => owner.fields.map((field) => [field.id, { owner, field }] as const)));
-  return document.foreignKeys.flatMap((edge) => {
-    const source = fields.get(edge.sourceField);
-    const target = fields.get(edge.targetField);
-    if (!source || !target) return [];
-    const other = source.owner.id === table.id ? target : target.owner.id === table.id ? source : undefined;
-    return other ? [{ key: edge.id, id: other.owner.id, name: other.owner.name,
-      type: `${source.field.name} → ${target.field.name}`, tone: "database" }] : [];
-  });
-}
 
 type ModelVersion = { revision: number | null; document: ErdDocument };
 const emptyModel: ModelVersion = { revision: null, document: { tables: [], foreignKeys: [] } };
