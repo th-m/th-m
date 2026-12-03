@@ -1,4 +1,5 @@
 import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
+import { durablePropertyError, isDurableConfigProperty } from "./durable-config.ts";
 
 export type TemplateDiagnostic = { line: number; column: number; offset: number; message: string; severity: "error" | "warning" };
 export type TemplateDecl = { id: string; type?: string; line: number };
@@ -71,6 +72,36 @@ export function inspectTemplate(body: string): TemplateInspection {
       addDiagnostic("Add a Resources map containing at least one resource.", nodeOffset(resources));
     }
 
+    function validateDurableProperties(properties: unknown) {
+      if (!isMap(properties)) return;
+      const config = properties.get("DurableConfig", true);
+      if (config === undefined || isAlias(config) || (isMap(config) || isSeq(config) || isScalar(config)) && config.tag) return;
+      if (!isMap(config)) {
+        addDiagnostic("DurableConfig must describe the Lambda execution settings.", nodeOffset(config));
+        return;
+      }
+      const intrinsic = config.items.length === 1 && shortString(config.items[0].key);
+      if (typeof intrinsic === "string" && (intrinsic === "Ref" || intrinsic.startsWith("Fn::"))) return;
+      if (!config.has("ExecutionTimeout")) {
+        addDiagnostic("DurableConfig requires ExecutionTimeout.", nodeOffset(config));
+      }
+      for (const { key, value } of config.items) {
+        const name = shortString(key);
+        if (!name || !isDurableConfigProperty(name)) {
+          addDiagnostic("DurableConfig contains an unsupported property.", nodeOffset(key));
+          continue;
+        }
+        if (isAlias(value) || (isMap(value) || isSeq(value) || isScalar(value)) && value.tag) continue;
+        if (isMap(value) && value.items.length === 1) {
+          const functionName = shortString(value.items[0].key);
+          if (functionName === "Ref" || functionName?.startsWith("Fn::")) continue;
+        }
+        if (name === "KMSKeyArn" && shortString(value) === "") continue;
+        const issue = durablePropertyError(name, isScalar(value) ? value.value : value);
+        if (issue) addDiagnostic(issue, nodeOffset(value));
+      }
+    }
+
     function readDefinitions(section: unknown, named: string): TemplateDecl[] {
       if (section === undefined) return [];
       if (!isMap(section)) {
@@ -93,6 +124,7 @@ export function inspectTemplate(body: string): TemplateInspection {
         if (named === "Resources" && (!type || !/^(?:Custom::[A-Za-z0-9_@-]+|[A-Za-z0-9]+::[A-Za-z0-9]+::[A-Za-z0-9]+)$/.test(type))) {
           addDiagnostic(`${id} needs a valid resource Type, such as AWS::S3::Bucket or Custom::Resource.`, nodeOffset(key));
         }
+        if (named === "Resources" && type === "AWS::Lambda::Function") validateDurableProperties(value.get("Properties", true));
         if (named === "Parameters") {
           if (!type) addDiagnostic(`${id} needs a parameter Type.`, nodeOffset(key));
           const noEcho = value.get("NoEcho", true);

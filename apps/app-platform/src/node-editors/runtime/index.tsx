@@ -3,6 +3,11 @@ import { displayName, formatTime } from "../../graph-model";
 import type { NodeSettings } from "../../node-editor-data";
 import type { EditorKind, NodeEditorProps } from "../contract";
 import { EditorTabs, RelationDiagram } from "../ui";
+import {
+  defaultDurableRetention, durableExecutionLimit, durableRetentionLimit, durableSettings, validateDurableConfig,
+} from "./durable-config";
+import type { DurableConfig } from "./durable-config";
+import { describeDurableTemplate, stageDurableTemplate } from "./durable-template";
 import { nextScheduledRuns } from "./schedule";
 import { bindingSetting, booleanSetting, numberSetting, parseHostRoutes, qualifiedSymbol, stringSetting } from "./settings";
 import { TemplateEditor } from "./template-editor";
@@ -87,7 +92,69 @@ function SourceBindings({ node, value, change }: {
   </div>;
 }
 
-function RuntimeForms({ props }: { props: NodeEditorProps }) {
+function DurableSettings({ props, openTemplate }: { props: NodeEditorProps; openTemplate: () => void }) {
+  const { settings, changeSettings, template, templateResource, changeTemplate } = props;
+  const raw = settings.durableConfig;
+  const config = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const validConfig = durableSettings(config);
+  const [stageIssue, setStageIssue] = useState<string>();
+  const linked = useMemo(() => describeDurableTemplate(template ?? "", templateResource ?? ""), [template, templateResource]);
+  const alreadyMatches = validConfig && linked.configuration
+    && JSON.stringify(validConfig) === JSON.stringify(linked.configuration);
+
+  function changeField(key: keyof DurableConfig, value: string | number | undefined) {
+    const next = { ...config };
+    if (value === undefined || value === "") delete next[key];
+    else next[key] = value;
+    setStageIssue(undefined);
+    changeSettings({ ...settings, durableConfig: next });
+  }
+
+  function numericInput(key: "ExecutionTimeout" | "RetentionPeriodInDays", label: string, max: number, optional?: boolean) {
+    return <label className="runtime-field"><span>{label}</span>
+      <input type="number" min={1} max={max} step={1} required={!optional}
+        placeholder={optional ? String(defaultDurableRetention) : undefined}
+        value={typeof config[key] === "number" ? config[key] : ""}
+        onChange={event => changeField(key, Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : undefined)} />
+    </label>;
+  }
+
+  function applyToTemplate() {
+    if (!template || !templateResource || !validConfig || !changeTemplate) return;
+    try {
+      changeTemplate(stageDurableTemplate(template, templateResource, validConfig));
+      setStageIssue(undefined);
+      openTemplate();
+    } catch (error) {
+      setStageIssue(error instanceof Error ? error.message : "Could not stage DurableConfig.");
+    }
+  }
+
+  return <section className="runtime-durable" aria-label="Durable execution settings">
+    <h3>Durable execution</h3>
+    <div className="runtime-form-grid">
+      {numericInput("ExecutionTimeout", "Execution timeout (seconds)", durableExecutionLimit)}
+      {numericInput("RetentionPeriodInDays", "Execution history retention (days)", durableRetentionLimit, true)}
+      <TextField label="Durable execution KMS key ARN" value={stringSetting(config, "KMSKeyArn")}
+        hint="Optional. Use a symmetric customer managed key in the function’s Region."
+        change={value => changeField("KMSKeyArn", value.trim())} />
+    </div>
+    <p className="runtime-caption">The timeout covers the whole execution. History defaults to {defaultDurableRetention} days.
+      Synchronous invocations and function URLs require a timeout of 1,800 seconds or less.</p>
+    {!validConfig && <p className="runtime-caption">{validateDurableConfig(config)}</p>}
+    {linked.eventFunction && <p className="runtime-caption">
+      Enabling DurableConfig requires replacement if this event function already exists.
+      {linked.hasFunctionName && " CloudFormation requires a new physical function name."}
+    </p>}
+    {linked.issue && <p className="runtime-caption">{linked.issue}</p>}
+    {alreadyMatches && <p className="runtime-caption">The linked template has these settings.</p>}
+    {stageIssue && <p className="runtime-caption" role="alert">{stageIssue}</p>}
+    <button type="button" className="draft-button" disabled={!validConfig || !!linked.issue || !changeTemplate || !!alreadyMatches}
+      onClick={applyToTemplate}>Stage DurableConfig in template</button>
+  </section>;
+}
+
+function RuntimeForms({ props, openTemplate }: { props: NodeEditorProps; openTemplate: () => void }) {
   const { kind, settings, changeSettings, node } = props;
   const str = (key: string, fallback?: string) => stringSetting(settings, key, fallback);
   const num = (key: string, fallback: number) => numberSetting(settings, key, fallback);
@@ -98,17 +165,28 @@ function RuntimeForms({ props }: { props: NodeEditorProps }) {
 
   if (!props.edit) return <RuntimeSettingsSummary kind={kind} settings={settings} node={node} />;
   switch (kind) {
-    case "Compute":
+    case "Compute": {
+      const runtime = str("runtime", "serverless");
+      function chooseRuntime(value: string) {
+        const { durableConfig, ...previous } = settings;
+        changeSettings({ ...previous, runtime: value, ...(value === "durable"
+          && { durableConfig: durableConfig ?? { ExecutionTimeout: 3600 } }) });
+      }
       return <div className="runtime-form">
         <div className="runtime-form-grid">
-          <SelectField label="Runtime" value={str("runtime", "serverless")} change={set("runtime")}
-            options={[{ value: "serverless", label: "Serverless" }, { value: "container", label: "Container" }]} />
+          <SelectField label="Runtime" value={runtime} change={chooseRuntime} options={[
+            { value: "serverless", label: "Serverless" },
+            { value: "durable", label: "Lambda Durable Functions" },
+            { value: "container", label: "Container" },
+          ]} />
           {handler}
           <TextField label="Handler export" value={str("handlerExport", "handler")} change={set("handlerExport")}
             hint="Enter an identifier or default." />
         </div>
+        {runtime === "durable" && <DurableSettings props={props} openTemplate={openTemplate} />}
         <SourceBindings node={node} value={bindingSetting(settings)} change={set("sourceBindings")} />
       </div>;
+    }
     case "Realtime":
       return <div className="runtime-form-grid">
         <TextField label="Namespace" value={str("namespace")} change={set("namespace")} />
@@ -163,9 +241,15 @@ function RuntimeSettingsSummary({ kind, settings, node }: {
   const text = (key: string, fallback?: string) => stringSetting(settings, key, fallback);
   const number = (key: string, fallback: number) => numberSetting(settings, key, fallback);
   const status = (key: string, fallback?: boolean) => booleanSetting(settings, key, fallback) ? "Enabled" : "Disabled";
+  const durable = text("runtime") === "durable" ? durableSettings(settings.durableConfig) : undefined;
   const data: Partial<Record<EditorKind, [string, string | number][]>> = {
-    Compute: [["Runtime", text("runtime", "Serverless")], ["Handler path", text("handlerPath")],
-      ["Handler export", text("handlerExport", "handler")], ["Source bindings", Object.keys(bindingSetting(settings)).length]],
+    Compute: [["Runtime", durable ? "Lambda Durable Functions" : text("runtime", "Serverless")], ["Handler path", text("handlerPath")],
+      ["Handler export", text("handlerExport", "handler")], ["Source bindings", Object.keys(bindingSetting(settings)).length],
+      ...(durable ? [
+        ["Execution timeout", `${durable.ExecutionTimeout} seconds`],
+        ["Execution history retention", `${durable.RetentionPeriodInDays ?? defaultDurableRetention} days`],
+        ["Durable execution key", durable.KMSKeyArn ?? "AWS-owned key"],
+      ] as [string, string][] : [])],
     Realtime: [["Namespace", text("namespace")], ["Channel", text("channel")], ["Compute", "App default"]],
     AsyncJob: [["Handler", text("handlerPath")], ["Delivery attempts", number("deliveryAttempts", 3)], ["Batch size", number("batchSize", 10)],
       ["Batching window", `${number("batchWindow", 5)}s`], ["Status tracking", status("trackStatus")]],
@@ -187,19 +271,37 @@ const stepKind = {
   served: "Served output", operation: "Operation", branch: "Branch", source: "Source reference", unresolved: "Unresolved",
 };
 
-function ComputeFlow({ trace }: { trace?: HandlerTraceReport }) {
+const durableStepKind = {
+  entry: "Handler entry", step: "Durable step", wait: "Durable wait", unresolved: "Unresolved",
+};
+
+function ComputeFlow({ trace, expectsDurable }: { trace?: HandlerTraceReport; expectsDurable: boolean }) {
   const [selected, setSelected] = useState<string>();
-  const step = trace?.steps.find(item => item.id === selected);
+  const durableFlow = trace?.durableFlow;
+  const durableStep = durableFlow?.steps.find(item => item.id === selected);
+  const valueStep = trace?.steps.find(item => item.id === selected);
+  const step = valueStep ?? durableStep;
   if (!trace) return <p className="node-editor-empty">The handler trace is not available yet.</p>;
   const provenance = { workspace: "Local Nx workspace", deployed: "Deployed revision", sample: "Sample", unavailable: "Unavailable" };
   const lines = trace.sourceText?.split(/\r?\n/) ?? [];
   const from = Math.max(0, (step?.location.line ?? 1) - 4);
-  const binding = step?.binding;
+  const binding = valueStep?.binding;
   return <div className="runtime-compute-flow">
     <p className="runtime-caption">
       <strong>{provenance[trace.source]}</strong>{trace.path && <> · <code>{trace.path}</code></>}{trace.revision && <> · <code>{trace.revision}</code></>}
     </p>
     {trace.message && <p role="status" className="runtime-caption">{trace.message}</p>}
+    {(durableFlow || expectsDurable) && <section className="runtime-durable" aria-label="Durable workflow">
+      <h3>Durable workflow</h3>
+      {!durableFlow && <p className="runtime-caption">Durable workflow analysis is unavailable for this source.</p>}
+      {durableFlow?.message && <p className="runtime-caption">
+        {durableFlow.status === "partial" ? "Partial analysis · " : ""}{durableFlow.message}
+      </p>}
+      {!!durableFlow?.steps.length && <RelationDiagram label="Durable steps and waits"
+        nodes={durableFlow.steps.map(item => ({ id: item.id, label: item.label,
+          detail: [durableStepKind[item.kind], item.detail].filter(Boolean).join(" · ") }))}
+        edges={durableFlow.links} selected={selected} onSelect={setSelected} />}
+    </section>}
     {trace.steps.length > 0 && <RelationDiagram label="Handler data flow"
       nodes={trace.steps.map(item => ({ id: item.id, label: item.label, detail: stepKind[item.kind] }))}
       edges={trace.links} selected={selected} onSelect={setSelected} />}
@@ -392,6 +494,7 @@ export function RuntimeEditor(props: NodeEditorProps) {
   const tabs = runtimeTabs[kind] ?? [];
   const [chosen, setChosen] = useState<string>();
   const tab = chosen && tabs.includes(chosen) ? chosen : tabs[0];
+  const expectsDurable = kind === "Compute" && settings.runtime === "durable";
   if (!tab) return null;
   return <div className="runtime-editor">
     <EditorTabs tabs={tabs} active={tab} onChange={setChosen} label={`${kind} views`} />
@@ -399,9 +502,12 @@ export function RuntimeEditor(props: NodeEditorProps) {
       <TemplateEditor key={templateKey} body={template} onChange={edit ? changeTemplate : undefined}
         resource={templateResource} view={tab === "Resources" ? "Resources" : "Template"}
         visible={tab === "Resources" || tab === "Template"} openCode={() => setChosen("Template")} />
+      {expectsDurable && templateResource && <p className="runtime-caption">
+        Adding DurableConfig to an already deployed event function requires CloudFormation replacement.
+      </p>}
     </div>}
-    {tab === "Settings" && <RuntimeForms props={props} />}
-    {tab === "Data flow" && <ComputeFlow trace={trace} />}
+    {tab === "Settings" && <RuntimeForms props={props} openTemplate={() => setChosen("Template")} />}
+    {tab === "Data flow" && <ComputeFlow trace={trace} expectsDurable={expectsDurable} />}
     {tab === "Channel flow" && <RealtimeFlow settings={settings} node={node} edit={edit} />}
     {tab === "Job flow" && <AsyncJobFlow settings={settings} node={node} edit={edit} />}
     {tab === "Schedule" && <CronTimeline settings={settings} />}

@@ -200,6 +200,7 @@ async function describeNode(
     deployedRevision: activeDeployment(data.graph)?.commit,
     handlerPath: typeof settings?.handlerPath === "string" ? settings.handlerPath : undefined,
     handlerExport: typeof settings?.handlerExport === "string" ? settings.handlerExport : undefined,
+    durable: settings?.runtime === "durable",
     bindings: getTraceBindings(data, node.nodeId, mode, settings),
   }) : undefined;
 

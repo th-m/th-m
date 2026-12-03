@@ -1,5 +1,6 @@
 import type { NodeSettings } from "../../node-editor-data.ts";
 import type { EditorKind } from "../contract.ts";
+import { validateDurableConfig } from "./durable-config.ts";
 import { validateSchedule } from "./schedule.ts";
 
 export function stringSetting(settings: NodeSettings, key: string, fallback = ""): string {
@@ -129,7 +130,7 @@ function validateRealtimeMessage(schema: string, example: string): string | unde
 
 type FieldType = "string" | "number" | "boolean" | "object";
 const runtimeFields: Partial<Record<EditorKind, Record<string, FieldType>>> = {
-  Compute: { runtime: "string", handlerPath: "string", handlerExport: "string", sourceBindings: "object" },
+  Compute: { runtime: "string", handlerPath: "string", handlerExport: "string", sourceBindings: "object", durableConfig: "object" },
   Realtime: { namespace: "string", channel: "string", messageSchema: "string", messageExample: "string" },
   AsyncJob: { handlerPath: "string", payload: "string", deliveryAttempts: "number", batchSize: "number",
     batchWindow: "number", trackStatus: "boolean" },
@@ -150,7 +151,14 @@ export function validateRuntime(kind: EditorKind, settings: NodeSettings): strin
   const handler = stringSetting(settings, "handlerPath");
   if (handler && !safeHandlerPath(handler)) return "Choose a relative TypeScript file in the bound Nx project.";
   if (kind === "Compute") {
-    if (!["serverless", "container"].includes(stringSetting(settings, "runtime", "serverless"))) return "Choose a supported compute runtime.";
+    const runtime = stringSetting(settings, "runtime", "serverless");
+    if (!["serverless", "container", "durable"].includes(runtime)) return "Choose a supported compute runtime.";
+    if (runtime === "durable") {
+      const issue = validateDurableConfig(settings.durableConfig);
+      if (issue) return issue;
+    } else if (Object.hasOwn(settings, "durableConfig")) {
+      return "Durable execution settings require the Lambda Durable Functions runtime.";
+    }
     const handlerExport = stringSetting(settings, "handlerExport");
     if (handlerExport && !exportedSymbol.test(handlerExport)) return "Choose a valid TypeScript handler export.";
     for (const [symbol, target] of Object.entries(settings.sourceBindings ?? {})) {

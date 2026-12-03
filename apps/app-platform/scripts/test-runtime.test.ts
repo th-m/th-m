@@ -9,6 +9,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { NodeEditorProps } from "../src/node-editors/contract.ts";
 import { RuntimeEditor } from "../src/node-editors/runtime/index.tsx";
+import { describeDurableTemplate, stageDurableTemplate } from "../src/node-editors/runtime/durable-template.ts";
 import { nextScheduledRuns, validateSchedule } from "../src/node-editors/runtime/schedule.ts";
 import { parseHostRoutes, validateRuntime } from "../src/node-editors/runtime/settings.ts";
 import { externalTemplateSync, syncTemplateBody } from "../src/node-editors/runtime/template-code-state.ts";
@@ -214,6 +215,108 @@ describe("Compute handler provenance and static flow", () => {
     } finally {
       rmSync(workspace, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Lambda Durable Functions", () => {
+  const kms = "arn:aws:kms:us-east-1:111122223333:key/11111111-2222-3333-4444-555555555555";
+  const configuration = { ExecutionTimeout: 3600, RetentionPeriodInDays: 30, KMSKeyArn: kms };
+  const template = [
+    "Resources:",
+    "  EventHandler:",
+    "    Type: AWS::Lambda::Function",
+    "    Properties:",
+    "      FunctionName: event-handler",
+    "      Runtime: nodejs24.x",
+    "      Role: !GetAtt ExecutionRole.Arn",
+    "  ExecutionRole:",
+    "    Type: AWS::IAM::Role",
+  ].join("\n");
+
+  test("enforces durable AWS property bounds and preserves the ordinary Compute modes", () => {
+    expect(validateRuntime("Compute", { runtime: "serverless" })).toBeUndefined();
+    expect(validateRuntime("Compute", { runtime: "container" })).toBeUndefined();
+    expect(validateRuntime("Compute", { runtime: "durable", durableConfig: configuration })).toBeUndefined();
+    expect(validateRuntime("Compute", { runtime: "durable", durableConfig: { ExecutionTimeout: 31_622_400 } })).toBeUndefined();
+    expect(validateRuntime("Compute", { runtime: "durable" })).toContain("timeout");
+    expect(validateRuntime("Compute", { runtime: "durable", durableConfig: { ...configuration, ExecutionTimeout: 31_622_401 } }))
+      .toContain("31,622,400");
+    expect(validateRuntime("Compute", { runtime: "durable", durableConfig: { ...configuration, RetentionPeriodInDays: 91 } }))
+      .toContain("1 to 90");
+    expect(validateRuntime("Compute", { runtime: "durable", durableConfig: { ...configuration, KMSKeyArn: "arn:aws:s3:::bucket" } }))
+      .toContain("KMS key ARN");
+    expect(validateRuntime("Compute", { runtime: "container", durableConfig: configuration })).toContain("require the Lambda Durable");
+  });
+
+  test("stages DurableConfig only on the selected resource in the existing template", () => {
+    expect(describeDurableTemplate(template, "EventHandler")).toEqual({ eventFunction: true, hasFunctionName: true, configuration: undefined });
+    const updated = stageDurableTemplate(template, "EventHandler", configuration);
+    expect(describeDurableTemplate(updated, "EventHandler")).toEqual({ eventFunction: false, hasFunctionName: true, configuration });
+    expect(updated).toContain("Role: !GetAtt ExecutionRole.Arn");
+    expect(validateTemplate(updated)).toBeUndefined();
+    expect(inspectTemplate(updated).resources.map(resource => resource.id)).toEqual(["EventHandler", "ExecutionRole"]);
+    expect(inspectTemplate(updated).edges).toEqual([{ from: "EventHandler", to: "ExecutionRole", label: "GetAtt" }]);
+    expect(() => stageDurableTemplate(template, "ExecutionRole", configuration)).toThrow("AWS::Lambda::Function");
+
+    const dynamic = updated.replace(`KMSKeyArn: ${kms}`, "KMSKeyArn: !Ref KeyArn");
+    expect(() => stageDurableTemplate(dynamic, "EventHandler", configuration)).toThrow("dynamic or unsupported");
+    expect(validateTemplate(updated.replace("ExecutionTimeout: 3600", "ExecutionTimeout: 0"))).toContain("execution timeout");
+    expect(validateTemplate(updated.replace("ExecutionTimeout: 3600", "ExecutionTimeout: []"))).toContain("execution timeout");
+    expect(stageDurableTemplate(updated, "EventHandler", { ExecutionTimeout: 1 })).not.toContain("RetentionPeriodInDays");
+    const json = JSON.stringify({ Resources: { Handler: { Type: "AWS::Lambda::Function", Properties: { Runtime: "nodejs24.x" } } } });
+    const updatedJson = JSON.parse(stageDurableTemplate(json, "Handler", configuration));
+    expect(updatedJson.Resources.Handler.Properties).toEqual({ Runtime: "nodejs24.x", DurableConfig: configuration });
+  });
+
+  test("recognizes aliased SDK wrappers and attributes step data and standalone waits to their source lines", () => {
+    const code = [
+      'import { withDurableExecution as run } from "@aws/durable-execution-sdk-js";',
+      'export const handler = run(async (_request, workflow) => {',
+      '  const records = await workflow.step("load-index", async () => recordsSource.read());',
+      '  await workflow.wait("wait-to-retry", { minutes: 2, seconds: 1 });',
+      '  return await workflow.step("normalize", async () => records.map(row => row.id));',
+      '});',
+    ].join("\n");
+    const trace = traceHandler(code, "handler.ts", "handler", { recordsSource: "Record index" }, true);
+    expect(trace.durableFlow?.status).toBe("resolved");
+    expect(trace.durableFlow?.steps.slice(1).map(step => [step.kind, step.label, step.location.line])).toEqual([
+      ["step", "load-index", 3], ["wait", "wait-to-retry", 4], ["step", "normalize", 5],
+    ]);
+    expect(trace.durableFlow?.steps[2].detail).toBe("2 minutes, 1 second");
+    expect(trace.durableFlow?.links).toHaveLength(3);
+    expect(trace.steps.some(step => step.binding === "Record index")).toBe(true);
+  });
+
+  test("labels dynamic durable paths partial, skips shadowed names, and distinguishes ordinary wait functions", () => {
+    const code = [
+      'import * as durable from "@aws/durable-execution-sdk-js";',
+      'export const handler = durable.withDurableExecution(async (request, ctx) => {',
+      '  const inspect = async (ctx) => await ctx.wait("ordinary", { seconds: 1 });',
+      '  if (request.flag) await ctx.wait("conditional", { seconds: 2 });',
+      '  await ctx.wait(request.duration);',
+      '  await ctx.parallel([]);',
+      '});',
+    ].join("\n");
+    const trace = traceHandler(code, "handler.ts");
+    expect(trace.durableFlow?.status).toBe("partial");
+    expect(trace.durableFlow?.steps.map(({ label }) => label)).toEqual(["Durable handler", "conditional", "Wait", "parallel"]);
+    expect(trace.durableFlow?.steps[1].kind).toBe("unresolved");
+    expect(trace.durableFlow?.steps[2].detail).toBe("Duration not resolved");
+    expect(trace.durableFlow?.steps[3].detail).toBe("Unsupported durable operation");
+    expect(traceHandler("export function handler(ctx) { return ctx.wait(); }", "handler.ts").durableFlow).toBeUndefined();
+    expect(traceHandler("export function handler(ctx) { return ctx.wait(); }", "handler.ts", "handler", {}, true).durableFlow?.status)
+      .toBe("unavailable");
+  });
+
+  test("serves the labeled durable example only to the draft fixture scope", async () => {
+    const options = {
+      workspaceRoot: "/", repoPath: "apps/docs-web", appId: "10000000-0000-4000-8000-000000000005", durable: true,
+    };
+    const trace = await loadHandlerTrace({ ...options, mode: "draft" });
+    expect(trace.source).toBe("sample");
+    expect(trace.path).toMatch(/-durable\.ts$/);
+    expect(trace.durableFlow?.steps.map(step => step.kind)).toEqual(["entry", "step", "wait", "step"]);
+    expect((await loadHandlerTrace({ ...options, mode: "live" })).source).toBe("unavailable");
   });
 });
 

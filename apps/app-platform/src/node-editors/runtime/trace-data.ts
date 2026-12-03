@@ -18,4 +18,20 @@ export type HandlerTraceReport = {
   message?: string;
   steps: TraceStep[];
   links: TraceLink[];
+  durableFlow?: DurableTrace;
+};
+
+export type DurableTraceStep = {
+  id: string;
+  kind: "entry" | "step" | "wait" | "unresolved";
+  label: string;
+  detail?: string;
+  location: TraceLocation;
+};
+
+export type DurableTrace = {
+  status: "resolved" | "partial" | "unavailable";
+  steps: DurableTraceStep[];
+  links: TraceLink[];
+  message?: string;
 };

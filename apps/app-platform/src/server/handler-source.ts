@@ -5,6 +5,7 @@ import { basename, isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import ts from "typescript";
 import { safeHandlerPath, safeProjectPath } from "../node-editors/runtime/settings.ts";
+import { describeDurableWorkflow, durableOperation, durableOperationName, durableSdkNames } from "./durable-handler.ts";
 import type { HandlerTraceReport, TraceLink, TraceStep } from "../node-editors/runtime/trace-data.ts";
 
 const exec = promisify(execFile);
@@ -19,6 +20,7 @@ export type HandlerTraceOptions = {
   deployedRevision?: string | null;
   handlerPath?: string;
   handlerExport?: string;
+  durable?: boolean;
   bindings?: Record<string, string>;
 };
 
@@ -101,7 +103,7 @@ function unavailable(revision: string | null, message: string): HandlerTraceRepo
 }
 
 export async function loadHandlerTrace(options: HandlerTraceOptions): Promise<HandlerTraceReport> {
-  const { workspaceRoot, repoPath, appId, mode, handlerPath, handlerExport, bindings } = options;
+  const { workspaceRoot, repoPath, appId, mode, handlerPath, handlerExport, durable, bindings } = options;
   const revision = mode === "live" ? options.deployedRevision ?? null : null;
   if (mode === "live" && !revision) return unavailable(null, "No deployed handler revision is recorded.");
   if (!safeProjectPath(repoPath)) return unavailable(revision, "The bound Nx project path is unavailable.");
@@ -113,8 +115,20 @@ export async function loadHandlerTrace(options: HandlerTraceOptions): Promise<Ha
   const fixture = fixtureHandlers[appId as keyof typeof fixtureHandlers];
   const project = root && await lstat(join(root, repoPath)).catch(() => undefined);
   if (mode === "draft" && !project && fixture && !handlerPath) {
-    return { source: "sample", revision: null, path: fixture.path, sourceText: fixture.content,
-      ...traceHandler(fixture.content, fixture.path, "handler", fixture.binding) };
+    const resource = Object.keys(fixture.binding)[0];
+    const source = durable ? [
+      'import { withDurableExecution } from "@aws/durable-execution-sdk-js";',
+      `import { ${resource} } from "./bindings";`,
+      "",
+      "export const handler = withDurableExecution(async (_event, context) => {",
+      `  const records = await context.step("load-records", async () => ${resource}.list());`,
+      '  await context.wait("wait-for-index", { seconds: 45 });',
+      '  return await context.step("prepare-index", async () => records.map((record) => record.id));',
+      "});",
+    ].join("\n") : fixture.content;
+    const path = durable ? fixture.path.replace(/\.ts$/, "-durable.ts") : fixture.path;
+    return { source: "sample", revision: null, path, sourceText: source,
+      ...traceHandler(source, path, "handler", fixture.binding, durable) };
   }
   if (!handlerPath) return unavailable(revision, "Set the handler path in the Compute settings to inspect its data flow.");
   if (!root) return unavailable(revision, "The bound local workspace is unavailable.");
@@ -124,7 +138,7 @@ export async function loadHandlerTrace(options: HandlerTraceOptions): Promise<Ha
     const content = revision ? await readDeployedFile(root, revision, path)
       : await readBoundFile(root, repoPath, handlerPath);
     return { source: revision ? "deployed" : "workspace", revision, path, sourceText: content,
-      ...traceHandler(content, path, handlerExport?.trim() || "handler", bindings) };
+      ...traceHandler(content, path, handlerExport?.trim() || "handler", bindings, durable) };
   } catch {
     return unavailable(revision, revision ? "The recorded deployed handler revision is unavailable locally."
       : "The handler file is unavailable in the bound Nx project.");
@@ -135,14 +149,17 @@ function isFunction(node: ts.Node): node is HandlerFunction {
   return ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node);
 }
 
-function selectedHandler(source: ts.SourceFile, name: string): HandlerFunction | undefined {
+function selectedHandler(source: ts.SourceFile, name: string, wrappers: Set<string>):
+  { handler: HandlerFunction; wrapped: boolean } | undefined {
   const declarations = new Map<string, ts.Expression | HandlerFunction>();
   let alias: string | undefined;
   let defaultExpression: ts.Expression | undefined;
   for (const statement of source.statements) {
     if (ts.isFunctionDeclaration(statement)) {
       if (statement.name) declarations.set(statement.name.text, statement);
-      if (name === "default" && statement.modifiers?.some(mod => mod.kind === ts.SyntaxKind.DefaultKeyword)) return statement;
+      if (name === "default" && statement.modifiers?.some(mod => mod.kind === ts.SyntaxKind.DefaultKeyword)) {
+        return { handler: statement, wrapped: false };
+      }
     } else if (ts.isVariableStatement(statement)) {
       for (const { name, initializer } of statement.declarationList.declarations) {
         if (ts.isIdentifier(name) && initializer) declarations.set(name.text, initializer);
@@ -158,8 +175,14 @@ function selectedHandler(source: ts.SourceFile, name: string): HandlerFunction |
 
   let current = defaultExpression ?? declarations.get(alias ?? name);
   const seen = new Set<string>();
+  let wrapped = false;
   while (current) {
-    if (isFunction(current)) return current;
+    if (isFunction(current)) return { handler: current, wrapped };
+    if (ts.isCallExpression(current) && wrappers.has(qualifier(current.expression) ?? "")) {
+      current = current.arguments[0];
+      wrapped = true;
+      continue;
+    }
     if (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
       current = current.expression;
       continue;
@@ -313,11 +336,17 @@ const operations: Partial<Record<string, string>> = {
 };
 
 export function traceHandler(
-  text: string, path: string, exportName = "handler", bindings: Record<string, string> = {},
-): Pick<HandlerTraceReport, "message" | "steps" | "links"> {
+  text: string, path: string, exportName = "handler", bindings: Record<string, string> = {}, expectsDurable = false,
+): Pick<HandlerTraceReport, "message" | "steps" | "links" | "durableFlow"> {
   const source = ts.createSourceFile(basename(path), text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const handler = selectedHandler(source, exportName);
+  const { wrappers, contextTypes } = durableSdkNames(source);
+  const selection = selectedHandler(source, exportName, wrappers);
+  const handler = selection?.handler;
   if (!handler?.body) return { message: `Handler ${exportName} was not found in this TypeScript file.`, steps: [], links: [] };
+
+  const typedContext = handler.parameters.find(parameter => parameter.type && ts.isTypeReferenceNode(parameter.type)
+    && contextTypes.has(parameter.type.typeName.getText(source)));
+  const context = typedContext ?? (selection?.wrapped ? handler.parameters[1] : undefined);
 
   const steps: TraceStep[] = [];
   const links: TraceLink[] = [];
@@ -331,6 +360,11 @@ export function traceHandler(
       // Module initialization and closure execution need not follow the handler body’s source order.
       return enclosingFunction(write) !== useFn || write.getStart(source) < usage.getStart(source);
     });
+  }
+
+  function isDurableContext(node: ts.Expression): boolean {
+    return context !== undefined && ts.isIdentifier(node) && ts.isIdentifier(context.name) && node.text === context.name.text
+      && visibleSymbol(node, node.text)?.declaration === context;
   }
 
   function append(kind: TraceStep["kind"], label: string, at: ts.Node, parent?: string,
@@ -388,6 +422,21 @@ export function traceHandler(
       if (receiver && receiverTarget && mayHaveChanged(receiver, receiverTarget, value)) {
         append("unresolved", `Reassigned or mutated callable ${receiver}`, value, parent, edgeLabel);
         return;
+      }
+      if (ts.isCallExpression(value)) {
+        const durable = durableOperation(callee, isDurableContext);
+        if (durable) {
+          const name = durableOperationName(value);
+          const title = name ? `Durable ${durable} · ${name}` : `Durable ${durable}`;
+          const operation = append(durable === "step" || durable === "wait" ? "operation" : "unresolved", title, value, parent, edgeLabel);
+          if (durable === "step") {
+            const argument = argumentsList[name ? 1 : 0];
+            const callback = argument && ts.isIdentifier(argument) ? visibleSymbol(argument, argument.text)?.value : argument;
+            if (callback && isFunction(callback)) traceReturns(callback, operation, depth + 1);
+            else append("unresolved", "Step callback could not be resolved", value, operation);
+          }
+          return;
+        }
       }
       const binding = referenceBinding(callee, bindings);
       if (binding) {
@@ -476,5 +525,8 @@ export function traceHandler(
 
   const root = append("served", "Served value", handler);
   traceReturns(handler, root, 0);
-  return { steps, links, message: steps.length >= maxSteps ? "The trace reached its display limit." : undefined };
+  const durableFlow = context ? describeDurableWorkflow(source, handler.body, isDurableContext, !!selection?.wrapped) : expectsDurable
+    ? { status: "unavailable" as const, steps: [], links: [], message: "No AWS DurableContext is visible in this handler." }
+    : undefined;
+  return { steps, links, durableFlow, message: steps.length >= maxSteps ? "The trace reached its display limit." : undefined };
 }
