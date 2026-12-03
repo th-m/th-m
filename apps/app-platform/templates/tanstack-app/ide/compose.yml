@@ -1,0 +1,22 @@
+name: ogentic-platform-pilot-ide
+
+services:
+  gateway:
+    image: ogentic-ide-gateway
+    pull_policy: never
+    ports:
+      - "127.0.0.1:4175:8080"
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0700,size=32m
+    volumes:
+      - socket:/ide-socket:ro
+      - ./gateway.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  socket:
+    external: true
+    name: ogentic-ide_socket

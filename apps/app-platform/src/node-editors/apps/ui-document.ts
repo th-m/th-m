@@ -1,3 +1,5 @@
+import { parseAppGraph } from "./composer/document.ts";
+import type { AppGraph } from "./composer/document.ts";
 import {
   componentActions, componentInputs, designId, designRevision, displayLabel, hasShape, safeText, uniqueIds,
 } from "../../design-system/document.ts";
@@ -29,7 +31,7 @@ export type Binding = {
   member: string;
 };
 export type UiDocument = { version: 1; name: string; placements: Placement[]; modules: UiModule[]; bindings: Binding[] };
-export type UiSettings = { document?: UiDocument; designRevision?: number };
+export type UiSettings = { document?: UiDocument; designRevision?: number; appGraph?: AppGraph };
 
 const fingerprint = (value: unknown) => typeof value === "string" && /^[0-9a-f]{64}$/i.test(value);
 const pinId = (value: unknown) => typeof value === "string" && /^[a-z\d][a-z\d_.:-]{0,199}$/i.test(value);
@@ -100,13 +102,15 @@ export function parseUiDocument(value: unknown): UiDocument | null {
 }
 
 export function parseUiSettings(value: unknown): UiSettings | null {
-  if (!hasShape(value, [], ["designRevision", "document"])) return null;
+  if (!hasShape(value, [], ["designRevision", "document", "appGraph"])) return null;
   if (value.designRevision !== undefined && !designRevision(value.designRevision)) return null;
   const document = value.document !== undefined ? parseUiDocument(value.document) : undefined;
-  if (document === null || (!value.designRevision && document?.placements.length)) return null;
+  const appGraph = value.appGraph !== undefined ? parseAppGraph(value.appGraph) : undefined;
+  if (appGraph === null || document === null || (!value.designRevision && document?.placements.length)) return null;
   return {
     ...(value.designRevision !== undefined && { designRevision: value.designRevision }),
     ...(document && { document }),
+    ...(appGraph && { appGraph }),
   };
 }
 

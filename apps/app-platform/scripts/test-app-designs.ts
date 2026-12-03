@@ -8,6 +8,7 @@ import type { SavedDraft } from "../src/draft-data";
 import type { DesignSystemRevision } from "../src/design-system/document";
 import type { ApiArtifactDetail, ApiArtifactSummary } from "../src/node-editors/apps/api-data";
 import type { NodeEditorResult } from "../src/node-editors/editor-data";
+import { sampleGraph } from "../src/node-editors/apps/composer/sample";
 import { createFixtureGraphHandler } from "../src/server/graph-api";
 
 export async function verifyAppsApi(socket: string) {
@@ -105,6 +106,14 @@ export async function verifyAppsApi(socket: string) {
     assert.equal((await write(editor(uiA), { settings: { expectedRevision: 2, settings: moduleSettings("0".repeat(64)) } })).status, 422);
     await read(await write(editor(uiA), { settings: { expectedRevision: 2, settings: moduleSettings(outputFingerprint) } }));
     assert.deepEqual((await read<NodeEditorResult>(editor(uiA))).settings?.settings, moduleSettings(outputFingerprint));
+    const appGraph = sampleGraph();
+    const combinedSettings = { ...moduleSettings(outputFingerprint), appGraph };
+    await read(await write(editor(uiA), { settings: { expectedRevision: 3, settings: combinedSettings } }));
+    assert.deepEqual((await read<NodeEditorResult>(editor(uiA))).settings?.settings, combinedSettings);
+    const rewritten = structuredClone(combinedSettings);
+    rewritten.appGraph.definitions[0].name = "Change to saved definition";
+    assert.equal((await write(editor(uiA), { settings: { expectedRevision: 4, settings: rewritten } })).status, 422);
+    assert.equal((await write(editor(uiA), { settings: { expectedRevision: 3, settings: combinedSettings } })).status, 409);
     assert.equal((await fetch(editor(uiA, { ...environment, environment: "production" }))).status, 404);
     assert.equal((await fetch(`${design}&revision=${second + 1}`)).status, 404);
     assert.equal((await fetch(`${design}&revision=1&revision=2`)).status, 400);

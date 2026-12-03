@@ -1,3 +1,4 @@
+import { publishedRevisionsPreserved } from "../node-editors/apps/composer/document.ts";
 import type postgres from "postgres";
 import { activeDeployment } from "../graph-model.ts";
 import { fileBucketDraftType } from "../draft-catalog.ts";
@@ -97,7 +98,9 @@ function validateEditorSettings(
   }
   if (kind === "Database" || kind === "CloudFormation stack") return "This node has no additional design settings.";
   if (kind === "API") return validateApiSettings(own);
-  if (kind === "UI") return validateUiSettings(own);
+  if (kind === "UI") return validateUiSettings(own) ??
+    (publishedRevisionsPreserved(parseUiSettings(previous)?.appGraph, parseUiSettings(own)?.appGraph)
+      ? undefined : "Create a new Feature revision to edit a saved revision.");
   return validateRuntime(kind, own) ?? validateDataServices(kind, own) ?? validateObservability(kind, own);
 }
 

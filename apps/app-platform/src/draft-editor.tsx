@@ -11,7 +11,7 @@ import type { Connection, Edge, XYPosition } from "@xyflow/react";
 import { PanelRight, Save, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { blockCategories, draftBlocks, draftTypeLabel, fileBucketDraftType, findDraftBlock } from "./draft-catalog";
+import { blockCategories, draftBlocks, draftTypeLabel, fileBucketDraftType, findDraftBlock, uiDraftType } from "./draft-catalog";
 import {
   isDraftRevision, maxDraftCoordinate, maxDraftEdges, maxDraftLabelLength, maxDraftNodes, parseDraft, withoutDraftContextNodes,
 } from "./draft-data";
@@ -180,7 +180,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   function openDraftNode(target: NodeTarget, edit?: boolean, focus?: HTMLElement) {
     if (activeSave.current || pending) return;
     if (savedNodeIds.has(target.id) || !editorKind(target.blockType)) {
-      onOpen(target, edit, focus);
+      onOpen(target, target.blockType === uiDraftType || edit, focus);
       return;
     }
     if (issue?.conflict) return;
@@ -328,7 +328,11 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
             event.preventDefault();
             event.dataTransfer.dropEffect = "copy";
           }}>
-          <ReactFlow {...inspection.flow} nodes={shownNodes} edges={labeledEdges} nodeTypes={designNodeTypes} onNodesChange={locked ? undefined : onNodesChange}
+          <ReactFlow {...inspection.flow} onNodeClick={(event, item) => {
+            if (hostedDemo || item.data.blockType !== uiDraftType) return;
+            const target = resolve(item.id);
+            if (target) openDraftNode(target, true, event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined);
+          }} nodes={shownNodes} edges={labeledEdges} nodeTypes={designNodeTypes} onNodesChange={locked ? undefined : onNodesChange}
             onEdgesChange={locked ? undefined : onEdgesChange} defaultEdgeOptions={designEdgeOptions}
             onConnect={({ source, target }: Connection) => connect(source, target)}
             isValidConnection={({ source, target }) => source !== target}

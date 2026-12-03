@@ -22,6 +22,7 @@ export function editorKind(blockType: string): EditorKind | undefined {
 }
 
 export type NodeEditorProps = {
+  persisted?: boolean;
   kind: EditorKind;
   edit: boolean;
   settings: NodeSettings;

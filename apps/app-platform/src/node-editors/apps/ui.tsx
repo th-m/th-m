@@ -1,3 +1,7 @@
+import { AppComposer } from "./composer/view";
+import { emptyAppGraph } from "./composer/document";
+import type { AppGraph } from "./composer/document";
+import type { NodeSettings } from "../../node-editor-data";
 import { useEffect, useRef, useState } from "react";
 import { readDesignSystem } from "../../design-system/client";
 import type { DesignSystemScope } from "../../design-system/client";
@@ -176,7 +180,22 @@ function draftSettings(settings: NodeEditorProps["settings"], edit: boolean): Ui
     ...(designRevision(settings.designRevision) && { designRevision: settings.designRevision }) };
 }
 
-export function UiNodeEditor({ edit, settings, changeSettings, scope, node }: NodeEditorProps) {
+export function UiNodeEditor(props: NodeEditorProps) {
+  const [view, setView] = useState<"graph" | "screen">("graph");
+  const graph = (props.settings.appGraph as unknown as AppGraph | undefined) ?? emptyAppGraph();
+  return <>
+    <div className="design-action-row" role="group" aria-label="UI App views">
+      <button type="button" className="draft-button" aria-pressed={view === "graph"} onClick={() => setView("graph")}>App graph</button>
+      <button type="button" className="draft-button" aria-pressed={view === "screen"} onClick={() => setView("screen")}>Screen composition</button>
+    </div>
+    {view === "graph" ? <AppComposer name={props.node.name} graph={graph} editable={props.edit}
+      canExport={!!props.persisted && !!props.settings.appGraph}
+      update={(next) => props.changeSettings({ ...props.settings, appGraph: next } as unknown as NodeSettings)} />
+      : <ScreenComposition {...props} />}
+  </>;
+}
+
+function ScreenComposition({ edit, settings, changeSettings, scope, node }: NodeEditorProps) {
   const { designRevision: revision, document: working } = draftSettings(settings, edit);
   const { tenant, project, environment } = scope ?? {};
   const designScope = tenant && project ? { tenant, project } : undefined;
@@ -196,7 +215,7 @@ export function UiNodeEditor({ edit, settings, changeSettings, scope, node }: No
   const candidate = edit ? system.candidate : null;
   const alternatives = system.revisions.filter((item) => item !== revision);
   const candidateRevision = alternatives.includes(chosenRevision) ? chosenRevision : Math.max(0, ...alternatives);
-  const change = (next: UiDocument) => changeSettings({ document: next, ...(revision && { designRevision: revision }) });
+  const change = (next: UiDocument) => changeSettings({ ...settings, document: next, ...(revision && { designRevision: revision }) });
   const candidateIssues = candidate ? resolveUi(document, candidate.document).issues : [];
   const preview = usePreviewHttpFixtures(document.modules, apiScope);
   const useSample = edit && !candidate && !!revision && !!apiScope && !working?.placements.length && !working?.modules.length &&
@@ -248,7 +267,7 @@ export function UiNodeEditor({ edit, settings, changeSettings, scope, node }: No
         <button type="button" className="draft-button" onClick={system.cancel}>Cancel preview</button>
         <button type="button" className="draft-button" onClick={() => {
           system.adopted(candidate);
-          changeSettings({ document, designRevision: candidate.revision });
+          changeSettings({ ...settings, document, designRevision: candidate.revision });
         }}>Adopt revision {candidate.revision}</button>
       </div>
     </DesignPanel>}
