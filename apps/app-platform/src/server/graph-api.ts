@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { isAbsolute } from "node:path";
+import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import type { Connect, Plugin } from "vite";
 import type { GraphSelection } from "../graph-data.ts";
@@ -12,6 +13,9 @@ import { DraftConflict, loadGraphDraft, saveGraphDraft } from "./graph-drafts.ts
 import { InvalidPromotionDraft, loadPromotions, promoteGraphDraft, PromotionConflict, PromotionNotFound } from "./graph-promotions.ts";
 import { findGraphApp, findGraphEnvironment, GraphSelectionNotFound, readGraph } from "./read-graph.ts";
 import { createPreviewService, PreviewError } from "./preview-publish.ts";
+import { nodeEditorBodyLimit } from "../node-editor-data.ts";
+import { handleNodeEditor, NodeEditorRequestError } from "./node-editor-api.ts";
+import { NodeEditorConflict } from "./node-editor-store.ts";
 import { parseOntologySave } from "../ontology-data.ts";
 import { listOntology, loadOntology, OntologyConflict, saveOntology } from "./ontology-models.ts";
 
@@ -20,6 +24,7 @@ export const draftWriterRole = "app_platform_fixture_draft_writer";
 type FixtureRole = typeof readerRole | typeof draftWriterRole;
 const mangoVoiceProject = "pyigzvmixtyywplntalv";
 const mangoVoiceHost = `db.${mangoVoiceProject}.supabase.co`;
+const workspaceRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 const requestKeys = ["tenant", "app", "environment"] as const;
 
 export function parseSelection(params: URLSearchParams): GraphSelection | null {
@@ -111,6 +116,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     const draft = url.pathname === "/api/graph-draft";
     const promotions = url.pathname === "/api/graph-promotions";
+    const nodeEditor = url.pathname === "/api/node-editor";
     const model = url.pathname === "/api/data-model";
     const dataLink = url.pathname === "/api/data-link";
     const data = model || dataLink;
@@ -119,7 +125,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     const review = url.pathname === "/api/database-preview/review";
     const confirm = url.pathname === "/api/database-preview/confirm";
     const previewWrite = (review || confirm) && req.method === "POST";
-    if (url.pathname !== "/api/graph" && !draft && !promotions && !data && !ontology && !preview && !review && !confirm) {
+    if (url.pathname !== "/api/graph" && !draft && !promotions && !data && !ontology && !nodeEditor && !preview && !review && !confirm) {
       next();
       return;
     }
@@ -138,9 +144,9 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     }
     const saving = draft && req.method === "PUT";
     const promoting = promotions && req.method === "POST";
-    const savingData = (data || ontology) && req.method === "PUT";
+    const savingData = (data || ontology || nodeEditor) && req.method === "PUT";
     if (review || confirm ? !previewWrite : req.method !== "GET" && !saving && !promoting && !savingData) {
-      res.setHeader("Allow", draft || data || ontology ? "GET, PUT" : promotions ? "GET, POST" : review || confirm ? "POST" : "GET");
+      res.setHeader("Allow", draft || data || ontology || nodeEditor ? "GET, PUT" : promotions ? "GET, POST" : review || confirm ? "POST" : "GET");
       send(405, { error: "This endpoint does not accept that method." });
       return;
     }
@@ -167,6 +173,19 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       }
       url.searchParams.delete("model");
     }
+    const node = nodeEditor ? url.searchParams.getAll("node") : [];
+    const mode = nodeEditor ? url.searchParams.getAll("mode") : [];
+    const stack = nodeEditor ? url.searchParams.getAll("stack") : [];
+    if (nodeEditor) {
+      if (node.length > 1 || (node[0] !== undefined && !isId(node[0])) || mode.length !== node.length
+          || (mode[0] !== undefined && mode[0] !== "draft" && mode[0] !== "live")
+          || stack.length > 1 || (stack[0] !== undefined && (!node.length || savingData || !isId(stack[0])))
+          || (savingData && !node.length)) {
+        send(400, { error: "Choose a valid node and editor view." });
+        return;
+      }
+      for (const field of ["node", "mode", "stack"]) url.searchParams.delete(field);
+    }
     const selection = parseSelection(url.searchParams);
     if (!selection) {
       send(400, { error: "Choose a valid tenant, app, and environment." });
@@ -174,7 +193,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     }
     try {
       reader ??= connectGraphDatabase(env);
-      if (!draft && !promotions && !data && !ontology && !preview && !previewWrite) {
+      if (!draft && !promotions && !data && !ontology && !nodeEditor && !preview && !previewWrite) {
         send(200, await readGraph(reader, selection));
         return;
       }
@@ -237,6 +256,16 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
         send(400, { error: "Design graphs require a tenant, app, and environment." });
         return;
       }
+      if (nodeEditor) {
+        const scope = await findGraphEnvironment(reader, tenant, app, environment);
+        writer ??= connectGraphDatabase(env, draftWriterRole);
+        send(200, await handleNodeEditor({
+          reader, writer, scope, selection: { tenant, app, environment }, nodeId: node[0],
+          mode: mode[0] === "live" || mode[0] === "draft" ? mode[0] : undefined,
+          stackId: stack[0], workspaceRoot, body: savingData ? await readJson(req, nodeEditorBodyLimit) : undefined,
+        }));
+        return;
+      }
       if (dataLink) {
         const save = savingData ? parseDataLinkSave(await readJson(req, 1024)) : null;
         if (savingData && !save) throw new DraftRequestError(400, "Choose a saved Database block or clear the link.");
@@ -261,8 +290,10 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
         send(200, save ? await saveGraphDraft(writer, scope, save) : await loadGraphDraft(writer, scope));
       }
     } catch (error) {
-      if (error instanceof DraftRequestError || error instanceof PreviewError) {
+      if (error instanceof DraftRequestError || error instanceof PreviewError || error instanceof NodeEditorRequestError) {
         send(error.status, { error: error.message });
+      } else if (error instanceof NodeEditorConflict) {
+        send(409, { error: error.message });
       } else if (error instanceof DraftConflict) {
         send(409, { error: "A newer revision is saved. Your unsaved edits are still here." });
       } else if (error instanceof PromotionConflict) {

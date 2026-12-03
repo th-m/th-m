@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ChevronDown, Layers3, Pencil, TriangleAlert } from "lucide-react";
 import { DraftView } from "./draft-editor";
@@ -9,7 +9,7 @@ import { GraphView } from "./graph-view";
 import { readGraph, useLiveGraph } from "./live-graph";
 import { idleActivity } from "./data-link-panel";
 import { databaseDraftType } from "./draft-catalog";
-import { NodeReadDetails } from "./node-inspection";
+import { readNodeNames } from "./node-editors/editor-data";
 import type { NodeTarget, OpenNode } from "./node-inspection";
 import "@xyflow/react/style.css";
 import "./styles.css";
@@ -18,6 +18,8 @@ import "./erd-editor.css";
 import "./graph-chrome.css";
 import "./node-editors.css";
 
+const NodeEditorWorkspace = lazy(() => import("./node-editors/workspace").then(({ NodeEditorWorkspace }) => ({ default: NodeEditorWorkspace })));
+const emptyNodeNames: Readonly<Record<string, string>> = {};
 const DataView = lazy(() => import("./erd-editor").then(({ DataView }) => ({ default: DataView })));
 const DatabaseRead = lazy(() => import("./database-views").then(({ DatabaseRead }) => ({ default: DatabaseRead })));
 const ErdMiniature = lazy(() => import("./database-views").then(({ ErdMiniature }) => ({ default: ErdMiniature })));
@@ -61,13 +63,17 @@ function App() {
   const [dataOpened, setDataOpened] = useState(false);
   const [editingData, setEditingData] = useState(false);
   const [nodeTarget, setNodeTarget] = useState<NodeTarget>();
+  const [editNode, setEditNode] = useState(false);
+  const [nodeActivity, setNodeActivity] = useState(idleActivity);
+  const [names, setNames] = useState<{ key: string; values: Record<string, string> }>();
+  const [namesAttempt, setNamesAttempt] = useState(0);
   const returnFocus = useRef<HTMLElement | undefined>(undefined);
   const [draftActivity, setDraftActivity] = useState<DraftActivity>({ dirty: false, saving: false });
   const [dataActivity, setDataActivity] = useState(idleActivity);
   const [linkActivity, setLinkActivity] = useState(idleActivity);
   const [ontologyActivity, setOntologyActivity] = useState(idleActivity);
-  const saving = draftActivity.saving || dataActivity.saving || linkActivity.saving || ontologyActivity.saving;
-  const dirty = draftActivity.dirty || dataActivity.dirty || linkActivity.dirty || ontologyActivity.dirty;
+  const saving = nodeActivity.saving || draftActivity.saving || dataActivity.saving || linkActivity.saving || ontologyActivity.saving;
+  const dirty = nodeActivity.dirty || draftActivity.dirty || dataActivity.dirty || linkActivity.dirty || ontologyActivity.dirty;
 
   useEffect(() => {
     if (!dirty && !saving) return;
@@ -109,29 +115,75 @@ function App() {
   const scope = committed?.tenant && committed.app
     ? { tenant: committed.tenant, app: committed.app, environment: committed.environment }
     : undefined;
+  const namesTenant = committed?.tenant;
+  const namesApp = committed?.app;
+  const namesEnvironment = committed?.environment;
+  const namesKey = JSON.stringify([namesTenant, namesApp, namesEnvironment]);
+  const nodeNames = names?.key === namesKey ? names.values : emptyNodeNames;
   const expandedNode = isInfrastructure && nodeTarget;
   const liveVisible = isInfrastructure && view === "live" && !expandedNode && !loading && !error;
   const { graph: liveGraph, stale } = useLiveGraph(graph, liveVisible);
   const erdPreview = scope && <Suspense fallback={<p>Loading ERD…</p>}><ErdMiniature scope={scope} /></Suspense>;
   const refresh = () => setAttempt((value) => value + 1);
 
-  function returnToGraph() {
+  useEffect(() => {
+    if (!namesTenant || !namesApp || !namesEnvironment) return;
+    const controller = new AbortController();
+    const editorScope = { tenant: namesTenant, app: namesApp, environment: namesEnvironment };
+    let reading = false;
+    async function update() {
+      if (reading || document.hidden) return;
+      reading = true;
+      try {
+        const values = await readNodeNames(editorScope, AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]));
+        if (controller.signal.aborted) return;
+        setNames((current) => current?.key === namesKey && JSON.stringify(current.values) === JSON.stringify(values)
+          ? current : { key: namesKey, values });
+      } catch {
+        // The last known names remain visible while graph data refreshes independently.
+      } finally {
+        reading = false;
+      }
+    }
+    void update();
+    const timer = window.setInterval(update, 20_000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [namesTenant, namesApp, namesEnvironment, namesKey, namesAttempt]);
+
+  const savedNodeName = useCallback((id: string, name: string) => {
+    setNames((current) => ({ key: namesKey, values: { ...(current?.key === namesKey ? current.values : {}), [id]: name } }));
+    setNamesAttempt((n) => n + 1);
+  }, [namesKey]);
+
+  function leaveNode() {
+    return !nodeActivity.saving && (!nodeActivity.dirty || window.confirm("Discard unsaved node editor changes?"));
+  }
+
+  function returnToGraph(skipGuard = false) {
+    if (!skipGuard && !leaveNode()) return false;
     setLayer("infrastructure");
     setNodeTarget(undefined);
     const previous = returnFocus.current;
     returnFocus.current = undefined;
     if (previous) requestAnimationFrame(() => previous.isConnected && previous.focus({ preventScroll: true }));
+    return true;
   }
 
   function selectConnection(id: string) {
     const reveal = nodeTarget?.reveal;
-    returnToGraph();
+    if (!returnToGraph()) return;
     if (reveal) requestAnimationFrame(() => reveal(id));
   }
 
   const openNode: OpenNode = (target, edit = false, focus) => {
     returnFocus.current = focus;
     setNodeTarget(target);
+    setEditNode(edit);
     if (target.blockType === databaseDraftType) {
       setLayer("database");
       setEditingData(edit);
@@ -140,11 +192,12 @@ function App() {
   };
 
   function changeView(next: GraphViewMode) {
+    if (!leaveNode()) return false;
     if (view === "draft") {
       if (draftActivity.saving || (draftActivity.dirty && !window.confirm("Discard unsaved draft edits?"))) return false;
       setDraftActivity({ dirty: false, saving: false });
     }
-    returnToGraph();
+    returnToGraph(true);
     setPromotedRevision(undefined);
     setDraftSource(next === "draft" ? liveGraph ?? undefined : undefined);
     setView(next);
@@ -154,7 +207,7 @@ function App() {
   function chooseScope(next: GraphSelection, nextView: GraphViewMode = "live") {
     if (saving) return;
     const sameApp = next.tenant === committed?.tenant && next.app === committed?.app;
-    if ((draftActivity.dirty || linkActivity.dirty || (!sameApp && (dataActivity.dirty || ontologyActivity.dirty)))
+    if ((nodeActivity.dirty || draftActivity.dirty || linkActivity.dirty || (!sameApp && (dataActivity.dirty || ontologyActivity.dirty)))
       && !window.confirm("Discard unsaved edits for the selection you are leaving?")) return;
     setView(nextView);
     setDraftSource(undefined);
@@ -200,8 +253,9 @@ function App() {
         <div className="explorer-shell">
           <div className="workspace-bar explorer-toolbar" role="group" aria-label="Workspace toolbar">
             <div className="layer-switch" role="group" aria-label="Workspace">
-              <button type="button" aria-pressed={!isOntology} onClick={returnToGraph}>Infrastructure</button>
+              <button type="button" aria-pressed={!isOntology} onClick={() => returnToGraph()}>Infrastructure</button>
               <button type="button" aria-pressed={isOntology} onClick={() => {
+                if (!leaveNode()) return;
                 setNodeTarget(undefined);
                 returnFocus.current = undefined;
                 setOntologyOpened(true);
@@ -234,40 +288,40 @@ function App() {
               <button type="button" onClick={refresh}>Try again</button>
             </section>}
           {(isDatabase || expandedNode) && scope && <nav className="node-breadcrumb" aria-label="Breadcrumb">
-            <span>{tenantNames[scope.tenant] ?? scope.tenant}</span><span aria-hidden="true">›</span>
-            <span>{scope.app}</span><span aria-hidden="true">›</span>
-            <span>{displayName(scope.environment ?? "")}</span><span aria-hidden="true">›</span>
-            <button type="button" onClick={returnToGraph}>Infrastructure</button><span aria-hidden="true">›</span>
-            {nodeTarget && <><span>{displayName(view)}</span><span aria-hidden="true">›</span>
-              <span>{nodeTarget.name}</span><span aria-hidden="true">›</span></>}
-            <span aria-current="page">{isDatabase && editingData ? "Edit" : "Read"}</span>
+            <button type="button" onClick={() => returnToGraph()}>Infrastructure</button><span aria-hidden="true">›</span>
+            {view === "draft" && <><span>Draft</span><span aria-hidden="true">›</span></>}
+            <span aria-current="page">{nodeTarget ? nodeNames[nodeTarget.id] ?? nodeTarget.name : "Database"}</span>
           </nav>}
           <div className="workspace-layer" hidden={!liveVisible}>
-            {liveGraph ? <GraphView key={liveGraph.environment.id} graph={liveGraph} onOpen={openNode} promotedRevision={promotedRevision} />
+            {liveGraph ? <GraphView key={liveGraph.environment.id} graph={liveGraph} onOpen={openNode} promotedRevision={promotedRevision} nodeNames={nodeNames} />
               : <section className="message" role="status">No environments are available for this selection.</section>}
           </div>
           {view === "draft" && graph && <div className="workspace-layer" hidden={!isInfrastructure || !!expandedNode || loading || !!error}>
             <DraftView key={graph.environment.id} graph={draftSource ?? graph} onActivity={setDraftActivity}
-              onPromoted={showPromotion} onOpen={openNode} erdPreview={erdPreview} />
+              onPromoted={showPromotion} onOpen={openNode} erdPreview={erdPreview} nodeNames={nodeNames} />
           </div>}
-          {expandedNode && !loading && !error && <section className="workspace node-inspection-view" aria-label="Expanded node details">
-            <div className="workspace-bar"><h2>Details</h2></div><NodeReadDetails node={expandedNode} select={selectConnection} />
-          </section>}
+          {expandedNode && scope && !loading && !error && <Suspense fallback={<section className="message" role="status">Opening node…</section>}>
+            <NodeEditorWorkspace key={`${namesKey}:${view}:${expandedNode.id}`} scope={scope} mode={view} node={expandedNode}
+              initiallyEditing={editNode} projectedName={nodeNames[expandedNode.id]} onName={savedNodeName} onActivity={setNodeActivity} select={selectConnection} />
+          </Suspense>}
           {ontologyOpened && <div className="workspace-layer" hidden={!isOntology || loading || !!error}>
             {scope ? <Suspense fallback={<section className="message" role="status">Loading ontology…</section>}>
               <OntologyView key={JSON.stringify([scope.tenant, scope.app])} tenant={scope.tenant} app={scope.app}
                 onActivity={setOntologyActivity} />
             </Suspense> : <section className="message" role="status">Choose an app to open its model library.</section>}
           </div>}
+          {isDatabase && editingData && nodeTarget && scope && !loading && !error &&
+            <Suspense fallback={null}><NodeEditorWorkspace key={`${namesKey}:${view}:${nodeTarget.id}`}
+              scope={scope} mode={view} node={nodeTarget} initiallyEditing nameOnly projectedName={nodeNames[nodeTarget.id]} onName={savedNodeName} onActivity={setNodeActivity} /></Suspense>}
           {isDatabase && !editingData && !loading && !error && scope &&
             <Suspense fallback={<section className="message" role="status">Loading database…</section>}>
-              <DatabaseRead key={JSON.stringify(scope)} scope={scope} node={nodeTarget} selectConnection={selectConnection}
+              <DatabaseRead key={JSON.stringify(scope)} scope={scope} node={nodeTarget && { ...nodeTarget, name: nodeNames[nodeTarget.id] ?? nodeTarget.name }} selectConnection={selectConnection}
                 onEdit={() => { setDataOpened(true); setEditingData(true); }} />
             </Suspense>}
           {dataOpened && <div className="workspace-layer" hidden={!isDatabase || !editingData || loading || !!error}>
             {committed?.tenant && committed.app
               ? <Suspense fallback={<section className="message" role="status">Loading data model…</section>}>
-                {isDatabase && editingData && <button type="button" className="draft-button data-read-action" onClick={() => setEditingData(false)}>Read</button>}
+                {isDatabase && editingData && <button type="button" className="draft-button data-read-action" disabled={nodeActivity.saving} onClick={() => { if (leaveNode()) setEditingData(false); }}>Read</button>}
                 <DataView key={JSON.stringify([committed.tenant, committed.app])} tenant={committed.tenant} app={committed.app}
                   environment={committed.environment} active={isDatabase && editingData && !loading && !error}
                   onActivity={setDataActivity} onLinkActivity={setLinkActivity} nodeId={nodeTarget?.id} />

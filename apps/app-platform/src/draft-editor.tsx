@@ -49,7 +49,7 @@ function draftEndpoint(graph: EnvironmentGraph) {
   })}`;
 }
 
-function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove, onSelect, targetNode, onOpen }: {
+function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove, onSelect, targetNode, onOpen, nameInEditor }: {
   node?: DesignNode;
   edge?: Edge;
   nodes: DesignNode[];
@@ -59,6 +59,7 @@ function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove,
   onRemove: () => void;
   onSelect: (id: string) => void;
   targetNode?: NodeTarget;
+  nameInEditor: boolean;
   onOpen: OpenNode;
 }) {
   const [target, setTarget] = useState("");
@@ -76,11 +77,11 @@ function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove,
             <NodeIcon tone={tone} icon={icon} />
             <div><p>{infrastructureTypeLabel(draftTypeLabel(node.data.blockType), category)}</p><h3>{node.data.label || "Untitled node"}</h3></div>
           </div>
-          <label className="draft-field">
+          {!nameInEditor && <label className="draft-field">
             <span>Display name</span>
             <input value={node.data.label} onChange={(event) => onRename(node.id, event.target.value)}
               maxLength={maxDraftLabelLength} required />
-          </label>
+          </label>}
           {targetNode && <><InspectAction node={targetNode} open={onOpen} />
             <DirectedConnections node={targetNode} select={onSelect} /></>}
           {targets.length > 0 && (
@@ -114,7 +115,7 @@ function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove,
   );
 }
 
-function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromoted, onOpen, erdPreview }: {
+function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromoted, onOpen, erdPreview, nodeNames }: {
   graph: EnvironmentGraph;
   initial: { document: DraftDocument; revision: number | null };
   endpoint: string;
@@ -123,6 +124,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   onPromoted: (revision: number) => void;
   onOpen: OpenNode;
   erdPreview?: ReactNode;
+  nodeNames?: Readonly<Record<string, string>>;
 }) {
   const [nodes, setNodes, onNodesChange] = useNodesState<DesignNode>(initial.document.nodes.map(toDesignNode));
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initial.document.edges);
@@ -132,16 +134,24 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
   const [issue, setIssue] = useState<{ text: string; conflict: boolean }>();
   const { viewport, reveal } = useGraphReveal();
   const flow = useReactFlow<DesignNode, Edge>();
-  const node = nodes.find((item) => item.selected);
+  const shownNodes = useMemo(() => nodes.map((item) => {
+    const label = nodeNames?.[item.id];
+    return !label || label === item.data.label ? item
+      : { ...item, ariaLabel: `${draftTypeLabel(item.data.blockType)} ${label}`, data: { ...item.data, label } };
+  }), [nodes, nodeNames]);
+  const node = shownNodes.find((item) => item.selected);
   const edge = edges.find((item) => item.selected);
-  const items = useMemo(() => designConnectionItems(nodes), [nodes]);
+  const items = useMemo(() => designConnectionItems(shownNodes), [shownNodes]);
   const resolve = (id: string) => {
     const design = nodes.find((item) => item.id === id);
     const item = items.find((row) => row.id === id);
-    return item && design ? inspectNode(item, design.data.blockType, items, edges, selectNode) : undefined;
+    if (!item || !design) return;
+    const expectedKind = design.data.blockType === fileBucketDraftType ? "object_bucket" : design.data.blockType;
+    const current = graph.resources.find((resource) => resource.id === id && resource.kind === expectedKind);
+    return inspectNode(item, design.data.blockType, items, edges, selectNode, current?.status, current?.statusChangedAt, current?.observation);
   };
   const inspection = useNodeInspection(resolve, onOpen, erdPreview);
-  const labels = useMemo(() => new Map(nodes.map((item) => [item.id, item.data.label])), [nodes]);
+  const labels = useMemo(() => new Map(shownNodes.map((item) => [item.id, item.data.label])), [shownNodes]);
   const tones = useMemo(() => new Map(nodes.map(({ id, data }) => [id, infrastructureAppearance(data.blockType).tone])), [nodes]);
   const labeledEdges = useMemo(() => accentedEdges(labelDesignEdges(edges, labels), node?.id, tones), [edges, labels, node?.id, tones]);
 
@@ -277,7 +287,7 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
             event.preventDefault();
             event.dataTransfer.dropEffect = "copy";
           }}>
-          <ReactFlow {...inspection.flow} nodes={nodes} edges={labeledEdges} nodeTypes={designNodeTypes} onNodesChange={onNodesChange}
+          <ReactFlow {...inspection.flow} nodes={shownNodes} edges={labeledEdges} nodeTypes={designNodeTypes} onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange} defaultEdgeOptions={designEdgeOptions}
             onConnect={({ source, target }: Connection) => connect(source, target)}
             isValidConnection={({ source, target }) => source !== target}
@@ -300,7 +310,8 @@ function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromote
           }))} />
         </div>
       </div>
-      <DraftDetails key={node?.id ?? edge?.id} node={node} edge={edge} nodes={nodes} edges={edges}
+      <DraftDetails key={node?.id ?? edge?.id} node={node} edge={edge} nodes={shownNodes} edges={edges}
+        nameInEditor={!!node && (saved.document.nodes.some((item) => item.id === node.id) || graph.resources.some((item) => item.id === node.id))}
         onRename={(id, label) => setNodes((current) => current.map((item) => item.id === id
           ? { ...item, ariaLabel: `${draftTypeLabel(item.data.blockType)} ${label}`, data: { ...item.data, label } }
           : item))}
@@ -317,12 +328,13 @@ type DraftLoad =
   | { status: "error"; message: string }
   | { status: "ready"; initial: { document: DraftDocument; revision: number | null } };
 
-export function DraftView({ graph, onActivity, onPromoted, onOpen, erdPreview }: {
+export function DraftView({ graph, onActivity, onPromoted, onOpen, erdPreview, nodeNames }: {
   graph: EnvironmentGraph;
   onActivity: (activity: DraftActivity) => void;
   onPromoted: (revision: number) => void;
   onOpen: OpenNode;
   erdPreview?: ReactNode;
+  nodeNames?: Readonly<Record<string, string>>;
 }) {
   const endpoint = draftEndpoint(graph);
   const [attempt, setAttempt] = useState(0);
@@ -369,7 +381,7 @@ export function DraftView({ graph, onActivity, onPromoted, onOpen, erdPreview }:
   return (
     <ReactFlowProvider>
       <DraftEditor graph={graph} initial={load.initial} endpoint={endpoint} onActivity={onActivity}
-        onReload={reload} onPromoted={onPromoted} onOpen={onOpen} erdPreview={erdPreview} />
+        onReload={reload} onPromoted={onPromoted} onOpen={onOpen} erdPreview={erdPreview} nodeNames={nodeNames} />
     </ReactFlowProvider>
   );
 }

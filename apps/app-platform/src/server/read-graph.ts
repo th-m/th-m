@@ -4,6 +4,7 @@ import type {
   GraphResponse,
   GraphSelection,
   Resource,
+  ResourceObservation,
   TenantChoice,
 } from "../graph-data.ts";
 
@@ -30,7 +31,60 @@ interface DeploymentRow {
   status_changed_at: Date | null;
 }
 
-type ResourceRow = Omit<Resource, "statusChangedAt"> & { status_changed_at: Date | null };
+type ResourceRow = Omit<Resource, "statusChangedAt" | "observation"> & { status_changed_at: Date | null };
+type ObjectArtifactRow = { bucket_binding_id: string; object_key: string; version_id: string | null };
+type VectorIndexRow = {
+  resource_binding_id: string;
+  model_version: string;
+  dimensions: number;
+  distance_metric: Extract<ResourceObservation, { kind: "vector_index" }>["metric"];
+};
+const inventoryLimit = 100;
+
+async function readObservations(
+  db: postgres.ISql,
+  context: EnvironmentRow,
+  resources: ResourceRow[],
+  grants: { artifact_inventory: boolean; vector_metadata: boolean },
+) {
+  const observations = new Map<string, ResourceObservation>();
+  const buckets = resources.filter(({ kind }) => kind === "object_bucket");
+  if (grants.artifact_inventory && buckets.length > 0) {
+    for (const { id } of buckets) observations.set(id, { kind: "object_bucket", objects: [], truncated: false });
+    const rows = await db<ObjectArtifactRow[]>`
+      SELECT bucket.id AS bucket_binding_id, metadata.object_key, metadata.version_id
+      FROM app_platform.resource_bindings AS bucket
+      CROSS JOIN LATERAL (
+        SELECT object_key, version_id FROM app_platform.object_artifacts
+        WHERE tenant_id = bucket.tenant_id AND environment_id = bucket.environment_id AND bucket_binding_id = bucket.id
+        ORDER BY object_key, version_id
+        LIMIT ${inventoryLimit + 1}
+      ) AS metadata
+      WHERE bucket.tenant_id = ${context.tenant_id} AND bucket.environment_id = ${context.environment_id}
+        AND bucket.id IN ${db(buckets.map(({ id }) => id))}
+      ORDER BY bucket.id, metadata.object_key, metadata.version_id
+    `;
+    for (const row of rows) {
+      const observation = observations.get(row.bucket_binding_id);
+      if (observation?.kind !== "object_bucket") continue;
+      if (observation.objects.length < inventoryLimit) observation.objects.push({ key: row.object_key, version: row.version_id });
+      else observation.truncated = true;
+    }
+  }
+  const indexes = resources.filter(({ kind }) => kind === "vector_index").map(({ id }) => id);
+  if (grants.vector_metadata && indexes.length > 0) {
+    const rows = await db<VectorIndexRow[]>`
+      SELECT resource_binding_id, model_version, dimensions, distance_metric
+      FROM app_platform.vector_indexes
+      WHERE tenant_id = ${context.tenant_id} AND environment_id = ${context.environment_id}
+        AND resource_binding_id IN ${db(indexes)}
+    `;
+    for (const row of rows) observations.set(row.resource_binding_id, {
+      kind: "vector_index", modelVersion: row.model_version, dimensions: row.dimensions, metric: row.distance_metric,
+    });
+  }
+  return observations;
+}
 
 export async function findGraphApp(sql: postgres.ISql, tenant: string, app: string) {
   const [scope] = await sql<{ tenant_id: string; app_id: string }[]>`
@@ -99,13 +153,22 @@ export async function readGraph(sql: postgres.Sql, request: GraphSelection): Pro
 
     const context = await findGraphEnvironment(db, tenant.slug, app.slug, environment);
 
-    const [{ available }] = await db<{ available: boolean }[]>`
-      SELECT count(*) = 2 AS available
+    const [grants] = await db<{ timestamps: boolean; artifact_inventory: boolean; vector_metadata: boolean }[]>`
+      SELECT
+        count(*) FILTER (
+          WHERE table_name IN ('deployments', 'resource_bindings') AND column_name = 'status_changed_at'
+        ) = 2 AS timestamps,
+        count(*) FILTER (WHERE table_name = 'object_artifacts' AND column_name IN (
+          'tenant_id', 'environment_id', 'bucket_binding_id', 'object_key', 'version_id'
+        )) = 5 AS artifact_inventory,
+        count(*) FILTER (WHERE table_name = 'vector_indexes' AND column_name IN (
+          'tenant_id', 'environment_id', 'resource_binding_id', 'model_version', 'dimensions', 'distance_metric'
+        )) = 6 AS vector_metadata
       FROM information_schema.columns
-      WHERE table_schema = 'app_platform' AND table_name IN ('deployments', 'resource_bindings')
-        AND column_name = 'status_changed_at'
+      WHERE table_schema = 'app_platform'
+        AND table_name IN ('deployments', 'resource_bindings', 'object_artifacts', 'vector_indexes')
     `;
-    const statusTimestamp = available ? db`status_changed_at` : db`NULL::timestamptz AS status_changed_at`;
+    const statusTimestamp = grants.timestamps ? db`status_changed_at` : db`NULL::timestamptz AS status_changed_at`;
     const deployments = await db<DeploymentRow[]>`
       SELECT id, commit_sha, build_status, template_key, template_version, created_at, ${statusTimestamp}
       FROM app_platform.deployments
@@ -118,6 +181,7 @@ export async function readGraph(sql: postgres.Sql, request: GraphSelection): Pro
       WHERE tenant_id = ${context.tenant_id} AND environment_id = ${context.environment_id} AND status <> 'deleted'
       ORDER BY kind, logical_key, id
     `;
+    const observations = await readObservations(db, context, resources, grants);
 
     return {
       catalog,
@@ -139,9 +203,13 @@ export async function readGraph(sql: postgres.Sql, request: GraphSelection): Pro
           createdAt: row.created_at.toISOString(),
           statusChangedAt: row.status_changed_at?.toISOString() ?? null,
         })),
-        resources: resources.map(({ status_changed_at, ...resource }) => ({
-          ...resource, statusChangedAt: status_changed_at?.toISOString() ?? null,
-        })),
+        resources: resources.map(({ status_changed_at, ...resource }) => {
+          const observation = observations.get(resource.id);
+          return {
+            ...resource, statusChangedAt: status_changed_at?.toISOString() ?? null,
+            ...(observation && { observation }),
+          };
+        }),
       },
     };
   });

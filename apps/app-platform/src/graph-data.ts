@@ -24,12 +24,19 @@ export interface Deployment {
   statusChangedAt: string | null;
 }
 
+export type ObjectObservation = { key: string; version: string | null };
+
+export type ResourceObservation =
+  | { kind: "object_bucket"; objects: ObjectObservation[]; truncated: boolean }
+  | { kind: "vector_index"; modelVersion: string; dimensions: number; metric: "cosine" | "euclidean" };
+
 export interface Resource {
   id: string;
   name: string;
   kind: "stack" | "object_bucket" | "vector_index";
   status: "planned" | "deploying" | "ready" | "failed" | "destroying" | "deleted";
   statusChangedAt: string | null;
+  observation?: ResourceObservation;
 }
 
 export interface EnvironmentGraph {

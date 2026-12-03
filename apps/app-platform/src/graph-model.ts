@@ -1,4 +1,4 @@
-import type { EnvironmentGraph, Resource } from "./graph-data";
+import type { EnvironmentGraph, Resource } from "./graph-data.ts";
 
 export const tenantNames: Record<string, string> = {
   "atlas-demo": "Atlas Demo",

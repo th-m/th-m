@@ -4,7 +4,9 @@ import type { FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { useMotionValue } from "motion/react";
 import { HoverImageLinks } from "./aceternity/hover-image-links";
 import { HoverBorderGradient } from "./aceternity/hover-border-gradient";
+import { editorKind } from "./node-editors/contract";
 import { databaseDraftType } from "./draft-catalog";
+import type { ResourceObservation } from "./graph-data";
 import { displayName, formatTime } from "./graph-model";
 import { GraphConnections, graphTone, infrastructureAppearance, NodeIcon, nodeConnections } from "./graph-chrome";
 import type { ConnectedItem, ConnectionRow } from "./graph-chrome";
@@ -13,6 +15,7 @@ export type NodeTarget = ConnectedItem & {
   blockType: string;
   status?: string;
   statusChangedAt?: string | null;
+  observation?: ResourceObservation;
   inputs: ConnectionRow[];
   outputs: ConnectionRow[];
   reveal?: (id: string) => void;
@@ -20,8 +23,9 @@ export type NodeTarget = ConnectedItem & {
 export type OpenNode = (target: NodeTarget, edit?: boolean, focus?: HTMLElement) => void;
 
 export function inspectNode(item: ConnectedItem, type: string, items: ConnectedItem[], edges: Edge[],
-  reveal: (id: string) => void, status?: string, statusChangedAt?: string | null): NodeTarget {
-  return { ...item, blockType: type, reveal, status, statusChangedAt, inputs: nodeConnections(item.id, items, edges.filter((e) => e.target === item.id)),
+  reveal: (id: string) => void, status?: string, statusChangedAt?: string | null, observation?: ResourceObservation): NodeTarget {
+  return { ...item, blockType: type, reveal, status, statusChangedAt, observation,
+    inputs: nodeConnections(item.id, items, edges.filter((e) => e.target === item.id)),
     outputs: nodeConnections(item.id, items, edges.filter((e) => e.source === item.id)) };
 }
 
@@ -51,7 +55,7 @@ export function NodeReadDetails({ node, select }: { node: NodeTarget; select?: (
 }
 
 export function InspectAction({ node, open }: { node: NodeTarget; open: OpenNode }) {
-  return node.blockType === databaseDraftType
+  return editorKind(node.blockType)
     ? <HoverBorderGradient onClick={(event) => open(node, true, event.currentTarget)}>Edit</HoverBorderGradient>
     : <button type="button" className="draft-button" onClick={(event) => open(node, false, event.currentTarget)}>View details</button>;
 }

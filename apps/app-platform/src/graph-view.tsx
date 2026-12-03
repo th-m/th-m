@@ -20,6 +20,7 @@ type PlatformNode = Node<{
   typeLabel: string;
   status: Resource["status"];
   statusChangedAt: string | null;
+  observation?: Resource["observation"];
 }, "platform">;
 
 function Status({ value }: { value: string }) {
@@ -56,18 +57,19 @@ function gridPosition(index: number, count: number): XYPosition {
   return { x: (index % columns) * columnGap, y: Math.floor(index / columns) * rowGap };
 }
 
-export function buildCanvas(graph: EnvironmentGraph) {
+export function buildCanvas(graph: EnvironmentGraph, nodeNames?: Readonly<Record<string, string>>) {
   return graph.resources.map((resource, index): PlatformNode => ({
     id: resource.id,
     type: "platform",
-    ariaLabel: `${resourceTypes[resource.kind].label} ${resource.name}, ${resource.status}`,
+    ariaLabel: `${resourceTypes[resource.kind].label} ${nodeNames?.[resource.id] ?? resource.name}, ${resource.status}`,
     position: gridPosition(index, graph.resources.length),
     data: {
       category: resource.kind,
-      title: resource.name,
+      title: nodeNames?.[resource.id] ?? resource.name,
       typeLabel: resourceTypes[resource.kind].label,
       status: resource.status,
       statusChangedAt: resource.statusChangedAt,
+      observation: resource.observation,
     },
   }));
 }
@@ -179,8 +181,8 @@ function NodeDetails({ node, graph, target, select, onOpen }: {
   );
 }
 
-function LiveWorkspace({ graph, onOpen, promotedRevision }: { graph: EnvironmentGraph; onOpen: OpenNode; promotedRevision?: number }) {
-  const initialNodes = useMemo(() => buildCanvas(graph), [graph]);
+function LiveWorkspace({ graph, onOpen, promotedRevision, nodeNames }: { graph: EnvironmentGraph; onOpen: OpenNode; promotedRevision?: number; nodeNames?: Readonly<Record<string, string>> }) {
+  const initialNodes = useMemo(() => buildCanvas(graph, nodeNames), [graph, nodeNames]);
   const [nodes, setNodes, onNodesChange] = useNodesState<PlatformNode>(initialNodes);
   useEffect(() => {
     setNodes((current) => reconcileCanvas(current, initialNodes));
@@ -194,7 +196,9 @@ function LiveWorkspace({ graph, onOpen, promotedRevision }: { graph: Environment
   function resolve(id: string) {
     const item = items.find((row) => row.id === id);
     const node = initialNodes.find((row) => row.id === id);
-    return item && node ? inspectNode(item, node.data.category, items, [], select, node.data.status, node.data.statusChangedAt) : undefined;
+    return item && node
+      ? inspectNode(item, node.data.category, items, [], select, node.data.status, node.data.statusChangedAt, node.data.observation)
+      : undefined;
   }
   const inspection = useNodeInspection(resolve, onOpen);
   const inspectedTarget = inspected && resolve(inspected.id);
@@ -241,6 +245,6 @@ function LiveWorkspace({ graph, onOpen, promotedRevision }: { graph: Environment
   );
 }
 
-export function GraphView(props: { graph: EnvironmentGraph; onOpen: OpenNode; promotedRevision?: number }) {
+export function GraphView(props: { graph: EnvironmentGraph; onOpen: OpenNode; promotedRevision?: number; nodeNames?: Readonly<Record<string, string>> }) {
   return <ReactFlowProvider><LiveWorkspace {...props} /></ReactFlowProvider>;
 }

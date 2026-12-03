@@ -13,7 +13,7 @@ export function parseStoredDraft(format: number, document: unknown) {
   return parsed;
 }
 
-export async function loadGraphDraft(sql: postgres.Sql, scope: DraftScope): Promise<SavedDraft | null> {
+export async function loadGraphDraft(sql: postgres.ISql, scope: DraftScope): Promise<SavedDraft | null> {
   const [row] = await sql<DraftRow[]>`
     SELECT revision, format_version, document
     FROM app_platform.environment_graph_drafts
@@ -23,7 +23,19 @@ export async function loadGraphDraft(sql: postgres.Sql, scope: DraftScope): Prom
   return { revision: row.revision, document: parseStoredDraft(row.format_version, row.document) };
 }
 
+export async function lockGraphDraft(sql: postgres.TransactionSql, scope: DraftScope): Promise<void> {
+  // Both topology and node writes take this lock, including before the first draft is created.
+  await sql`SELECT pg_advisory_xact_lock(hashtextextended('app-platform-draft:' || ${scope.environment_id}::text, 0))`;
+}
+
 export async function saveGraphDraft(sql: postgres.Sql, scope: DraftScope, save: DraftSave): Promise<SavedDraft> {
+  return sql.begin(async (tx) => {
+    await lockGraphDraft(tx, scope);
+    return saveDraftDocument(tx, scope, save);
+  });
+}
+
+async function saveDraftDocument(sql: postgres.TransactionSql, scope: DraftScope, save: DraftSave): Promise<SavedDraft> {
   const document = JSON.stringify(save.document);
   const [row] = save.expectedRevision === null
     ? await sql<{ revision: number }[]>`

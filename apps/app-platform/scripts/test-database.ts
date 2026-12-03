@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 import { activeDeployment } from "../src/graph-model";
 import { connectGraphDatabase, parseSelection } from "../src/server/graph-api";
 import { GraphSelectionNotFound, readGraph } from "../src/server/read-graph";
+import { verifyResourceObservations } from "./test-resource-observations";
+import { verifyNodeEditorApi } from "./test-node-editor-api";
+import { verifyNodeEditorStorage } from "./test-node-editors";
 import { verifyDraftApi } from "./test-drafts";
 import { verifyPreviewApi } from "./test-preview";
 
@@ -53,6 +56,9 @@ function snapshot() {
     "--exclude-table=app_platform.app_data_models",
     "--exclude-table=app_platform.environment_data_links",
     "--exclude-table=app_platform.ontology_models",
+    "--exclude-table=app_platform.infrastructure_node_names",
+    "--exclude-table=app_platform.infrastructure_node_settings",
+    "--exclude-table=app_platform.infrastructure_stack_templates",
   ]);
   // Patched pg_dump releases use a fresh psql script guard for every dump.
   return stdout.replace(/^\\(?:un)?restrict .*\n/gm, "");
@@ -103,6 +109,11 @@ try {
   }
   psql(["--single-transaction", "-f", "db/migrations/20261203060920_track_graph_status_changes.sql"]);
   psql(["--single-transaction", "-f", "db/migrations/20261203061144_store_fixture_ontology_models.sql"]);
+  psql(["-f", "db/verify/isolation.sql", "-f", "db/verify/fixture-graph-access.sql", "-f", "db/verify/fixture-draft-access.sql"]);
+  await verifyResourceObservations(directory, false);
+  psql(["--single-transaction", "-f", "db/migrations/20261203065915_store_fixture_node_editors.sql"]);
+  psql(["--single-transaction", "-f", "db/migrations/20261203070219_allow_fixture_resource_observations.sql"]);
+  await verifyResourceObservations(directory);
   psql(["-f", verify]);
   const initial = snapshot();
 
@@ -111,9 +122,10 @@ try {
   assert.equal(snapshot(), initial, "The seed rerun changed schema data");
   console.log("Complete app_platform data readback is identical after rerunning the seed.");
 
-  psql(["-f", "db/verify/isolation.sql", "-f", "db/verify/fixture-graph-access.sql", "-f", "db/verify/fixture-draft-access.sql"]);
   psql(["-f", "db/verify/fixture-promotion-access.sql"]);
-  psql(["-f", "db/verify/fixture-data-access.sql"]);
+  psql(["-f", "db/verify/fixture-data-access.sql", "-f", "db/verify/fixture-node-editor-access.sql"]);
+  psql(["-f", "db/verify/fixture-resource-observations.sql"]);
+  await verifyNodeEditorStorage(directory);
   psql([], `
     BEGIN;
     DO $$
@@ -194,6 +206,7 @@ try {
     FROM app_platform.apps WHERE slug = 'docs-web';
   `);
   await verifyDraftApi(directory);
+  await verifyNodeEditorApi(directory);
   psql(["-c", "CREATE DATABASE app_platform_preview_local"]);
   psql(["-d", "app_platform_preview_local", "--single-transaction", "-f", "db/preview/0001_managed_preview.sql"]);
   psql(["-d", "app_platform_preview_local"], `

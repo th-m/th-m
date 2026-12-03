@@ -41,6 +41,12 @@ have their own storage and leave live records intact.
   gives each fixture environment one shared draft. A
   [save revision](src/server/graph-drafts.ts) protects newer edits from stale
   browser tabs.
+- The [node editor migration](db/migrations/20261203065915_store_fixture_node_editors.sql)
+  stores app-wide display names, environment-specific settings, and template
+  revisions for each stack. Match native resources across environments through
+  verified logical identity mappings. A matching label alone does not join
+  resources. Only the Database editor can publish, through its existing review
+  flow.
 
 ## Key Terms
 
