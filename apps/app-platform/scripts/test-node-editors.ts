@@ -10,7 +10,7 @@ import type { NodeEditorScope } from "../src/server/node-editor-store.ts";
 
 const preview: NodeEditorScope = {
   tenant_id: "10000000-0000-4000-8000-000000000001",
-  app_id: "10000000-0000-4000-8000-000000000005",
+  project_id: "10000000-0000-4000-8000-000000000005",
   environment_id: "10000000-0000-4000-8000-000000000010",
 };
 const production: NodeEditorScope = { ...preview, environment_id: "10000000-0000-4000-8000-000000000011" };

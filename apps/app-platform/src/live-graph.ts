@@ -6,7 +6,7 @@ const refreshInterval = 10_000;
 export async function readGraph(selection: GraphSelection, signal: AbortSignal): Promise<GraphResponse> {
   const query = new URLSearchParams();
   if (selection.tenant) query.set("tenant", selection.tenant);
-  if (selection.app) query.set("app", selection.app);
+  if (selection.project) query.set("project", selection.project);
   if (selection.environment) query.set("environment", selection.environment);
   const response = await fetch(`/api/graph?${query}`, { signal });
   if (!response.ok) {
@@ -23,7 +23,7 @@ export function useLiveGraph(source: EnvironmentGraph | null | undefined, active
   useEffect(() => {
     if (!source || !active) return;
     const initial = source;
-    const scope = { tenant: source.tenant, app: source.app.slug, environment: source.environment.name };
+    const scope = { tenant: source.tenant, project: source.project.id, environment: source.environment.name };
     let disposed = false;
     let timer: number | undefined;
     let running: AbortController | undefined;

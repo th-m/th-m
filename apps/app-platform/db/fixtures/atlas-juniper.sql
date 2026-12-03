@@ -1,5 +1,10 @@
 -- Run in a single transaction. Fixed primary keys make reruns insert-only.
 SET LOCAL search_path = pg_catalog, app_platform;
+SELECT
+    CASE WHEN to_regclass('app_platform.projects') IS NOT NULL THEN 'projects' ELSE 'apps' END AS fixture_project_table,
+    CASE WHEN to_regclass('app_platform.projects') IS NOT NULL THEN 'project_id' ELSE 'app_id' END AS fixture_project_column,
+    CASE WHEN to_regclass('app_platform.projects') IS NOT NULL THEN 'ogentic-platform' ELSE 'docs-web' END AS atlas_project_slug
+\gset
 SET CONSTRAINTS app_platform.environment_active_deployment_fk DEFERRED;
 
 INSERT INTO tenants (id, slug, is_fixture) VALUES
@@ -53,14 +58,14 @@ INSERT INTO aws_targets (id, tenant_id, ownership, region) VALUES
     ('20000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'platform_managed', 'us-east-1')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO apps (id, tenant_id, repository_id, slug, nx_project, repo_path) VALUES
+INSERT INTO :"fixture_project_table" (id, tenant_id, repository_id, slug, nx_project, repo_path) VALUES
     ('10000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000001',
-     '10000000-0000-4000-8000-000000000003', 'docs-web', 'docs-web', 'apps/docs-web'),
+     '10000000-0000-4000-8000-000000000003', :'atlas_project_slug', 'docs-web', 'apps/docs-web'),
     ('20000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000001',
      '20000000-0000-4000-8000-000000000003', 'studio-web', 'studio-web', 'apps/studio-web')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO environments (id, tenant_id, app_id, aws_target_id, name, active_deployment_id) VALUES
+INSERT INTO environments (id, tenant_id, :"fixture_project_column", aws_target_id, name, active_deployment_id) VALUES
     ('10000000-0000-4000-8000-000000000010', '10000000-0000-4000-8000-000000000001',
      '10000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000004', 'preview', NULL),
     ('10000000-0000-4000-8000-000000000011', '10000000-0000-4000-8000-000000000001',

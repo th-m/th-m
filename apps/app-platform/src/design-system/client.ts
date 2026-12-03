@@ -1,11 +1,11 @@
 import { designRevision, parseDesignSystemDocument, records } from "./document";
 import type { DesignSystemRevision, DesignSystemSave } from "./document";
 
-export type DesignSystemScope = { tenant: string; app: string };
+export type DesignSystemScope = { tenant: string; project: string };
 export type DesignSystemRead = { current: DesignSystemRevision | null; revisions: number[] };
 
 function endpoint(scope: DesignSystemScope, revision?: number) {
-  const query = new URLSearchParams({ tenant: scope.tenant, app: scope.app });
+  const query = new URLSearchParams({ tenant: scope.tenant, project: scope.project });
   if (revision !== undefined) query.set("revision", String(revision));
   return `/api/design-system?${query}`;
 }

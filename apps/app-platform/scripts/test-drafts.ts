@@ -1,3 +1,4 @@
+import { atlasProjectId, juniperProjectId } from "./fixture-projects";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -24,11 +25,11 @@ export async function verifyDraftApi(socket: string) {
   });
 
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const url = (tenant: string, app: string, environment: string) =>
-    `${origin}/api/graph-draft?${new URLSearchParams({ tenant, app, environment })}`;
-  const preview = url("atlas-demo", "docs-web", "preview");
-  const production = url("atlas-demo", "docs-web", "production");
-  const juniper = url("juniper-demo", "studio-web", "preview");
+  const url = (tenant: string, project: string, environment: string) =>
+    `${origin}/api/graph-draft?${new URLSearchParams({ tenant, project, environment })}`;
+  const preview = url("atlas-demo", atlasProjectId, "preview");
+  const production = url("atlas-demo", atlasProjectId, "production");
+  const juniper = url("juniper-demo", juniperProjectId, "preview");
   const put = (target: string, revision: number | null, document: unknown, requestOrigin = origin) => fetch(target, {
     method: "PUT",
     headers: { "Content-Type": "application/json", Origin: requestOrigin },
@@ -62,7 +63,7 @@ export async function verifyDraftApi(socket: string) {
     }), { nodes: [document.nodes[1], stack], edges: [resourceLink] });
     assert.equal(await restore(preview), null);
     assert.equal((await put(preview, null, document, "http://localhost:1234")).status, 403);
-    assert.equal((await put(url("atlas-demo", "studio-web", "preview"), null, document)).status, 404);
+    assert.equal((await put(url("atlas-demo", juniperProjectId, "preview"), null, document)).status, 404);
     assert.equal((await fetch(`${origin}/api/graph-draft?tenant=atlas-demo`)).status, 400);
 
     const invalid = [
@@ -129,8 +130,8 @@ export async function verifyDraftApi(socket: string) {
     assert.equal((await promote(historyAt, 0)).status, 400);
     assert.equal((await fetch(`${historyAt}&revision=2&revision=3`)).status, 400);
     assert.equal((await fetch(`${historyAt}&revision=2e0`)).status, 400);
-    assert.equal((await promote(promotions(url("atlas-demo", "studio-web", "preview")), 2)).status, 404);
-    const juniperProduction = promotions(url("juniper-demo", "studio-web", "production"));
+    assert.equal((await promote(promotions(url("atlas-demo", juniperProjectId, "preview")), 2)).status, 404);
+    const juniperProduction = promotions(url("juniper-demo", juniperProjectId, "production"));
     assert.equal((await promote(juniperProduction, 1)).status, 409);
 
     // The SQL shape constraint can admit an invalid graph written directly with the draft role.

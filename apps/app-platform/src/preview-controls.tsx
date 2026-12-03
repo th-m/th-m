@@ -3,11 +3,11 @@ import { erdError, erdRequest } from "./erd-client";
 import type { PreviewOperation, PreviewReview, PreviewStatus } from "./preview-data";
 import { displayName } from "./graph-model";
 
-export type PreviewScope = { tenant: string; app: string; environment?: string };
+export type PreviewScope = { tenant: string; project: string; environment?: string };
 
 function endpoint(scope: PreviewScope, action = "") {
-  const { tenant, app, environment } = scope;
-  return environment ? "/api/database-preview" + action + "?" + new URLSearchParams({ tenant, app, environment }) : undefined;
+  const { tenant, project, environment } = scope;
+  return environment ? "/api/database-preview" + action + "?" + new URLSearchParams({ tenant, project, environment }) : undefined;
 }
 const post = (body: unknown): RequestInit => ({
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),

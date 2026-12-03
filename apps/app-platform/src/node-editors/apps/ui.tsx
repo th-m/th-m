@@ -17,7 +17,7 @@ import "../../design-system/style.css";
 const tabs = ["Composition", "Modules", "Bindings"] as const;
 const noChoice = { value: "", label: "None" };
 
-function useUiDesign({ tenant, app }: DesignSystemScope | undefined = { tenant: "", app: "" }, revision: number | undefined) {
+function useUiDesign({ tenant, project }: DesignSystemScope | undefined = { tenant: "", project: "" }, revision: number | undefined) {
   const [selected, setSelected] = useState<DesignSystemRevision | null>(null);
   const [revisions, setRevisions] = useState<number[]>([]);
   const [candidate, setCandidate] = useState<DesignSystemRevision | null>(null);
@@ -27,36 +27,36 @@ function useUiDesign({ tenant, app }: DesignSystemScope | undefined = { tenant: 
   const [candidateRequest, setCandidateRequest] = useState<AbortController>();
   useEffect(() => () => { candidateRequest?.abort(); }, [candidateRequest]);
   useEffect(() => {
-    if (!tenant || !app) return;
+    if (!tenant || !project) return;
     const controller = new AbortController();
     setLoading(true);
     setIssue(undefined);
     setSelected(null);
     setCandidate(null);
     (async () => {
-      const latest = await readDesignSystem({ tenant, app }, undefined, controller.signal);
+      const latest = await readDesignSystem({ tenant, project }, undefined, controller.signal);
       if (controller.signal.aborted) return;
       setRevisions(latest.revisions);
       if (revision === undefined) return;
       if (revision === latest.current?.revision) setSelected(latest.current);
       else {
-        const pinned = await readDesignSystem({ tenant, app }, revision, controller.signal);
+        const pinned = await readDesignSystem({ tenant, project }, revision, controller.signal);
         if (!controller.signal.aborted) setSelected(pinned.current);
       }
     })().catch((error: unknown) => {
       if (!controller.signal.aborted) setIssue(error instanceof Error ? error.message : "The Design System is unavailable.");
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [tenant, app, revision, reload]);
+  }, [tenant, project, revision, reload]);
 
   async function inspect(next: number) {
-    if (!tenant || !app) return;
+    if (!tenant || !project) return;
     candidateRequest?.abort();
     const request = new AbortController();
     setCandidateRequest(request);
     setIssue(undefined);
     try {
-      const { current } = await readDesignSystem({ tenant, app }, next, request.signal);
+      const { current } = await readDesignSystem({ tenant, project }, next, request.signal);
       if (!request.signal.aborted) setCandidate(current);
     } catch (error) {
       if (!request.signal.aborted) setIssue(error instanceof Error ? error.message : "The candidate revision is unavailable.");
@@ -178,9 +178,9 @@ function draftSettings(settings: NodeEditorProps["settings"], edit: boolean): Ui
 
 export function UiNodeEditor({ edit, settings, changeSettings, scope, node }: NodeEditorProps) {
   const { designRevision: revision, document: working } = draftSettings(settings, edit);
-  const { tenant, app, environment } = scope ?? {};
-  const designScope = tenant && app ? { tenant, app } : undefined;
-  const apiScope: ApiArtifactScope | undefined = tenant && app && environment ? { tenant, app, environment } : undefined;
+  const { tenant, project, environment } = scope ?? {};
+  const designScope = tenant && project ? { tenant, project } : undefined;
+  const apiScope: ApiArtifactScope | undefined = tenant && project && environment ? { tenant, project, environment } : undefined;
   const system = useUiDesign(designScope, revision);
   const document = working ?? emptyUi;
   const [view, setView] = useState<string>(tabs[0]);
@@ -189,9 +189,9 @@ export function UiNodeEditor({ edit, settings, changeSettings, scope, node }: No
   const [sampleIssue, setSampleIssue] = useState<string>();
   const [sampleLoading, setSampleLoading] = useState(false);
   const sampleRequest = useRef<AbortController | undefined>(undefined);
-  const liveState = useRef({ settings, edit, tenant, app, environment });
-  useEffect(() => { liveState.current = { settings, edit, tenant, app, environment }; }, [settings, edit, tenant, app, environment]);
-  useEffect(() => () => { sampleRequest.current?.abort(); }, [tenant, app, environment, edit]);
+  const liveState = useRef({ settings, edit, tenant, project, environment });
+  useEffect(() => { liveState.current = { settings, edit, tenant, project, environment }; }, [settings, edit, tenant, project, environment]);
+  useEffect(() => () => { sampleRequest.current?.abort(); }, [tenant, project, environment, edit]);
   const design = system.selected?.revision === revision ? system.selected?.document ?? emptyDesignSystem : emptyDesignSystem;
   const candidate = edit ? system.candidate : null;
   const alternatives = system.revisions.filter((item) => item !== revision);
@@ -212,7 +212,7 @@ export function UiNodeEditor({ edit, settings, changeSettings, scope, node }: No
     try {
       const artifact = await readApiArtifact(apiScope, sampleApiArtifactId, request.signal);
       if (request.signal.aborted || liveState.current.settings !== settings || !liveState.current.edit ||
-        liveState.current.tenant !== tenant || liveState.current.app !== app || liveState.current.environment !== environment) return;
+        liveState.current.tenant !== tenant || liveState.current.project !== project || liveState.current.environment !== environment) return;
       const directory = artifact.operations.find(({ operationId }) => operationId === "listDirectoryEntries");
       if (!directory) throw new Error("The directory sample operation is unavailable.");
       change(customerDirectoryUi(operationPin(artifact.artifact, directory)));
@@ -240,7 +240,7 @@ export function UiNodeEditor({ edit, settings, changeSettings, scope, node }: No
     </div>
     {(system.issue || sampleIssue) && <p className="design-notice" role="alert">{system.issue ?? sampleIssue}</p>}
     {!system.loading && !revision && !system.revisions.length &&
-      <p className="design-muted">Save a revision in this app’s Design System to start composing a screen.</p>}
+      <p className="design-muted">Save a revision in this project’s Design System to start composing a screen.</p>}
     {candidate && <DesignPanel title={`Previewing Design System revision ${candidate.revision}`}>
       <IssueList heading="Changes needing review" issues={candidateIssues} />
       {!candidateIssues.length && <p className="design-muted">The existing screen bindings are compatible with this revision.</p>}

@@ -6,7 +6,7 @@ VALUES ('draft-verification-live', false), ('draft-verification-other-fixture', 
 INSERT INTO app_platform.repositories (tenant_id)
 SELECT id FROM app_platform.tenants WHERE slug IN ('draft-verification-live', 'draft-verification-other-fixture');
 
-INSERT INTO app_platform.apps (tenant_id, repository_id, slug, nx_project, repo_path)
+INSERT INTO app_platform.projects (tenant_id, repository_id, slug, nx_project, repo_path)
 SELECT repository.tenant_id, repository.id, 'hidden-draft-app', 'hidden-draft-app', 'apps/hidden-draft-app'
 FROM app_platform.repositories AS repository
 JOIN app_platform.tenants AS tenant ON tenant.id = repository.tenant_id
@@ -16,14 +16,14 @@ INSERT INTO app_platform.aws_targets (tenant_id, ownership, region)
 SELECT id, 'platform_managed', 'us-east-1' FROM app_platform.tenants
 WHERE slug IN ('draft-verification-live', 'draft-verification-other-fixture');
 
-INSERT INTO app_platform.environments (id, tenant_id, app_id, aws_target_id, name)
+INSERT INTO app_platform.environments (id, tenant_id, project_id, aws_target_id, name)
 SELECT CASE WHEN tenant.is_fixture THEN '90000000-0000-4000-8000-000000000001'::uuid
             ELSE '90000000-0000-4000-8000-000000000002'::uuid END,
-       app.tenant_id, app.id, target.id, 'preview'
-FROM app_platform.apps AS app
+       project.tenant_id, project.id, target.id, 'preview'
+FROM app_platform.projects AS project
 JOIN app_platform.aws_targets AS target USING (tenant_id)
-JOIN app_platform.tenants AS tenant ON tenant.id = app.tenant_id
-WHERE app.slug = 'hidden-draft-app';
+JOIN app_platform.tenants AS tenant ON tenant.id = project.tenant_id
+WHERE project.slug = 'hidden-draft-app';
 
 INSERT INTO app_platform.environment_graph_drafts (tenant_id, environment_id, document)
 SELECT tenant_id, id, '{"nodes":[],"edges":[]}' FROM app_platform.environments

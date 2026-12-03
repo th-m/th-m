@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createApiArtifactHandler, parseApiArtifact } from "../../server/api-artifacts.ts";
 import { sampleApiArtifactId, validateApiSettings, type ApiArtifactSummary } from "./api-data.ts";
 
-const scope = { tenant: "design-tenant", app: "directory", environment: "preview" };
+const scope = { tenant: "design-tenant", project: "90000000-0000-4000-8000-000000000091", environment: "preview" };
 const checkedInSample = new URL("../../../fixtures/api/sample-directory.openapi.yaml", import.meta.url);
 const mockedSource = {
   id: "approved-directory",
@@ -110,7 +110,7 @@ describe("API node approved artifact registry", () => {
       expect(JSON.stringify(available)).not.toContain(directory);
       const other = { ...scope, environment: "live" };
       expect(await handler(other)).toEqual([expect.objectContaining({ id: sampleApiArtifactId })]);
-      for (const differentScope of [other, { ...scope, tenant: "other" }, { ...scope, app: "other" }]) {
+      for (const differentScope of [other, { ...scope, tenant: "other" }, { ...scope, project: "90000000-0000-4000-8000-000000000092" }]) {
         await expect(handler(differentScope, entry.id)).rejects.toMatchObject({ status: 404 });
       }
       await expect(handler(scope, "../external-api.yaml")).rejects.toMatchObject({ status: 400 });

@@ -49,7 +49,7 @@ function Picker({ label, value, options, onChange, disabled }: {
 }
 
 type GraphViewMode = "live" | "draft";
-type AppWorkspace = "ontology" | "design-system";
+type ProjectWorkspace = "ontology" | "design-system";
 
 function App() {
   const [request, setRequest] = useState<GraphSelection>({});
@@ -60,8 +60,8 @@ function App() {
   const [view, setView] = useState<GraphViewMode>("live");
   const [draftSource, setDraftSource] = useState<EnvironmentGraph>();
   const [promotedRevision, setPromotedRevision] = useState<number>();
-  const [layer, setLayer] = useState<"infrastructure" | "database" | AppWorkspace>("infrastructure");
-  const [openedWorkspaces, setOpenedWorkspaces] = useState<Partial<Record<AppWorkspace, boolean>>>({});
+  const [layer, setLayer] = useState<"infrastructure" | "database" | ProjectWorkspace>("infrastructure");
+  const [openedWorkspaces, setOpenedWorkspaces] = useState<Partial<Record<ProjectWorkspace, boolean>>>({});
   const [dataOpened, setDataOpened] = useState(false);
   const [editingData, setEditingData] = useState(false);
   const [nodeTarget, setNodeTarget] = useState<NodeTarget>();
@@ -110,7 +110,7 @@ function App() {
   const selection = (loading || error) && request.tenant ? request : result?.selection;
   const catalog = result?.catalog ?? [];
   const tenant = catalog.find((row) => row.slug === selection?.tenant);
-  const app = tenant?.apps.find((row) => row.slug === selection?.app);
+  const project = tenant?.projects.find((row) => row.id === selection?.project);
   const graph = result?.graph;
   const committed = result?.selection;
   const isOntology = layer === "ontology";
@@ -118,13 +118,13 @@ function App() {
   const isDatabase = layer === "database";
   const isInfrastructure = layer === "infrastructure";
   const hasEnvironmentControls = isInfrastructure || isDatabase;
-  const scope = committed?.tenant && committed.app
-    ? { tenant: committed.tenant, app: committed.app, environment: committed.environment }
+  const scope = committed?.tenant && committed.project
+    ? { tenant: committed.tenant, project: committed.project, environment: committed.environment }
     : undefined;
   const namesTenant = committed?.tenant;
-  const namesApp = committed?.app;
+  const namesProject = committed?.project;
   const namesEnvironment = committed?.environment;
-  const namesKey = JSON.stringify([namesTenant, namesApp, namesEnvironment]);
+  const namesKey = JSON.stringify([namesTenant, namesProject, namesEnvironment]);
   const nodeNames = names?.key === namesKey ? names.values : emptyNodeNames;
   const expandedNode = isInfrastructure && nodeTarget;
   const liveVisible = isInfrastructure && view === "live" && !expandedNode && !loading && !error;
@@ -133,9 +133,9 @@ function App() {
   const refresh = () => setAttempt((value) => value + 1);
 
   useEffect(() => {
-    if (!namesTenant || !namesApp || !namesEnvironment) return;
+    if (!namesTenant || !namesProject || !namesEnvironment) return;
     const controller = new AbortController();
-    const editorScope = { tenant: namesTenant, app: namesApp, environment: namesEnvironment };
+    const editorScope = { tenant: namesTenant, project: namesProject, environment: namesEnvironment };
     let reading = false;
     async function update() {
       if (reading || document.hidden) return;
@@ -159,12 +159,25 @@ function App() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [namesTenant, namesApp, namesEnvironment, namesKey, namesAttempt]);
+  }, [namesTenant, namesProject, namesEnvironment, namesKey, namesAttempt]);
 
   const savedNodeName = useCallback((id: string, name: string) => {
     setNames((current) => ({ key: namesKey, values: { ...(current?.key === namesKey ? current.values : {}), [id]: name } }));
     setNamesAttempt((n) => n + 1);
   }, [namesKey]);
+
+  const savedProjectName = useCallback((projectId: string, displayName: string) => {
+    const updateName = (current: EnvironmentGraph | null | undefined) =>
+      current?.project.id === projectId ? { ...current, project: { ...current.project, displayName } } : current;
+    setResult((current) => current && ({
+      ...current,
+      catalog: current.catalog.map((entry) => ({
+        ...entry, projects: entry.projects.map((project) => project.id === projectId ? { ...project, displayName } : project),
+      })),
+      graph: updateName(current.graph) ?? null,
+    }));
+    setDraftSource((current) => updateName(current) ?? undefined);
+  }, []);
 
   function leaveNode() {
     return !saving && (!nodeActivity.dirty || window.confirm("Discard unsaved node editor changes?"));
@@ -186,7 +199,7 @@ function App() {
     if (reveal) requestAnimationFrame(() => reveal(id));
   }
 
-  function openAppWorkspace(workspace: AppWorkspace) {
+  function openProjectWorkspace(workspace: ProjectWorkspace) {
     if (!leaveNode()) return;
     setNodeTarget(undefined);
     returnFocus.current = undefined;
@@ -222,9 +235,9 @@ function App() {
 
   function chooseScope(next: GraphSelection) {
     if (saving) return;
-    const sameApp = next.tenant === committed?.tenant && next.app === committed?.app;
-    const appHasEdits = dataActivity.dirty || ontologyActivity.dirty || designActivity.dirty;
-    if ((nodeActivity.dirty || draftActivity.dirty || linkActivity.dirty || (!sameApp && appHasEdits))
+    const sameProject = next.tenant === committed?.tenant && next.project === committed?.project;
+    const projectHasEdits = dataActivity.dirty || ontologyActivity.dirty || designActivity.dirty;
+    if ((nodeActivity.dirty || draftActivity.dirty || linkActivity.dirty || (!sameProject && projectHasEdits))
       && !window.confirm("Discard unsaved edits for the selection you are leaving?")) return;
     setDraftSource(undefined);
     setPromotedRevision(undefined);
@@ -233,7 +246,7 @@ function App() {
     returnFocus.current = undefined;
     setDraftActivity(idleActivity);
     setLinkActivity(idleActivity);
-    if (!sameApp) {
+    if (!sameProject) {
       setDataActivity(idleActivity);
       setOntologyActivity(idleActivity);
       setDesignActivity(idleActivity);
@@ -259,9 +272,9 @@ function App() {
             id: slug, name: tenantNames[slug] ?? slug,
           }))} disabled={saving} onChange={(slug) => chooseScope({ tenant: slug })} />
           <div className="topbar-app">
-            <Picker label="App" value={selection?.app} options={(tenant?.apps ?? []).map(({ slug }) => ({
-              id: slug, name: slug,
-            }))} disabled={saving || loading} onChange={(slug) => chooseScope({ tenant: tenant?.slug, app: slug })} />
+            <Picker label="Project" value={selection?.project} options={(tenant?.projects ?? []).map(({ id, displayName }) => ({
+              id, name: displayName,
+            }))} disabled={saving || loading} onChange={(id) => chooseScope({ tenant: tenant?.slug, project: id })} />
             <div className="local-label"><span />Local demo</div>
           </div>
         </div>
@@ -271,13 +284,13 @@ function App() {
           <div className="workspace-bar explorer-toolbar" role="group" aria-label="Workspace toolbar">
             <div className="layer-switch" role="group" aria-label="Workspace">
               <button type="button" aria-pressed={hasEnvironmentControls} onClick={() => returnToGraph()}>Infrastructure</button>
-              <button type="button" aria-pressed={isOntology} onClick={() => openAppWorkspace("ontology")}>Ontology</button>
-              <button type="button" aria-pressed={isDesignSystem} onClick={() => openAppWorkspace("design-system")}>Design System</button>
+              <button type="button" aria-pressed={isOntology} onClick={() => openProjectWorkspace("ontology")}>Ontology</button>
+              <button type="button" aria-pressed={isDesignSystem} onClick={() => openProjectWorkspace("design-system")}>Design System</button>
             </div>
-            {hasEnvironmentControls && <Picker label="Environment" value={selection?.environment} options={(app?.environments ?? []).map((name) => ({
+            {hasEnvironmentControls && <Picker label="Environment" value={selection?.environment} options={(project?.environments ?? []).map((name) => ({
               id: name, name: displayName(name),
             }))} disabled={saving || loading} onChange={(name) => chooseScope({
-              tenant: tenant?.slug, app: app?.slug, environment: name,
+              tenant: tenant?.slug, project: project?.id, environment: name,
             })} />}
             {hasEnvironmentControls && (view === "draft" || editingNodes) && (
               <button className="draft-button mode-button" type="button" disabled={saving}
@@ -293,7 +306,7 @@ function App() {
           </div>
           {isInfrastructure && view === "live" && promotedRevision !== undefined &&
             <p role="status" className="topology-feedback">Promoted draft revision {promotedRevision}.</p>}
-          {loading && <section className="message" role="status">{isInfrastructure ? "Loading environment graph…" : "Loading app selection…"}</section>}
+          {loading && <section className="message" role="status">{isInfrastructure ? "Loading environment graph…" : "Loading project selection…"}</section>}
           {!loading && error && <section className="message">
               <TriangleAlert size={25} aria-hidden="true" />
               <div role="alert"><h2>Could not load the graph</h2><p>{error}</p></div>
@@ -318,15 +331,15 @@ function App() {
           </Suspense>}
           {openedWorkspaces.ontology && <div className="workspace-layer" hidden={!isOntology || loading || !!error}>
             {scope ? <Suspense fallback={<section className="message" role="status">Loading ontology…</section>}>
-              <OntologyView key={JSON.stringify([scope.tenant, scope.app])} tenant={scope.tenant} app={scope.app}
-                onActivity={setOntologyActivity} />
-            </Suspense> : <section className="message" role="status">Choose an app to open its model library.</section>}
+              <OntologyView key={JSON.stringify([scope.tenant, scope.project])} tenant={scope.tenant} project={scope.project}
+                onActivity={setOntologyActivity} onProjectName={savedProjectName} />
+            </Suspense> : <section className="message" role="status">Choose a project to open its Ontology.</section>}
           </div>}
           {openedWorkspaces["design-system"] && <div className="workspace-layer" hidden={!isDesignSystem || loading || !!error}>
             {scope ? <Suspense fallback={<section className="message" role="status">Loading Design System…</section>}>
-              <DesignSystemView key={JSON.stringify([scope.tenant, scope.app])} tenant={scope.tenant} app={scope.app}
+              <DesignSystemView key={JSON.stringify([scope.tenant, scope.project])} tenant={scope.tenant} project={scope.project}
                 onActivity={setDesignActivity} />
-            </Suspense> : <section className="message" role="status">Choose an app to open its Design System.</section>}
+            </Suspense> : <section className="message" role="status">Choose a project to open its Design System.</section>}
           </div>}
           {isDatabase && editingData && nodeTarget && scope && !loading && !error &&
             <Suspense fallback={null}><NodeEditorWorkspace key={`${namesKey}:${view}:${nodeTarget.id}`}
@@ -337,14 +350,14 @@ function App() {
                 onEdit={() => { setEditingNodes(true); setDataOpened(true); setEditingData(true); }} />
             </Suspense>}
           {dataOpened && <div className="workspace-layer" hidden={!isDatabase || !editingData || loading || !!error}>
-            {committed?.tenant && committed.app
+            {committed?.tenant && committed.project
               ? <Suspense fallback={<section className="message" role="status">Loading data model…</section>}>
                 {isDatabase && editingData && <button type="button" className="draft-button data-read-action" disabled={saving} onClick={() => { if (leaveNode()) setEditingData(false); }}>Read</button>}
-                <DataView key={JSON.stringify([committed.tenant, committed.app])} tenant={committed.tenant} app={committed.app}
+                <DataView key={JSON.stringify([committed.tenant, committed.project])} tenant={committed.tenant} project={committed.project}
                   environment={committed.environment} active={isDatabase && editingData && !loading && !error}
                   onActivity={setDataActivity} onLinkActivity={setLinkActivity} nodeId={nodeTarget?.id} />
               </Suspense>
-              : <section className="message" role="status">No apps are available for this selection.</section>}
+              : <section className="message" role="status">No projects are available for this selection.</section>}
           </div>}
         </div>
       </main>

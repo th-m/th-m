@@ -1,3 +1,4 @@
+import { atlasProjectId } from "./fixture-projects";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -12,7 +13,7 @@ import { moveWidget, readLogSettings, readMetrics, readWidgets } from "../src/no
 import type { DashboardWidget } from "../src/node-editors/observability/settings";
 import { createFixtureGraphHandler } from "../src/server/graph-api";
 
-const scope = { tenant: "atlas-demo", app: "docs-web", environment: "preview" };
+const scope = { tenant: "atlas-demo", project: atlasProjectId, environment: "preview" };
 const kinds = ["Metrics", "Logger", "Tracer", "Dashboard", "AppSetting", "Secret", "Compute"] as const;
 
 export async function verifyObservabilityAndConfigurationApi(socket: string) {

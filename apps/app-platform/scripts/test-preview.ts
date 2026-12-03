@@ -1,3 +1,4 @@
+import { atlasProjectId } from "./fixture-projects";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -20,7 +21,7 @@ export async function verifyPreviewApi(socket: string) {
   const [target] = await db<{ id: string }[]>`SELECT id FROM app_platform_preview.target`;
   const handler = createFixtureGraphHandler({
     APP_PLATFORM_DB_SOCKET: socket, APP_PLATFORM_PREVIEW_SOCKET: socket, APP_PLATFORM_PREVIEW_ENVIRONMENT: "staging",
-    APP_PLATFORM_PREVIEW_TENANT: "atlas-demo", APP_PLATFORM_PREVIEW_APP: "docs-web", APP_PLATFORM_PREVIEW_TARGET_ID: target.id,
+    APP_PLATFORM_PREVIEW_TENANT: "atlas-demo", APP_PLATFORM_PREVIEW_PROJECT: atlasProjectId, APP_PLATFORM_PREVIEW_TARGET_ID: target.id,
   });
   let loseConfirmation: { operationId: string; controller: AbortController } | undefined;
   const server = createServer((req, res) => {
@@ -51,9 +52,9 @@ export async function verifyPreviewApi(socket: string) {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
-  const scope = "?tenant=atlas-demo&app=docs-web&environment=staging";
+  const scope = `?tenant=atlas-demo&project=${atlasProjectId}&environment=staging`;
   const base = origin + "/api/database-preview";
-  const modelUrl = origin + "/api/data-model?tenant=atlas-demo&app=docs-web";
+  const modelUrl = origin + `/api/data-model?tenant=atlas-demo&project=${atlasProjectId}`;
   const request = (url: string, body: unknown, method = "POST") => fetch(url, {
     method, headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify(body),
   });
@@ -84,8 +85,8 @@ export async function verifyPreviewApi(socket: string) {
   async function clearSavedModel() {
     const ctl = postgres({ host: socket, database: "postgres", user: "postgres", ssl: false });
     try {
-      await ctl`DELETE FROM app_platform.app_data_models
-        WHERE app_id=(SELECT id FROM app_platform.apps WHERE slug='docs-web')`;
+      await ctl`DELETE FROM app_platform.project_data_models
+        WHERE project_id=${atlasProjectId}`;
     } finally { await ctl.end(); }
   }
   try {

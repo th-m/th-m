@@ -6,14 +6,14 @@ VALUES ('90000000-0000-4000-8000-000000000030', 'node-editor-other-fixture', tru
 INSERT INTO app_platform.repositories (id, tenant_id)
 VALUES ('90000000-0000-4000-8000-000000000031', '90000000-0000-4000-8000-000000000030');
 
-INSERT INTO app_platform.apps (id, tenant_id, repository_id, slug, nx_project, repo_path)
+INSERT INTO app_platform.projects (id, tenant_id, repository_id, slug, nx_project, repo_path)
 VALUES ('90000000-0000-4000-8000-000000000032', '90000000-0000-4000-8000-000000000030',
     '90000000-0000-4000-8000-000000000031', 'hidden-node-app', 'hidden-node-app', 'apps/hidden-node-app');
 
 INSERT INTO app_platform.aws_targets (id, tenant_id, ownership, region)
 VALUES ('90000000-0000-4000-8000-000000000033', '90000000-0000-4000-8000-000000000030', 'platform_managed', 'us-east-1');
 
-INSERT INTO app_platform.environments (id, tenant_id, app_id, aws_target_id, name)
+INSERT INTO app_platform.environments (id, tenant_id, project_id, aws_target_id, name)
 VALUES ('90000000-0000-4000-8000-000000000034', '90000000-0000-4000-8000-000000000030',
     '90000000-0000-4000-8000-000000000032', '90000000-0000-4000-8000-000000000033', 'preview');
 
@@ -25,7 +25,7 @@ INSERT INTO app_platform.infrastructure_resource_identities (tenant_id, environm
 VALUES ('90000000-0000-4000-8000-000000000030', '90000000-0000-4000-8000-000000000034',
     '90000000-0000-4000-8000-000000000035', 'stack', '90000000-0000-4000-8000-000000000036');
 
-INSERT INTO app_platform.infrastructure_node_names (tenant_id, app_id, node_key, display_name)
+INSERT INTO app_platform.infrastructure_node_names (tenant_id, project_id, node_key, display_name)
 VALUES ('90000000-0000-4000-8000-000000000030', '90000000-0000-4000-8000-000000000032',
     'mapped:stack:90000000-0000-4000-8000-000000000036', 'Hidden node');
 
@@ -77,7 +77,7 @@ BEGIN
     END IF;
 
     BEGIN
-        INSERT INTO app_platform.infrastructure_node_names (tenant_id, app_id, node_key, display_name)
+        INSERT INTO app_platform.infrastructure_node_names (tenant_id, project_id, node_key, display_name)
         VALUES (hidden_tenant, hidden_app, node_key, 'Hidden edit') ON CONFLICT DO NOTHING;
         RAISE EXCEPTION 'Fixture writer can insert a name for another tenant';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
@@ -96,9 +96,9 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO app_platform.infrastructure_node_names (tenant_id, app_id, node_key, display_name)
+        INSERT INTO app_platform.infrastructure_node_names (tenant_id, project_id, node_key, display_name)
         VALUES (atlas_tenant, hidden_app, node_key, 'Cross-tenant edit');
-        RAISE EXCEPTION 'Fixture writer can insert a name using another tenant''s app';
+        RAISE EXCEPTION 'Fixture writer can insert a name using another tenant''s project';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
     BEGIN
@@ -110,7 +110,7 @@ BEGIN
 
     FOREACH probe IN ARRAY ARRAY[
         'SELECT 1 FROM app_platform.infrastructure_resource_identities LIMIT 0',
-        'UPDATE app_platform.infrastructure_node_names SET app_id=app_id WHERE false',
+        'UPDATE app_platform.infrastructure_node_names SET project_id=project_id WHERE false',
         'UPDATE app_platform.infrastructure_node_settings SET environment_id=environment_id WHERE false',
         'UPDATE app_platform.infrastructure_stack_templates SET template_body=template_body WHERE false',
         'DELETE FROM app_platform.infrastructure_stack_templates WHERE false',

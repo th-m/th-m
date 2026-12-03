@@ -1,16 +1,17 @@
-export interface AppChoice {
-  slug: string;
+export interface ProjectChoice {
+  id: string;
+  displayName: string;
   environments: string[];
 }
 
 export interface TenantChoice {
   slug: string;
-  apps: AppChoice[];
+  projects: ProjectChoice[];
 }
 
 export interface GraphSelection {
   tenant?: string;
-  app?: string;
+  project?: string;
   environment?: string;
 }
 
@@ -41,7 +42,7 @@ export interface Resource {
 
 export interface EnvironmentGraph {
   tenant: string;
-  app: { id: string; slug: string; nxProject: string; repoPath: string };
+  project: { id: string; displayName: string; nxProject: string; repoPath: string };
   environment: { id: string; name: string; activeDeploymentId: string | null };
   deployments: Deployment[];
   resources: Resource[];

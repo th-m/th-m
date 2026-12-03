@@ -2,7 +2,7 @@ import type { NodeEditorRecord, NodeNameSave, NodeSettingsSave, SavedStackTempla
 import type { EditorMode } from "./contract";
 import type { HandlerTraceReport } from "./runtime/trace-data";
 
-export type EditorScope = { tenant: string; app: string; environment?: string };
+export type EditorScope = { tenant: string; project: string; environment?: string };
 
 export type StackChoice = { id: string; name: string };
 
@@ -21,8 +21,8 @@ export type EditorSave = {
 };
 
 function editorUrl(scope: EditorScope, nodeId?: string, mode?: EditorMode, stackId?: string) {
-  const { tenant, app, environment } = scope;
-  const search = new URLSearchParams({ tenant, app });
+  const { tenant, project, environment } = scope;
+  const search = new URLSearchParams({ tenant, project });
   if (environment) search.set("environment", environment);
   if (nodeId) search.set("node", nodeId);
   if (mode) search.set("mode", mode);

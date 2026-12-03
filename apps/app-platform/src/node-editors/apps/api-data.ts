@@ -1,6 +1,6 @@
 import type { NodeSettings } from "../../node-editor-data.ts";
 
-export type ApiArtifactScope = { tenant: string; app: string; environment: string };
+export type ApiArtifactScope = { tenant: string; project: string; environment: string };
 
 export type ApiArtifactSummary = {
   id: string;
@@ -58,8 +58,8 @@ export function validateApiSettings(settings: NodeSettings): string | undefined 
   }
 }
 
-function artifactUrl({ tenant, app, environment }: ApiArtifactScope, artifactId?: string) {
-  const query = new URLSearchParams({ tenant, app, environment });
+function artifactUrl({ tenant, project, environment }: ApiArtifactScope, artifactId?: string) {
+  const query = new URLSearchParams({ tenant, project, environment });
   if (artifactId) query.set("artifact", artifactId);
   return "/api/api-artifacts?" + query;
 }

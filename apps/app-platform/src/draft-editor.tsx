@@ -46,7 +46,7 @@ function fromLive(graph: EnvironmentGraph): DraftDocument {
 
 function draftEndpoint(graph: EnvironmentGraph) {
   return `/api/graph-draft?${new URLSearchParams({
-    tenant: graph.tenant, app: graph.app.slug, environment: graph.environment.name,
+    tenant: graph.tenant, project: graph.project.id, environment: graph.environment.name,
   })}`;
 }
 

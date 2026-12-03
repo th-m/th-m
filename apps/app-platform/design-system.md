@@ -1,7 +1,7 @@
 # App Platform Design System
 
-App Platform owns the interface used to inspect and edit a graph. An app's
-Design System owns the tokens, components, and layouts available to that app's
+App Platform owns the interface used to inspect and edit a graph. A project's
+Design System owns the tokens, components, and layouts available to that project's
 UI drafts. This reference covers the current behavior of both.
 
 ## Built-in interface
@@ -10,7 +10,7 @@ UI drafts. This reference covers the current behavior of both.
 | --- | --- | --- |
 | Theme and focus | The editor uses a dark theme, the Inter/system font stack, and CSS variables for muted text, borders, panels, and accents. Controls have visible focus styles. | [Base styles](src/styles.css) |
 | Graph category appearance | Category colors and Tabler glyphs help identify node types. The draft dock and node cards reuse the same category appearance. Status has its own text and styling. | [Graph chrome](src/graph-chrome.tsx), [graph styles](src/graph-chrome.css), [palette](src/draft-catalog.ts) |
-| Workspace and context | Tenant and app are selected in the top bar. The workspace selector opens Infrastructure, Ontology, or Design System. The Environment selector accompanies Infrastructure and the drilled-in Database view. Drilled-in breadcrumbs identify the graph context and node. | [App shell](src/main.tsx) |
+| Workspace and context | Tenant and project are selected in the top bar. The workspace selector opens Infrastructure, Ontology, or Design System. The Environment selector accompanies Infrastructure and the drilled-in Database view. Drilled-in breadcrumbs identify the graph context and node. | [App shell](src/main.tsx) |
 | Live graph and Details | Live resource cards show the recorded state and a status-change timestamp when available. Details shows deployment history or the selected resource. A failed refresh keeps the previous graph visible and shows “Live updates delayed.” | [Live canvas](src/graph-view.tsx), [refresh loop](src/live-graph.ts) |
 | Draft graph and node editor | The draft adds draggable nodes and directed links. Selecting opens Details, and double-clicking or pressing Enter opens the focused node's editor. The editor's Details lists inputs and outputs. A newly added draft node is saved before its editor opens. | [Draft editor](src/draft-editor.tsx), [node inspection](src/node-inspection.tsx), [node workspace](src/node-editors/workspace.tsx) |
 | Save and error feedback | The graph draft and node editor show saving, unsaved, and saved revision states. A node save conflict keeps the edits visible and offers to reload the saved design. Error text uses an alert in the node editor. | [Draft editor](src/draft-editor.tsx), [node workspace](src/node-editors/workspace.tsx) |
@@ -20,7 +20,7 @@ UI drafts. This reference covers the current behavior of both.
 
 | Theme role | Source value |
 | --- | --- |
-| App background and foreground | `#101720` and `#edf3fc` |
+| Platform background and foreground | `#101720` and `#edf3fc` |
 | Muted text | `--muted: #9badc2` |
 | Border | `--line: #2a3a4c` |
 | Panel | `--panel: #192433` |
@@ -61,11 +61,11 @@ wide, and the Apps palette remained reachable in its scrollable dock at
 390 px wide. These observations cover the tested paths. Screen-reader speech
 and a complete accessibility audit remain unverified.
 
-## App-authored library
+## Project-authored library
 
-A Design System belongs to one tenant and app. Each save appends an immutable
+Each tenant and project has one Design System. Each save appends an immutable
 revision. The Design System editor uses the current revision as the expected
-head when saving and can show older revisions. UI nodes in the app's
+head when saving and can show older revisions. UI nodes in the project's
 environments can select the same library revision. A UI draft saves its own
 selection in its environment-scoped node settings. [Revision store](src/server/design-system-store.ts)
 · [Revision schema](db/migrations/20261203073928_store_fixture_design_system.sql)
@@ -88,6 +88,23 @@ bytes. It validates binding structure. The editor's resolver reports missing
 components, unbound required ports, and incompatible bindings during
 composition or revision preview.
 
+### Project starters
+
+Each new project starts with a Design System revision containing semantic
+color, spacing, and font tokens and an editable list-and-filter layout. The
+layout uses the editor’s Heading, Input, Button, and Table primitives.
+Tailwind’s theme variables inform the token categories, shadcn/ui informs
+semantic color roles and the filterable table pattern, and Aceternity UI's
+Floating Dock is the reference for the platform editing toolbar. [Tailwind
+theme variables](https://tailwindcss.com/docs/theme) · [shadcn/ui
+theming](https://ui.shadcn.com/docs/theming) · [shadcn/ui Data
+Table](https://ui.shadcn.com/docs/components/base/data-table) · [Aceternity
+Floating Dock](https://ui.aceternity.com/components/floating-dock).
+
+Atlas **Ogentic Platform** includes the App Platform and Customer Directory design
+assets in its own revision history. Juniper **Studio Web** has a separate
+Design System history.
+
 ### Built-in component kinds
 
 | Kind | Property inputs | Actions |
@@ -108,7 +125,7 @@ actions to expose to the screen. [Component contracts](src/design-system/documen
 
 The [sample library](src/design-system/document.ts) supplies a heading, search
 input, Search button, Remember search checkbox, and results table. The Search
-button uses the app's accent and spacing tokens. The UI editor's Save design
+button uses the project's accent and spacing tokens. The UI editor's Save design
 button uses App Platform's built-in controls.
 
 ```mermaid
@@ -142,7 +159,7 @@ Chromium verified the sample contract selection, all four fixture outcomes,
 preview and cancellation, adoption, and reopen after Save design. It observed
 zero HTTP requests from the preview frame. The [local Apps HTTP check](scripts/test-app-designs.ts)
 verifies that another draft keeps its prior pin and that saves leave the
-selected revision scoped to the app.
+selected revision scoped to the project.
 
 ## Prioritized proposals
 

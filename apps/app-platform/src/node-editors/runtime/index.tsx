@@ -194,7 +194,7 @@ function RuntimeForms({ props, openTemplate }: { props: NodeEditorProps; openTem
         <TextField label="Message schema" value={str("messageSchema")} change={set("messageSchema")} lines={5}
           hint="Use a JSON Schema object with types, properties, and required fields to validate the sample message." />
         <TextField label="Sample message" value={str("messageExample")} change={set("messageExample")} lines={5} />
-        <p className="runtime-caption">Realtime uses the app’s default compute.</p>
+        <p className="runtime-caption">Realtime uses the project’s default compute.</p>
       </div>;
     case "AsyncJob":
       return <div className="runtime-form-grid">
@@ -250,7 +250,7 @@ function RuntimeSettingsSummary({ kind, settings, node }: {
         ["Execution history retention", `${durable.RetentionPeriodInDays ?? defaultDurableRetention} days`],
         ["Durable execution key", durable.KMSKeyArn ?? "AWS-owned key"],
       ] as [string, string][] : [])],
-    Realtime: [["Namespace", text("namespace")], ["Channel", text("channel")], ["Compute", "App default"]],
+    Realtime: [["Namespace", text("namespace")], ["Channel", text("channel")], ["Compute", "Project default"]],
     AsyncJob: [["Handler", text("handlerPath")], ["Delivery attempts", number("deliveryAttempts", 3)], ["Batch size", number("batchSize", 10)],
       ["Batching window", `${number("batchWindow", 5)}s`], ["Status tracking", status("trackStatus")]],
     CronJob: [["Schedule", text("schedule")], ["Time zone", text("timeZone", "UTC")], ["Handler", text("handlerPath")],
@@ -349,7 +349,7 @@ function RealtimeFlow({ settings, node, edit }: Pick<NodeEditorProps, "settings"
       <p className="runtime-caption">{selected
         ? `${selected.id.startsWith("publisher:") ? "Publishes to" : "Subscribes to"} ${channel || "this channel"} · ${selected.detail}`
         : `Namespace · ${namespace || "Unavailable"}`}</p>
-      <p className="runtime-caption">Realtime uses the app’s default compute.</p>
+      <p className="runtime-caption">Realtime uses the project’s default compute.</p>
       <StructuredPreview title="Message schema" value={stringSetting(settings, "messageSchema")} />
       <StructuredPreview title="Sample message" value={stringSetting(settings, "messageExample")} />
     </section>

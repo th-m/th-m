@@ -1,3 +1,4 @@
+import { atlasProjectId } from "./fixture-projects";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -9,7 +10,7 @@ import type { NodeSettings } from "../src/node-editor-data";
 import type { EditorSave, NodeEditorResult } from "../src/node-editors/editor-data";
 import { createFixtureGraphHandler } from "../src/server/graph-api";
 
-const scope = { tenant: "atlas-demo", app: "docs-web", environment: "preview" };
+const scope = { tenant: "atlas-demo", project: atlasProjectId, environment: "preview" };
 const liveStack = "10000000-0000-4000-8000-000000000060";
 const liveBucket = "10000000-0000-4000-8000-000000000061";
 

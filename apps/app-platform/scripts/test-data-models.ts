@@ -1,3 +1,4 @@
+import { atlasProjectId, juniperProjectId, projectWithoutEnvironmentId } from "./fixture-projects";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { databaseDraftType, fileBucketDraftType } from "../src/draft-catalog";
@@ -51,9 +52,9 @@ export async function verifyDataApi(origin: string) {
   assert.equal(automaticTableIcon(index, "Documents"), "file-description");
   assert.equal(automaticTableIcon(index, "DocumentVersion"), "file-description");
   assert.equal(automaticTableIcon(index, "NoSuchThing"), "table");
-  const endpoint = (route: string, tenant: string, app: string, environment?: string) =>
-    `${origin}/api/${route}?${new URLSearchParams({ tenant, app, ...(environment ? { environment } : {}) })}`;
-  const atlas = (route: string, environment?: string) => endpoint(route, "atlas-demo", "docs-web", environment);
+  const endpoint = (route: string, tenant: string, project: string, environment?: string) =>
+    `${origin}/api/${route}?${new URLSearchParams({ tenant, project, ...(environment ? { environment } : {}) })}`;
+  const atlas = (route: string, environment?: string) => endpoint(route, "atlas-demo", atlasProjectId, environment);
   const modelUrl = atlas("data-model");
   const preview = atlas("data-link", "preview");
   const production = atlas("data-link", "production");
@@ -75,11 +76,11 @@ export async function verifyDataApi(origin: string) {
     foreignKeys: [{ id: randomUUID(), sourceField: sourceField.id, targetField: targetKey.id }],
   };
 
-  const juniper = endpoint("data-model", "juniper-demo", "studio-web");
+  const juniper = endpoint("data-model", "juniper-demo", juniperProjectId);
   assert.equal(await get(modelUrl), null);
   assert.equal(await get(juniper), null);
-  assert.equal(await get(endpoint("data-model", "atlas-demo", "zzz-data-no-environment")), null);
-  assert.equal((await fetch(endpoint("data-model", "atlas-demo", "studio-web"))).status, 404);
+  assert.equal(await get(endpoint("data-model", "atlas-demo", projectWithoutEnvironmentId)), null);
+  assert.equal((await fetch(endpoint("data-model", "atlas-demo", juniperProjectId))).status, 404);
   assert.equal((await fetch(atlas("data-model", "preview"))).status, 400);
   assert.equal((await put(modelUrl, { expectedRevision: null, document: graph }, "http://localhost:1234")).status, 403);
 
@@ -131,7 +132,7 @@ export async function verifyDataApi(origin: string) {
   assert.deepEqual((await get<DataLinkState>(preview)).choices, [{ id: previewDb.id, label: previewDb.label }]);
   assert.equal((await saveLink(preview, bucket.id, null)).status, 422);
   assert.equal((await saveLink(preview, prodDb.id, null)).status, 422);
-  assert.equal((await saveLink(endpoint("data-link", "juniper-demo", "docs-web", "preview"),
+  assert.equal((await saveLink(endpoint("data-link", "juniper-demo", atlasProjectId, "preview"),
     previewDb.id, null)).status, 404);
   assert.equal((await saveLink(preview, previewDb.id, null)).status, 200);
   assert.equal((await saveLink(production, prodDb.id, null)).status, 200);

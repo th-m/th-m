@@ -16,7 +16,7 @@ import { arrangeErdTables, placeNewTable } from "./erd-layout";
 import { GraphConnections, graphTone, NodeIcon, useGraphReveal } from "./graph-chrome";
 import { tableConnections } from "./erd-connections";
 import { automaticTableIcon, tableIconFallback } from "./table-icon-search";
-import { TableIconControl, useTablerIndex } from "./table-icon-picker";
+import { IconPickerControl, useTablerIndex } from "./table-icon-picker";
 import { OntologyImport } from "./ontology-import";
 import { mergeOntology } from "./ontology-erd";
 import type { SavedOntology } from "./ontology-data";
@@ -168,7 +168,7 @@ function TableDetails({ table, document, onEdit, onDelete, onAddKey, onRemoveKey
 function ErdEditor({ initial, endpoint, scope, environment, active, onActivity, onLinkActivity, nodeId }: {
   initial: ModelVersion;
   endpoint: string;
-  scope: { tenant: string; app: string };
+  scope: { tenant: string; project: string };
   environment?: string;
   nodeId?: string;
   active: boolean;
@@ -344,8 +344,8 @@ function ErdEditor({ initial, endpoint, scope, environment, active, onActivity, 
                 <div><p>Table</p><h3>{selected.name || "Untitled table"}</h3></div>
               </div>
               <div className="erd-icon-control">
-                <TableIconControl key={selected.id} table={selected} icon={icons.get(selected.id) ?? tableIconFallback}
-                  catalog={catalog} queryKey={JSON.stringify([scope.tenant, scope.app, selected.id])}
+                <IconPickerControl key={selected.id} kind="table" subject={selected} icon={icons.get(selected.id) ?? tableIconFallback}
+                  catalog={catalog} queryKey={JSON.stringify(["table", scope.tenant, scope.project, selected.id])}
                   onChoose={(id) => chooseIcon(selected, id)} />
               </div>
               <GraphConnections rows={tableConnections(selected, document)} select={selectTable} />
@@ -369,16 +369,16 @@ function ErdEditor({ initial, endpoint, scope, environment, active, onActivity, 
   );
 }
 
-export function DataView({ tenant, app, environment, active, onActivity, onLinkActivity, nodeId }: {
+export function DataView({ tenant, project, environment, active, onActivity, onLinkActivity, nodeId }: {
   tenant: string;
-  app: string;
+  project: string;
   environment?: string;
   nodeId?: string;
   active: boolean;
   onActivity: (activity: EditorActivity) => void;
   onLinkActivity: (activity: EditorActivity) => void;
 }) {
-  const endpoint = `/api/data-model?${new URLSearchParams({ tenant, app })}`;
+  const endpoint = `/api/data-model?${new URLSearchParams({ tenant, project })}`;
   const [initial, setInitial] = useState<ModelVersion>();
   const [issue, setIssue] = useState<string>();
   const [attempt, setAttempt] = useState(0);
@@ -406,7 +406,7 @@ export function DataView({ tenant, app, environment, active, onActivity, onLinkA
   </section>;
   if (!initial) return <section className="message" role="status">Loading data model…</section>;
   return <ReactFlowProvider>
-    <ErdEditor initial={initial} endpoint={endpoint} scope={{ tenant, app }} environment={environment} active={active}
+    <ErdEditor initial={initial} endpoint={endpoint} scope={{ tenant, project }} environment={environment} active={active}
       onActivity={onActivity} onLinkActivity={onLinkActivity} nodeId={nodeId} />
   </ReactFlowProvider>;
 }

@@ -196,7 +196,7 @@ describe("Compute handler provenance and static flow", () => {
       git("-c", "user.email=test@example.com", "-c", "user.name=App platform test", "commit", "--quiet", "-m", "fixture revision");
       const sha = git("rev-parse", "HEAD");
       writeFileSync(path, "export function handler() { return 'draft'; }");
-      const bound = { workspaceRoot: workspace, repoPath: "apps/demo", appId: "local", handlerPath: "handler.ts" };
+      const bound = { workspaceRoot: workspace, repoPath: "apps/demo", projectId: "local", handlerPath: "handler.ts" };
       const draft = await loadHandlerTrace({ ...bound, mode: "draft" });
       const live = await loadHandlerTrace({ ...bound, mode: "live", deployedRevision: sha });
       expect(draft.sourceText).toContain("'draft'");
@@ -207,11 +207,11 @@ describe("Compute handler provenance and static flow", () => {
       expect((await loadHandlerTrace({ ...bound, mode: "draft", handlerPath: "linked.ts" })).source).toBe("unavailable");
       expect((await loadHandlerTrace({ ...bound, mode: "live", deployedRevision: sha, handlerPath: "linked.ts" })).source).toBe("unavailable");
       const sample = { workspaceRoot: workspace, repoPath: "apps/docs-web",
-        appId: "10000000-0000-4000-8000-000000000005" };
+        projectId: "10000000-0000-4000-8000-000000000005" };
       expect((await loadHandlerTrace({ ...sample, mode: "draft" })).source).toBe("sample");
       expect((await loadHandlerTrace({ ...sample, mode: "live" })).source).toBe("unavailable");
       expect((await loadHandlerTrace({ ...sample, mode: "draft", handlerPath: "other.ts" })).source).toBe("unavailable");
-      expect((await loadHandlerTrace({ ...sample, mode: "draft", appId: "unrelated" })).source).toBe("unavailable");
+      expect((await loadHandlerTrace({ ...sample, mode: "draft", projectId: "unrelated" })).source).toBe("unavailable");
     } finally {
       rmSync(workspace, { recursive: true, force: true });
     }
@@ -310,7 +310,7 @@ describe("Lambda Durable Functions", () => {
 
   test("serves the labeled durable example only to the draft fixture scope", async () => {
     const options = {
-      workspaceRoot: "/", repoPath: "apps/docs-web", appId: "10000000-0000-4000-8000-000000000005", durable: true,
+      workspaceRoot: "/", repoPath: "apps/docs-web", projectId: "10000000-0000-4000-8000-000000000005", durable: true,
     };
     const trace = await loadHandlerTrace({ ...options, mode: "draft" });
     expect(trace.source).toBe("sample");

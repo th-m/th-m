@@ -9,7 +9,7 @@ import type { PreviewChange, PreviewOperation, PreviewReview, PreviewStatus } fr
 import { emptySchema, managedSchema, previewPlan } from "./preview-plan.ts";
 
 type Config = Record<string, string | undefined>;
-type Scope = { tenant: string; app: string; environment: string };
+type Scope = { tenant: string; project: string; environment: string };
 type Row = {
   id: string; revision: number; status: PreviewOperation["status"]; baseline: string;
   document: ErdDocument; plan: PreviewChange[]; observed_hash: string | null; issue: string | null;
@@ -92,17 +92,17 @@ async function catalog(sql: postgres.ISql) {
 export function createPreviewService(env: Config) {
   const targetId = env.APP_PLATFORM_PREVIEW_TARGET_ID;
   const tenant = env.APP_PLATFORM_PREVIEW_TENANT;
-  const app = env.APP_PLATFORM_PREVIEW_APP;
+  const project = env.APP_PLATFORM_PREVIEW_PROJECT;
   const environment = env.APP_PLATFORM_PREVIEW_ENVIRONMENT ?? "preview";
   const configured = !!((environment === "preview" || environment === "staging")
-    && tenant && app && targetId && isId(targetId) && (env.APP_PLATFORM_PREVIEW_SOCKET
+    && tenant && isId(project) && targetId && isId(targetId) && (env.APP_PLATFORM_PREVIEW_SOCKET
     || (env.APP_PLATFORM_PREVIEW_EXECUTOR_URL && env.APP_PLATFORM_PREVIEW_OBSERVER_URL)));
   let observer: postgres.Sql | undefined;
   let executor: postgres.Sql | undefined;
   let worker: ReturnType<typeof setInterval> | undefined;
   let working = false;
 
-  const matches = (scope: Scope) => configured && scope.tenant === tenant && scope.app === app && scope.environment === environment;
+  const matches = (scope: Scope) => configured && scope.tenant === tenant && scope.project === project && scope.environment === environment;
   function assertScope(scope: Scope) {
     if (!matches(scope)) throw new PreviewError(409, "This environment has no verified database binding for Publish.");
   }

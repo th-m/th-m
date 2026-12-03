@@ -130,7 +130,7 @@ export function verifyObservabilityEditors() {
   assert.doesNotMatch(observedDashboard, /Preview series/);
 
   const appSetting = (settings: NodeSettings) => renderToStaticMarkup(createElement(AppSettingEditor, {
-    ...props(settings), node: dashboard, scope: { tenant: "demo", app: "docs", environment: "preview" },
+    ...props(settings), node: dashboard, scope: { tenant: "demo", project: "docs", environment: "preview" },
   }));
   const setting = appSetting({ key: "MaxResults", valueType: "number", value: 42, overrides: [{ environment: "preview", value: 0 }] });
   assert.match(setting, /Design value for Preview<\/dt><dd>0<\/dd>/);

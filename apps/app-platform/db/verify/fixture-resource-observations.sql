@@ -6,7 +6,7 @@ VALUES ('observations-verification-real', false), ('observations-verification-ot
 INSERT INTO app_platform.repositories (tenant_id)
 SELECT id FROM app_platform.tenants WHERE slug LIKE 'observations-verification-%';
 
-INSERT INTO app_platform.apps (tenant_id, repository_id, slug, nx_project, repo_path)
+INSERT INTO app_platform.projects (tenant_id, repository_id, slug, nx_project, repo_path)
 SELECT repository.tenant_id, repository.id, 'hidden-observations', 'hidden-observations', 'apps/hidden-observations'
 FROM app_platform.repositories AS repository JOIN app_platform.tenants AS tenant ON tenant.id = repository.tenant_id
 WHERE tenant.slug LIKE 'observations-verification-%';
@@ -14,16 +14,16 @@ WHERE tenant.slug LIKE 'observations-verification-%';
 INSERT INTO app_platform.aws_targets (tenant_id, ownership, region)
 SELECT id, 'platform_managed', 'us-east-1' FROM app_platform.tenants WHERE slug LIKE 'observations-verification-%';
 
-INSERT INTO app_platform.environments (tenant_id, app_id, aws_target_id, name)
-SELECT app.tenant_id, app.id, target.id, 'preview'
-FROM app_platform.apps AS app JOIN app_platform.aws_targets AS target USING (tenant_id)
-WHERE app.slug = 'hidden-observations';
+INSERT INTO app_platform.environments (tenant_id, project_id, aws_target_id, name)
+SELECT project.tenant_id, project.id, target.id, 'preview'
+FROM app_platform.projects AS project JOIN app_platform.aws_targets AS target USING (tenant_id)
+WHERE project.slug = 'hidden-observations';
 
 INSERT INTO app_platform.resource_bindings (tenant_id, environment_id, logical_key, kind, status)
 SELECT environment.tenant_id, environment.id, binding.logical_key, binding.kind, 'planned'
-FROM app_platform.environments AS environment JOIN app_platform.apps AS app ON app.id = environment.app_id
+FROM app_platform.environments AS environment JOIN app_platform.projects AS project ON project.id = environment.project_id
 CROSS JOIN (VALUES ('hidden-bucket', 'object_bucket'), ('hidden-index', 'vector_index')) AS binding(logical_key, kind)
-WHERE app.slug = 'hidden-observations';
+WHERE project.slug = 'hidden-observations';
 
 INSERT INTO app_platform.object_artifacts (tenant_id, environment_id, bucket_binding_id, object_key, sha256)
 SELECT tenant_id, environment_id, id, 'hidden-object', repeat('f', 64)

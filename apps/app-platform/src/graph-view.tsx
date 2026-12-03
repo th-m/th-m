@@ -146,7 +146,7 @@ function EnvironmentOverview({ graph }: { graph: EnvironmentGraph }) {
     </div>
     <dl className="facts">
       <div><dt>Tenant</dt><dd>{tenantNames[graph.tenant] ?? graph.tenant}</dd></div>
-      <div><dt>App</dt><dd>{graph.app.slug}</dd></div>
+      <div><dt>Project</dt><dd>{graph.project.displayName}</dd></div>
       <div><dt>Active deployment</dt><dd>{active ? <code>{active.commit.slice(0, 7)}</code> : "None"}</dd></div>
     </dl>
   </div>;
@@ -171,7 +171,7 @@ function NodeDetails({ node, graph, target, select, onOpen }: {
       <div className="inspector-status"><Status value={data.status} /><StatusTimestamp value={data.statusChangedAt} /></div>
       <dl className="facts">
         <div><dt>Tenant</dt><dd>{tenantNames[graph.tenant] ?? graph.tenant}</dd></div>
-        <div><dt>App</dt><dd>{graph.app.slug}</dd></div>
+        <div><dt>Project</dt><dd>{graph.project.displayName}</dd></div>
         <div><dt>Environment</dt><dd>{displayName(graph.environment.name)}</dd></div>
         {resourceType.blockPackage && <div><dt>Block package</dt><dd><code>{resourceType.blockPackage}</code></dd></div>}
       </dl>

@@ -25,7 +25,7 @@ export function PromotionDialog({ graph, revision, promoting, onConfirm, onCance
       <p id="promotion-purpose">Set this saved revision as the environment’s intended configuration.</p>
       <dl className="facts">
         <div><dt>Tenant</dt><dd>{tenantNames[graph.tenant] ?? graph.tenant}</dd></div>
-        <div><dt>App</dt><dd>{graph.app.slug}</dd></div>
+        <div><dt>Project</dt><dd>{graph.project.displayName}</dd></div>
         <div><dt>Environment</dt><dd>{displayName(graph.environment.name)}</dd></div>
         <div><dt>Saved revision</dt><dd>{revision}</dd></div>
       </dl>

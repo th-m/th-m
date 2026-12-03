@@ -5,7 +5,7 @@ import type {
   SavedNodeName, SavedNodeSettings, SavedStackTemplate, StackTemplateSave,
 } from "../node-editor-data.ts";
 
-export type NodeEditorScope = { tenant_id: string; app_id: string; environment_id: string };
+export type NodeEditorScope = { tenant_id: string; project_id: string; environment_id: string };
 
 export class NodeEditorConflict extends Error {
   constructor() {
@@ -33,7 +33,7 @@ export async function loadResourceNodeKeys(sql: postgres.ISql, scope: NodeEditor
 export async function loadNodeNames(sql: postgres.ISql, scope: NodeEditorScope): Promise<Map<string, string>> {
   const rows = await sql<{ node_key: string; display_name: string }[]>`
     SELECT node_key, display_name FROM app_platform.infrastructure_node_names
-    WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id}
+    WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id}
   `;
   return new Map(rows.map(({ node_key, display_name }) => [node_key, display_name]));
 }
@@ -43,7 +43,7 @@ export async function loadNodeEditor(
 ): Promise<NodeEditorRecord> {
   const [name] = await sql<{ revision: number; display_name: string }[]>`
     SELECT revision, display_name FROM app_platform.infrastructure_node_names
-    WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id} AND node_key = ${logicalKey}
+    WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id} AND node_key = ${logicalKey}
   `;
   const [settings] = await sql<SavedNodeSettings[]>`
     SELECT revision, settings FROM app_platform.infrastructure_node_settings
@@ -57,14 +57,14 @@ export async function saveNodeName(
 ): Promise<SavedNodeName> {
   const [row] = save.expectedRevision === null
     ? await sql<{ revision: number }[]>`
-        INSERT INTO app_platform.infrastructure_node_names (tenant_id, app_id, node_key, display_name)
-        VALUES (${scope.tenant_id}, ${scope.app_id}, ${logicalKey}, ${save.displayName})
-        ON CONFLICT (tenant_id, app_id, node_key) DO NOTHING
+        INSERT INTO app_platform.infrastructure_node_names (tenant_id, project_id, node_key, display_name)
+        VALUES (${scope.tenant_id}, ${scope.project_id}, ${logicalKey}, ${save.displayName})
+        ON CONFLICT (tenant_id, project_id, node_key) DO NOTHING
         RETURNING revision
       `
     : await sql<{ revision: number }[]>`
         UPDATE app_platform.infrastructure_node_names SET display_name = ${save.displayName}, revision = revision + 1
-        WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id} AND node_key = ${logicalKey}
+        WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id} AND node_key = ${logicalKey}
           AND revision = ${save.expectedRevision}
         RETURNING revision
       `;

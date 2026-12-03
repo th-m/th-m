@@ -15,7 +15,7 @@ const maxSteps = 120;
 export type HandlerTraceOptions = {
   workspaceRoot: string;
   repoPath: string;
-  appId: string;
+  projectId: string;
   mode: "live" | "draft";
   deployedRevision?: string | null;
   handlerPath?: string;
@@ -103,7 +103,7 @@ function unavailable(revision: string | null, message: string): HandlerTraceRepo
 }
 
 export async function loadHandlerTrace(options: HandlerTraceOptions): Promise<HandlerTraceReport> {
-  const { workspaceRoot, repoPath, appId, mode, handlerPath, handlerExport, durable, bindings } = options;
+  const { workspaceRoot, repoPath, projectId, mode, handlerPath, handlerExport, durable, bindings } = options;
   const revision = mode === "live" ? options.deployedRevision ?? null : null;
   if (mode === "live" && !revision) return unavailable(null, "No deployed handler revision is recorded.");
   if (!safeProjectPath(repoPath)) return unavailable(revision, "The bound Nx project path is unavailable.");
@@ -112,7 +112,7 @@ export async function loadHandlerTrace(options: HandlerTraceOptions): Promise<Ha
   }
 
   const root = await realpath(workspaceRoot).catch(() => undefined);
-  const fixture = fixtureHandlers[appId as keyof typeof fixtureHandlers];
+  const fixture = fixtureHandlers[projectId as keyof typeof fixtureHandlers];
   const project = root && await lstat(join(root, repoPath)).catch(() => undefined);
   if (mode === "draft" && !project && fixture && !handlerPath) {
     const resource = Object.keys(fixture.binding)[0];

@@ -11,17 +11,17 @@ const requestBatchSize = 4;
 export function useLinkedMetrics(nodeIds: string[], scope: EditorScope | undefined, mode: EditorMode | undefined) {
   const ids = [...new Set(nodeIds)].sort().join(",");
   const tenant = scope?.tenant;
-  const app = scope?.app;
+  const project = scope?.project;
   const environment = scope?.environment;
-  const key = JSON.stringify([ids, tenant, app, environment, mode]);
+  const key = JSON.stringify([ids, tenant, project, environment, mode]);
   const [read, setRead] = useState<MetricRead>();
-  const active = !!(ids && tenant && app && environment && mode);
+  const active = !!(ids && tenant && project && environment && mode);
 
   useEffect(() => {
-    if (!ids || !tenant || !app || !environment || !mode) return;
+    if (!ids || !tenant || !project || !environment || !mode) return;
     const controller = new AbortController();
     const { signal } = controller;
-    const selection = { tenant, app, environment };
+    const selection = { tenant, project, environment };
     const readMode = mode;
     const linked = ids.split(",");
     const choices: LinkedMetric[] = [];
@@ -45,7 +45,7 @@ export function useLinkedMetrics(nodeIds: string[], scope: EditorScope | undefin
 
     void load();
     return () => controller.abort();
-  }, [app, environment, ids, key, mode, tenant]);
+  }, [project, environment, ids, key, mode, tenant]);
 
   const result = read?.key === key ? read : undefined;
   return { choices: result?.choices ?? [], missing: result?.missing ?? 0, pending: active && !result };

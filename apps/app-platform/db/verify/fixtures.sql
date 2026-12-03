@@ -11,7 +11,7 @@ DECLARE
     actual bigint;
 BEGIN
     FOR expected IN SELECT * FROM (VALUES
-        ('tenant_memberships', 2), ('repositories', 2), ('aws_targets', 2), ('apps', 2),
+        ('tenant_memberships', 2), ('repositories', 2), ('aws_targets', 2), ('projects', 2),
         ('environments', 5), ('deployments', 5), ('operations', 5), ('audit_events', 5),
         ('resource_bindings', 3), ('object_artifacts', 1), ('vector_indexes', 1), ('vector_entries', 2),
         ('dispatch_outbox', 0)
@@ -39,21 +39,21 @@ BEGIN
     RAISE NOTICE 'tenants: 2, principals: 2, template_versions: 1';
 
     FOR expected IN SELECT * FROM (VALUES
-        (atlas, 'docs-web', 'preview', 1, 0, NULL),
-        (atlas, 'docs-web', 'staging', 0, 0, NULL),
-        (atlas, 'docs-web', 'production', 2, 1, '10000000-0000-4000-8000-000000000032'),
+        (atlas, 'ogentic-platform', 'preview', 1, 0, NULL),
+        (atlas, 'ogentic-platform', 'staging', 0, 0, NULL),
+        (atlas, 'ogentic-platform', 'production', 2, 1, '10000000-0000-4000-8000-000000000032'),
         (juniper, 'studio-web', 'preview', 1, 0, NULL),
         (juniper, 'studio-web', 'production', 0, 0, NULL)
-    ) AS history(tenant_id, app_slug, environment_name, ready_count, failed_count, active_id)
+    ) AS history(tenant_id, project_slug, environment_name, ready_count, failed_count, active_id)
     LOOP
         IF NOT EXISTS (
             SELECT 1
-            FROM apps AS app
-            JOIN environments AS environment ON (app.tenant_id, app.id) = (environment.tenant_id, environment.app_id)
+            FROM projects AS project
+            JOIN environments AS environment ON (project.tenant_id, project.id) = (environment.tenant_id, environment.project_id)
             LEFT JOIN deployments AS deployment
                 ON (environment.tenant_id, environment.id) = (deployment.tenant_id, deployment.environment_id)
-            WHERE (app.tenant_id, app.slug, environment.name) =
-                (expected.tenant_id, expected.app_slug, expected.environment_name)
+            WHERE (project.tenant_id, project.slug, environment.name) =
+                (expected.tenant_id, expected.project_slug, expected.environment_name)
               AND environment.active_deployment_id IS NOT DISTINCT FROM expected.active_id::uuid
             GROUP BY environment.id
             HAVING count(*) FILTER (WHERE deployment.build_status = 'ready') = expected.ready_count
@@ -61,7 +61,7 @@ BEGIN
                 AND count(*) FILTER (WHERE deployment.id = environment.active_deployment_id
                     AND deployment.build_status = 'ready') = CASE WHEN expected.active_id IS NULL THEN 0 ELSE 1 END
         ) THEN
-            RAISE EXCEPTION 'Unexpected fixture history or active deployment for %/%', expected.app_slug, expected.environment_name;
+            RAISE EXCEPTION 'Unexpected fixture history or active deployment for %/%', expected.project_slug, expected.environment_name;
         END IF;
     END LOOP;
 
@@ -119,18 +119,18 @@ BEGIN
 END
 $$;
 
-SELECT tenant.slug AS tenant, app.slug AS app, environment.name AS environment,
+SELECT tenant.slug AS tenant, project.slug AS project, environment.name AS environment,
        count(history.id) FILTER (WHERE history.build_status = 'ready') AS ready,
        count(history.id) FILTER (WHERE history.build_status = 'failed') AS failed,
        active.id AS active_deployment, active.build_status AS active_build
 FROM tenants AS tenant
-JOIN apps AS app ON tenant.id = app.tenant_id
-JOIN environments AS environment ON (app.tenant_id, app.id) = (environment.tenant_id, environment.app_id)
+JOIN projects AS project ON tenant.id = project.tenant_id
+JOIN environments AS environment ON (project.tenant_id, project.id) = (environment.tenant_id, environment.project_id)
 LEFT JOIN deployments AS history ON (environment.tenant_id, environment.id) = (history.tenant_id, history.environment_id)
 LEFT JOIN deployments AS active ON (environment.tenant_id, environment.id, environment.active_deployment_id) =
     (active.tenant_id, active.environment_id, active.id)
 WHERE tenant.is_fixture AND tenant.slug IN ('atlas-demo', 'juniper-demo')
-GROUP BY tenant.slug, app.slug, environment.name, active.id, active.build_status
-ORDER BY tenant.slug, app.slug, environment.name;
+GROUP BY tenant.slug, project.slug, environment.name, active.id, active.build_status
+ORDER BY tenant.slug, project.slug, environment.name;
 
 COMMIT;

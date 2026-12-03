@@ -18,7 +18,7 @@ const empty: ErdDocument = { tables: [], foreignKeys: [] };
 function useSaved(scope: PreviewScope) {
   const [saved, setSaved] = useState<SavedErd | null>();
   const [failure, setFailure] = useState(false);
-  const endpoint = "/api/data-model?" + new URLSearchParams({ tenant: scope.tenant, app: scope.app });
+  const endpoint = "/api/data-model?" + new URLSearchParams({ tenant: scope.tenant, project: scope.project });
   useEffect(() => {
     const controller = new AbortController();
     erdRequest<SavedErd | null>(endpoint, { signal: controller.signal }).then((data) => {
@@ -29,8 +29,8 @@ function useSaved(scope: PreviewScope) {
   return { saved, failure };
 }
 
-function useDatabaseLink({ tenant, app, environment }: PreviewScope, nodeId: string | undefined, attempt: number) {
-  const endpoint = environment && nodeId ? "/api/data-link?" + new URLSearchParams({ tenant, app, environment }) : undefined;
+function useDatabaseLink({ tenant, project, environment }: PreviewScope, nodeId: string | undefined, attempt: number) {
+  const endpoint = environment && nodeId ? "/api/data-link?" + new URLSearchParams({ tenant, project, environment }) : undefined;
   const [loaded, setLoaded] = useState<{ endpoint: string; link?: DataLinkState["link"]; failed?: boolean }>();
   useEffect(() => {
     if (!endpoint) return;

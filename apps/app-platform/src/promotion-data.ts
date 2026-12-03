@@ -22,7 +22,7 @@ export interface PromotionResult {
 
 export function promotionEndpoint(graph: EnvironmentGraph, revision?: number) {
   const query = new URLSearchParams({
-    tenant: graph.tenant, app: graph.app.slug, environment: graph.environment.name,
+    tenant: graph.tenant, project: graph.project.id, environment: graph.environment.name,
   });
   if (revision !== undefined) query.set("revision", String(revision));
   return `/api/graph-promotions?${query}`;

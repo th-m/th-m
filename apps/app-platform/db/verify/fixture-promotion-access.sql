@@ -8,7 +8,7 @@ INSERT INTO app_platform.repositories (tenant_id)
 SELECT id FROM app_platform.tenants
 WHERE id IN ('90000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000004');
 
-INSERT INTO app_platform.apps (tenant_id, repository_id, slug, nx_project, repo_path)
+INSERT INTO app_platform.projects (tenant_id, repository_id, slug, nx_project, repo_path)
 SELECT repository.tenant_id, repository.id, 'hidden-promotion-app', 'hidden-promotion-app', 'apps/hidden-promotion-app'
 FROM app_platform.repositories AS repository
 WHERE repository.tenant_id IN ('90000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000004');
@@ -18,11 +18,11 @@ SELECT id, 'platform_managed', 'us-east-1'
 FROM app_platform.tenants
 WHERE id IN ('90000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000004');
 
-INSERT INTO app_platform.environments (id, tenant_id, app_id, aws_target_id, name)
-SELECT app.tenant_id, app.tenant_id, app.id, target.id, 'preview'
-FROM app_platform.apps AS app
+INSERT INTO app_platform.environments (id, tenant_id, project_id, aws_target_id, name)
+SELECT project.tenant_id, project.tenant_id, project.id, target.id, 'preview'
+FROM app_platform.projects AS project
 JOIN app_platform.aws_targets AS target USING (tenant_id)
-WHERE app.tenant_id IN ('90000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000004');
+WHERE project.tenant_id IN ('90000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000004');
 
 INSERT INTO app_platform.environment_graph_drafts (tenant_id, environment_id, document)
 SELECT tenant_id, id, '{"nodes":[],"edges":[]}'

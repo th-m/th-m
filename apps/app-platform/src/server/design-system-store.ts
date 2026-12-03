@@ -2,7 +2,7 @@ import type postgres from "postgres";
 import { parseDesignSystemDocument } from "../design-system/document.ts";
 import type { DesignSystemRevision } from "../design-system/document.ts";
 
-type Scope = { tenant_id: string; app_id: string };
+type Scope = { tenant_id: string; project_id: string };
 type RevisionRow = { revision: number; document: unknown };
 type DesignSystemSave = { expectedRevision: number | null; document: DesignSystemRevision["document"] };
 
@@ -15,14 +15,14 @@ export class DesignSystemConflict extends Error {
 function loadDesignSystemRevision(sql: postgres.ISql, scope: Scope, revision: number) {
   return sql<RevisionRow[]>`
     SELECT revision, document FROM app_platform.design_system_revisions
-    WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id} AND revision = ${revision}
+    WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id} AND revision = ${revision}
   `;
 }
 
 export async function hasDesignSystemRevision(sql: postgres.ISql, scope: Scope, revision: number) {
   const [row] = await sql`
     SELECT 1 FROM app_platform.design_system_revisions
-    WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id} AND revision = ${revision}
+    WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id} AND revision = ${revision}
   `;
   return !!row;
 }
@@ -31,7 +31,7 @@ export async function readDesignSystem(sql: postgres.Sql, scope: Scope, requeste
   return sql.begin("isolation level repeatable read read only", async (tx) => {
     const rows = await tx<{ revision: number }[]>`
       SELECT revision FROM app_platform.design_system_revisions
-      WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id}
+      WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id}
       ORDER BY revision DESC
     `;
     const revisions = rows.map(({ revision }) => revision);
@@ -47,14 +47,14 @@ export async function readDesignSystem(sql: postgres.Sql, scope: Scope, requeste
 export async function saveDesignSystem(sql: postgres.Sql, scope: Scope, save: DesignSystemSave): Promise<DesignSystemRevision> {
   const expected = save.expectedRevision ?? 0;
   const [row] = await sql<{ revision: number }[]>`
-    INSERT INTO app_platform.design_system_revisions (tenant_id, app_id, revision, document)
-    SELECT ${scope.tenant_id}::uuid, ${scope.app_id}::uuid, ${expected + 1}::integer, ${JSON.stringify(save.document)}::text::jsonb
+    INSERT INTO app_platform.design_system_revisions (tenant_id, project_id, revision, document)
+    SELECT ${scope.tenant_id}::uuid, ${scope.project_id}::uuid, ${expected + 1}::integer, ${JSON.stringify(save.document)}::text::jsonb
     WHERE ${expected}::integer = coalesce((
         SELECT revision FROM app_platform.design_system_revisions
-        WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id}
+        WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id}
         ORDER BY revision DESC LIMIT 1
     ), 0)
-    ON CONFLICT (tenant_id, app_id, revision) DO NOTHING
+    ON CONFLICT (tenant_id, project_id, revision) DO NOTHING
     RETURNING revision
   `;
   if (!row) throw new DesignSystemConflict();

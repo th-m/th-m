@@ -5,7 +5,7 @@ import type { DataLinkSave, DataLinkState, ErdSave, SavedErd } from "../erd-data
 import { parseStoredDraft } from "./graph-drafts.ts";
 import type { DraftScope } from "./graph-drafts.ts";
 
-type AppScope = { tenant_id: string; app_id: string };
+type AppScope = { tenant_id: string; project_id: string };
 type ModelRow = { revision: number; format_version: number; document: unknown };
 type DraftRow = { format_version: number; document: unknown };
 
@@ -16,8 +16,8 @@ export class DatabaseChoiceUnavailable extends Error {}
 export async function loadErd(sql: postgres.Sql, scope: AppScope): Promise<SavedErd | null> {
   const [row] = await sql<ModelRow[]>`
     SELECT revision, format_version, document
-    FROM app_platform.app_data_models
-    WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id}
+    FROM app_platform.project_data_models
+    WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id}
   `;
   if (!row) return null;
   const document = row.format_version === erdFormat && parseErd(row.document);
@@ -29,15 +29,15 @@ export async function saveErd(sql: postgres.Sql, scope: AppScope, save: ErdSave)
   const document = JSON.stringify(save.document);
   const [row] = save.expectedRevision === null
     ? await sql<{ revision: number }[]>`
-        INSERT INTO app_platform.app_data_models (tenant_id, app_id, document)
-        VALUES (${scope.tenant_id}, ${scope.app_id}, ${document}::text::jsonb)
-        ON CONFLICT (tenant_id, app_id) DO NOTHING
+        INSERT INTO app_platform.project_data_models (tenant_id, project_id, document)
+        VALUES (${scope.tenant_id}, ${scope.project_id}, ${document}::text::jsonb)
+        ON CONFLICT (tenant_id, project_id) DO NOTHING
         RETURNING revision
       `
     : await sql<{ revision: number }[]>`
-        UPDATE app_platform.app_data_models
+        UPDATE app_platform.project_data_models
         SET revision = revision + 1, document = ${document}::text::jsonb
-        WHERE tenant_id = ${scope.tenant_id} AND app_id = ${scope.app_id}
+        WHERE tenant_id = ${scope.tenant_id} AND project_id = ${scope.project_id}
           AND revision = ${save.expectedRevision} AND format_version = ${erdFormat}
         RETURNING revision
       `;

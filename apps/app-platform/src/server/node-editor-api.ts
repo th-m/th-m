@@ -37,7 +37,7 @@ type EditorGraph = { graph: EnvironmentGraph; live: Map<string, EditorNode>; dra
 type ReadApprovedArtifact = (id: string) => Promise<ApiArtifactDetail | undefined>;
 
 async function describeEditorGraph(reader: postgres.Sql, writer: postgres.ISql, scope: NodeEditorScope, selection: {
-  tenant: string; app: string; environment: string;
+  tenant: string; project: string; environment: string;
 }): Promise<EditorGraph> {
   const [{ graph }, mappings, draft, deleted] = await Promise.all([
     readGraph(reader, selection), loadResourceNodeKeys(reader, scope), loadGraphDraft(writer, scope),
@@ -227,7 +227,7 @@ async function describeNode(
 
   const template = stack ? await loadStackTemplate(sql, scope, stack.logicalKey) : null;
   const trace = kind === "Compute" ? await loadHandlerTrace({
-    workspaceRoot, repoPath: data.graph.app.repoPath, appId: scope.app_id, mode,
+    workspaceRoot, repoPath: data.graph.project.repoPath, projectId: scope.project_id, mode,
     deployedRevision: activeDeployment(data.graph)?.commit,
     handlerPath: typeof settings?.handlerPath === "string" ? settings.handlerPath : undefined,
     handlerExport: typeof settings?.handlerExport === "string" ? settings.handlerExport : undefined,
@@ -258,7 +258,7 @@ export async function handleNodeEditor({
   reader: postgres.Sql;
   writer: postgres.Sql;
   scope: NodeEditorScope;
-  selection: { tenant: string; app: string; environment: string };
+  selection: { tenant: string; project: string; environment: string };
   nodeId?: string;
   stackId?: string;
   mode?: EditorMode;
@@ -307,7 +307,7 @@ export async function handleNodeEditor({
       if (kind === "UI") {
         if (typeof next.designRevision === "number" && next.designRevision !== before.designRevision
             && !await hasDesignSystemRevision(tx, scope, next.designRevision)) {
-          throw new NodeEditorRequestError(422, "Choose a saved Design System revision for this app.");
+          throw new NodeEditorRequestError(422, "Choose a saved Design System revision for this project.");
         }
         await validateUiOperations(next, before, readApprovedArtifact);
       }

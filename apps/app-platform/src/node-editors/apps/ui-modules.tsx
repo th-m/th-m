@@ -44,15 +44,15 @@ export function httpFixture(pin: OperationPin, detail: ApiArtifactDetail): "dire
 }
 
 export function usePreviewHttpFixtures(modules: UiModule[], scope: ApiArtifactScope | undefined) {
-  const { tenant, app, environment } = scope ?? {};
+  const { tenant, project, environment } = scope ?? {};
   const pins = modules.flatMap((module) => module.kind === "http" && module.operation
     ? [{ id: module.id, name: module.name, operation: module.operation }] : []);
   const requestKey = JSON.stringify(pins);
   const [verified, setVerified] = useState<{ key: string; modules: Verification[] }>();
-  const key = JSON.stringify([tenant, app, environment, requestKey]);
+  const key = JSON.stringify([tenant, project, environment, requestKey]);
   const rows = verified?.key === key ? verified.modules : undefined;
   useEffect(() => {
-    if (!tenant || !app || !environment) return;
+    if (!tenant || !project || !environment) return;
     const request = new AbortController();
     const inputs: PinnedModule[] = JSON.parse(requestKey);
     if (!inputs.length) return;
@@ -60,7 +60,7 @@ export function usePreviewHttpFixtures(modules: UiModule[], scope: ApiArtifactSc
     Promise.all(inputs.map(async ({ id, name, operation }): Promise<Verification> => {
       let lookup = lookups.get(operation.artifactId);
       if (!lookup) {
-        lookup = readApiArtifact({ tenant, app, environment }, operation.artifactId, request.signal);
+        lookup = readApiArtifact({ tenant, project, environment }, operation.artifactId, request.signal);
         lookups.set(operation.artifactId, lookup);
       }
       try {
@@ -76,7 +76,7 @@ export function usePreviewHttpFixtures(modules: UiModule[], scope: ApiArtifactSc
       if (!request.signal.aborted) setVerified({ key, modules });
     });
     return () => request.abort();
-  }, [tenant, app, environment, key, requestKey]);
+  }, [tenant, project, environment, key, requestKey]);
   const fixtures: Record<string, "directory"> = Object.fromEntries((rows ?? []).flatMap(({ id, fixture }) =>
     fixture ? [[id, fixture] as const] : []));
   const issues = modules.flatMap((module) => module.kind === "http" && !module.operation ? [`${module.name} · No approved operation pinned.`] : []);
@@ -95,22 +95,22 @@ function HttpEditor({ module, modules, scope, edit, change }: {
   const [issue, setIssue] = useState<string>();
   const [listIssue, setListIssue] = useState<string>();
   const [refresh, setRefresh] = useState(0);
-  const { tenant, app, environment } = scope ?? {};
+  const { tenant, project, environment } = scope ?? {};
   const pin = module.operation;
   useEffect(() => {
-    if (!tenant || !app || !environment) return;
+    if (!tenant || !project || !environment) return;
     const request = new AbortController();
-    listApiArtifacts({ tenant, app, environment }, request.signal).then((rows) => {
+    listApiArtifacts({ tenant, project, environment }, request.signal).then((rows) => {
       if (!request.signal.aborted) { setArtifacts(rows); setListIssue(undefined); }
     }).catch((error: unknown) => {
       if (!request.signal.aborted) setListIssue(error instanceof Error ? error.message : "Approved API artifacts are unavailable.");
     });
     return () => request.abort();
-  }, [tenant, app, environment, refresh]);
+  }, [tenant, project, environment, refresh]);
   useEffect(() => {
-    if (!tenant || !app || !environment || !activeArtifact) return;
+    if (!tenant || !project || !environment || !activeArtifact) return;
     const request = new AbortController();
-    readApiArtifact({ tenant, app, environment }, activeArtifact, request.signal).then((loaded) => {
+    readApiArtifact({ tenant, project, environment }, activeArtifact, request.signal).then((loaded) => {
       if (!request.signal.aborted) { setDetail(loaded); setIssue(undefined); }
     }).catch((error: unknown) => {
       if (!request.signal.aborted) {
@@ -119,7 +119,7 @@ function HttpEditor({ module, modules, scope, edit, change }: {
       }
     });
     return () => request.abort();
-  }, [tenant, app, environment, activeArtifact, refresh]);
+  }, [tenant, project, environment, activeArtifact, refresh]);
 
   const preview = detail?.artifact.id === activeArtifact ? detail : undefined;
   const operation = preview?.operations.find(({ operationId }) => operationId === activeOperation);

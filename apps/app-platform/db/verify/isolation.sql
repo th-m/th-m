@@ -32,9 +32,9 @@ $$;
 DO $$
 BEGIN
     PERFORM pg_temp.expect_rejection($test$
-        UPDATE apps SET repository_id = '20000000-0000-4000-8000-000000000003'
+        UPDATE projects SET repository_id = '20000000-0000-4000-8000-000000000003'
         WHERE id = '10000000-0000-4000-8000-000000000005'
-    $test$, '23503', 'apps_repository_fk');
+    $test$, '23503', 'projects_repository_fk');
 
     PERFORM pg_temp.expect_rejection($test$
         UPDATE environments SET aws_target_id = '20000000-0000-4000-8000-000000000004'
@@ -125,20 +125,12 @@ BEGIN
         RAISE EXCEPTION 'PUBLIC has an app_platform grant';
     END IF;
 
-    IF (SELECT count(*) FROM pg_class AS relation
+    IF EXISTS (
+        SELECT 1 FROM pg_class AS relation
         JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
-        WHERE namespace.nspname = 'app_platform' AND relation.relkind = 'r' AND relation.relrowsecurity
-          AND relation.relname NOT IN ('environment_graph_drafts', 'environment_graph_promotions',
-                                       'app_data_models', 'environment_data_links', 'ontology_models')
-    ) <> 16 THEN
-        RAISE EXCEPTION 'Expected row-level security on all 16 Phase 1 tables';
-    END IF;
-
-    IF to_regclass('app_platform.ontology_models') IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pg_class
-        WHERE oid = to_regclass('app_platform.ontology_models') AND relrowsecurity
+        WHERE namespace.nspname = 'app_platform' AND relation.relkind = 'r' AND NOT relation.relrowsecurity
     ) THEN
-        RAISE EXCEPTION 'Expected row-level security on ontology models';
+        RAISE EXCEPTION 'Expected row-level security on every app_platform table';
     END IF;
 
     FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'authenticator', 'service_role']
@@ -161,7 +153,7 @@ BEGIN
         END;
         RESET ROLE;
     END LOOP;
-    RAISE NOTICE 'PUBLIC grants absent, row-level security enabled on 16 Phase 1 tables';
+    RAISE NOTICE 'PUBLIC grants absent, row-level security enabled on every app_platform table';
 END
 $$;
 

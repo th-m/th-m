@@ -226,7 +226,7 @@ function DesignLayouts({ document, change }: DesignEditorProps) {
   </>;
 }
 
-function DesignSystemWorkspace({ tenant, app, onActivity }: DesignSystemScope & { onActivity?: (activity: DesignActivity) => void }) {
+function DesignSystemWorkspace({ tenant, project, onActivity }: DesignSystemScope & { onActivity?: (activity: DesignActivity) => void }) {
   const [saved, setSaved] = useState<DesignSystemRevision | null>(null);
   const [document, setDocument] = useState(emptyDesignSystem);
   const [history, setHistory] = useState<number[]>([]);
@@ -242,7 +242,7 @@ function DesignSystemWorkspace({ tenant, app, onActivity }: DesignSystemScope & 
   useEffect(() => { onActivity?.({ dirty, saving }); }, [dirty, onActivity, saving]);
   useEffect(() => {
     const action = new AbortController();
-    readDesignSystem({ tenant, app }, undefined, action.signal).then((result) => {
+    readDesignSystem({ tenant, project }, undefined, action.signal).then((result) => {
       if (action.signal.aborted) return;
       setSaved(result.current);
       setDocument(result.current?.document ?? emptyDesignSystem);
@@ -253,15 +253,15 @@ function DesignSystemWorkspace({ tenant, app, onActivity }: DesignSystemScope & 
       if (!action.signal.aborted) setIssue(error instanceof Error ? error.message : "Design System could not be loaded.");
     }).finally(() => { if (!action.signal.aborted) setLoading(false); });
     return () => action.abort();
-  }, [tenant, app, reload]);
-  useEffect(() => () => { historicalRequest.current?.abort(); }, [tenant, app, reload]);
+  }, [tenant, project, reload]);
+  useEffect(() => () => { historicalRequest.current?.abort(); }, [tenant, project, reload]);
 
   async function save() {
     if (!valid || !dirty || saving) return;
     setSaving(true);
     setIssue(undefined);
     try {
-      const result = await saveDesignSystem({ tenant, app }, { document: valid, expectedRevision: saved?.revision ?? null });
+      const result = await saveDesignSystem({ tenant, project }, { document: valid, expectedRevision: saved?.revision ?? null });
       setSaved(result);
       setHistory((previous) => Array.from(new Set([result.revision, ...previous])));
     } catch (error) {
@@ -277,7 +277,7 @@ function DesignSystemWorkspace({ tenant, app, onActivity }: DesignSystemScope & 
     const request = new AbortController();
     historicalRequest.current = request;
     try {
-      const { current } = await readDesignSystem({ tenant, app }, Number(value), request.signal);
+      const { current } = await readDesignSystem({ tenant, project }, Number(value), request.signal);
       if (!request.signal.aborted) setHistorical(current);
     } catch (error) {
       if (!request.signal.aborted) setIssue(error instanceof Error ? error.message : "Revision could not be loaded.");
@@ -328,5 +328,5 @@ function DesignSystemWorkspace({ tenant, app, onActivity }: DesignSystemScope & 
 }
 
 export function DesignSystemView(props: DesignSystemScope & { onActivity?: (activity: DesignActivity) => void }) {
-  return <DesignSystemWorkspace {...props} key={`${props.tenant}:${props.app}`} />;
+  return <DesignSystemWorkspace {...props} key={`${props.tenant}:${props.project}`} />;
 }

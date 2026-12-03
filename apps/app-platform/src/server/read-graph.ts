@@ -11,8 +11,8 @@ import type {
 export class GraphSelectionNotFound extends Error {}
 
 interface EnvironmentRow {
-  app_id: string;
-  app_slug: string;
+  project_id: string;
+  project_display_name: string;
   nx_project: string;
   repo_path: string;
   environment_id: string;
@@ -86,12 +86,12 @@ async function readObservations(
   return observations;
 }
 
-export async function findGraphApp(sql: postgres.ISql, tenant: string, app: string) {
-  const [scope] = await sql<{ tenant_id: string; app_id: string }[]>`
-    SELECT tenant.id AS tenant_id, app.id AS app_id
+export async function findGraphProject(sql: postgres.ISql, tenant: string, project: string) {
+  const [scope] = await sql<{ tenant_id: string; project_id: string }[]>`
+    SELECT tenant.id AS tenant_id, project.id AS project_id
     FROM app_platform.tenants AS tenant
-    JOIN app_platform.apps AS app ON app.tenant_id = tenant.id
-    WHERE tenant.slug = ${tenant} AND app.slug = ${app}
+    JOIN app_platform.projects AS project ON project.tenant_id = tenant.id
+    WHERE tenant.slug = ${tenant} AND project.id = ${project}
   `;
   if (!scope) throw new GraphSelectionNotFound();
   return scope;
@@ -100,17 +100,17 @@ export async function findGraphApp(sql: postgres.ISql, tenant: string, app: stri
 export async function findGraphEnvironment(
   sql: postgres.ISql,
   tenant: string,
-  app: string,
+  project: string,
   environment: string,
 ) {
   const [context] = await sql<EnvironmentRow[]>`
-    SELECT tenant.id AS tenant_id, app.id AS app_id, app.slug AS app_slug, app.nx_project, app.repo_path,
+    SELECT tenant.id AS tenant_id, project.id AS project_id, project.display_name AS project_display_name, project.nx_project, project.repo_path,
            environment.id AS environment_id, environment.name AS environment_name, environment.active_deployment_id
     FROM app_platform.tenants AS tenant
-    JOIN app_platform.apps AS app ON app.tenant_id = tenant.id
+    JOIN app_platform.projects AS project ON project.tenant_id = tenant.id
     JOIN app_platform.environments AS environment
-      ON environment.tenant_id = tenant.id AND environment.app_id = app.id
-    WHERE tenant.slug = ${tenant} AND app.slug = ${app} AND environment.name = ${environment}
+      ON environment.tenant_id = tenant.id AND environment.project_id = project.id
+    WHERE tenant.slug = ${tenant} AND project.id = ${project} AND environment.name = ${environment}
   `;
   if (!context) throw new GraphSelectionNotFound();
   return context;
@@ -121,17 +121,18 @@ export async function readGraph(sql: postgres.Sql, request: GraphSelection): Pro
     const catalog = await db<TenantChoice[]>`
       SELECT tenant.slug, coalesce((
         SELECT jsonb_agg(jsonb_build_object(
-          'slug', app.slug,
+          'id', project.id,
+          'displayName', project.display_name,
           'environments', coalesce((
             SELECT jsonb_agg(environment.name ORDER BY
               CASE environment.name WHEN 'preview' THEN 0 WHEN 'staging' THEN 1 ELSE 2 END, environment.name)
             FROM app_platform.environments AS environment
-            WHERE environment.tenant_id = app.tenant_id AND environment.app_id = app.id
+            WHERE environment.tenant_id = project.tenant_id AND environment.project_id = project.id
           ), '[]')
-        ) ORDER BY app.slug)
-        FROM app_platform.apps AS app
-        WHERE app.tenant_id = tenant.id
-      ), '[]') AS apps
+        ) ORDER BY project.id)
+        FROM app_platform.projects AS project
+        WHERE project.tenant_id = tenant.id
+      ), '[]') AS projects
       FROM app_platform.tenants AS tenant
       ORDER BY tenant.slug
     `;
@@ -142,16 +143,16 @@ export async function readGraph(sql: postgres.Sql, request: GraphSelection): Pro
       return { catalog, selection: {}, graph: null };
     }
 
-    const app = request.app ? tenant.apps.find((row) => row.slug === request.app) : tenant.apps[0];
-    if (request.app && !app) throw new GraphSelectionNotFound();
-    const environments = app?.environments ?? [];
+    const project = request.project ? tenant.projects.find((row) => row.id === request.project) : tenant.projects[0];
+    if (request.project && !project) throw new GraphSelectionNotFound();
+    const environments = project?.environments ?? [];
     const environment = request.environment ?? environments[0];
     if (request.environment && !environments.includes(request.environment)) throw new GraphSelectionNotFound();
 
-    const selection = { tenant: tenant.slug, app: app?.slug, environment };
-    if (!app || !environment) return { catalog, selection, graph: null };
+    const selection = { tenant: tenant.slug, project: project?.id, environment };
+    if (!project || !environment) return { catalog, selection, graph: null };
 
-    const context = await findGraphEnvironment(db, tenant.slug, app.slug, environment);
+    const context = await findGraphEnvironment(db, tenant.slug, project.id, environment);
 
     const [grants] = await db<{ timestamps: boolean; artifact_inventory: boolean; vector_metadata: boolean }[]>`
       SELECT
@@ -188,7 +189,7 @@ export async function readGraph(sql: postgres.Sql, request: GraphSelection): Pro
       selection,
       graph: {
         tenant: tenant.slug,
-        app: { id: context.app_id, slug: context.app_slug, nxProject: context.nx_project, repoPath: context.repo_path },
+        project: { id: context.project_id, displayName: context.project_display_name, nxProject: context.nx_project, repoPath: context.repo_path },
         environment: {
           id: context.environment_id,
           name: context.environment_name,

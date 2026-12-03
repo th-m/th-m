@@ -25,6 +25,10 @@ const appearances = {
 
 export type GraphTone = keyof typeof appearances;
 
+export const infrastructurePalette = (Object.keys(blockCategories) as BlockCategory[]).map((category) => ({
+  label: blockCategories[category].label, color: appearances[category].color.toLowerCase(),
+}));
+
 const liveCategories: ReadonlyMap<string, BlockCategory> = new Map([
   ["object_bucket", "data"], ["vector_index", "data"], ["deployment", "hosting"],
 ]);

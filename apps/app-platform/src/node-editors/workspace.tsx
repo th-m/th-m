@@ -59,7 +59,7 @@ export function NodeEditorWorkspace({ scope, mode, node, initiallyEditing, nameO
   onBeginEditing?: () => void;
   select?: (id: string) => void;
 }) {
-  const { tenant, app, environment } = scope;
+  const { tenant, project, environment } = scope;
   const { id, name } = node;
   const initialName = useRef(name);
   const [load, setLoad] = useState<Load>();
@@ -77,7 +77,7 @@ export function NodeEditorWorkspace({ scope, mode, node, initiallyEditing, nameO
 
   useEffect(() => {
     const controller = new AbortController();
-    void readNodeEditor({ tenant, app, environment }, id, mode, controller.signal).then(
+    void readNodeEditor({ tenant, project, environment }, id, mode, controller.signal).then(
       (result) => { if (!controller.signal.aborted) setLoad(prepare(result, initialName.current)); },
       (error: Error) => { if (!controller.signal.aborted) setProblem(error.message); },
     );
@@ -85,7 +85,7 @@ export function NodeEditorWorkspace({ scope, mode, node, initiallyEditing, nameO
       controller.abort();
       stackRequest.current?.abort();
     };
-  }, [tenant, app, environment, mode, id, attempt]);
+  }, [tenant, project, environment, mode, id, attempt]);
 
   useEffect(() => {
     if (!nameOnly) workspace.current?.focus({ preventScroll: true });

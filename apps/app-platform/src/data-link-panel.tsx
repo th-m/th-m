@@ -7,7 +7,7 @@ export type EditorActivity = { dirty: boolean; saving: boolean };
 export const idleActivity: EditorActivity = { dirty: false, saving: false };
 
 export function DataLinkPanel({ scope, environment, active, onActivity, nodeId }: {
-  scope: { tenant: string; app: string };
+  scope: { tenant: string; project: string };
   environment?: string;
   nodeId?: string;
   active: boolean;
@@ -77,8 +77,8 @@ export function DataLinkPanel({ scope, environment, active, onActivity, nodeId }
       {issue && <p className="erd-error" role="alert">{issue}</p>}
       {state && <>
         {nodeId && <p className="empty-history">{state.link?.id === nodeId
-          ? state.link.missing ? "This Database link is missing from the saved draft." : "This Database is linked to the shared app ERD."
-          : "This Database is unlinked. You are editing the shared app ERD."}</p>}
+          ? state.link.missing ? "This Database link is missing from the saved draft." : "This Database is linked to the shared project ERD."
+          : "This Database is unlinked. You are editing the shared project ERD."}</p>}
         {state.link ? <p className={state.link.missing ? "erd-error" : "empty-history"}>
           {state.link.missing && <strong>Database block missing · </strong>}{state.link.label}
         </p> : <p className="empty-history">No Database block linked.</p>}

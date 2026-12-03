@@ -4,6 +4,7 @@ import { open } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDocument } from "yaml";
+import { isId } from "../draft-data.ts";
 import {
   isApiArtifactDigest, isApiArtifactId, sampleApiArtifactId, type ApiArtifactDetail, type ApiArtifactScope,
   type ApiArtifactSummary, type ApiJson, type ApiObject, type ApiOperation,
@@ -83,18 +84,18 @@ function parseDirectory(value: unknown): RegistryEntry[] {
   if (!Array.isArray(value) || value.length > 32) throw invalidRegistry();
   const scopes = new Set<string>();
   return value.map((row) => {
-    const { id, label, tenant, app, environment, file, repository, revision, path, sha256 } = asObject(row) ?? {};
+    const { id, label, tenant, project, environment, file, repository, revision, path, sha256 } = asObject(row) ?? {};
     if (
       !isApiArtifactId(id) || id === sampleApiArtifactId || !boundedString(label, 120) ||
-      !boundedString(tenant, 128) || !boundedString(app, 128) || !boundedString(environment, 128) ||
+      !boundedString(tenant, 128) || !isId(project) || !boundedString(environment, 128) ||
       !boundedString(file, 4096) || !isAbsolute(file) ||
       typeof repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository) ||
       typeof revision !== "string" || !/^[0-9a-f]{40}$/.test(revision) ||
       !boundedString(path, 1024) || isAbsolute(path) || path.split("/").some((part) => !part || part === "." || part === "..") ||
       !isApiArtifactDigest(sha256)
     ) throw invalidRegistry();
-    const scope = { tenant, app, environment };
-    const key = JSON.stringify([tenant, app, environment, id]);
+    const scope = { tenant, project, environment };
+    const key = JSON.stringify([tenant, project, environment, id]);
     if (scopes.has(key)) throw invalidRegistry();
     scopes.add(key);
     return { scope, file, artifact: { id, label, sample: false, repository, revision, path, sha256 } };
@@ -122,8 +123,8 @@ export function createApiArtifactHandler({
   assertScope?: (scope: ApiArtifactScope) => Promise<unknown>;
 }) {
   return async (scope: ApiArtifactScope, artifactId?: string): Promise<ApiArtifactSummary[] | ApiArtifactDetail> => {
-    if (![scope.tenant, scope.app, scope.environment].every((value) => boundedString(value, 128))) {
-      throw new ApiArtifactError(400, "A tenant, app, and environment are required.");
+    if (!isId(scope.project) || ![scope.tenant, scope.environment].every((value) => boundedString(value, 128))) {
+      throw new ApiArtifactError(400, "A tenant, project, and environment are required.");
     }
     if (artifactId !== undefined && !isApiArtifactId(artifactId)) {
       throw new ApiArtifactError(400, "Choose an approved API artifact.");
@@ -131,7 +132,7 @@ export function createApiArtifactHandler({
     if (!assertScope) throw new ApiArtifactError(503, "API artifact scope validation is unavailable.");
     await assertScope(scope);
     const entries = (await readDirectory(env.APP_PLATFORM_API_ARTIFACTS_FILE)).filter((entry) =>
-      entry.scope.tenant === scope.tenant && entry.scope.app === scope.app && entry.scope.environment === scope.environment
+      entry.scope.tenant === scope.tenant && entry.scope.project === scope.project && entry.scope.environment === scope.environment
     );
     const available = [sample, ...entries];
     if (artifactId === undefined) return available.map(({ artifact }) => artifact);

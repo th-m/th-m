@@ -12,12 +12,12 @@ export function ApiNodeEditor({ edit, settings, changeSettings, scope }: NodeEdi
   if (!scope?.environment) {
     return <p className="node-editor-empty">Choose an environment to view its API artifacts.</p>;
   }
-  const { tenant, app, environment } = scope;
+  const { tenant, project, environment } = scope;
   const artifactId = isApiArtifactId(settings.artifactId) ? settings.artifactId : "";
   const expectedDigest = isApiArtifactDigest(settings.artifactSha256) ? settings.artifactSha256 : undefined;
   return <ApiArtifactWorkspace
-    key={JSON.stringify([tenant, app, environment])}
-    scope={{ tenant, app, environment }}
+    key={JSON.stringify([tenant, project, environment])}
+    scope={{ tenant, project, environment }}
     artifactId={artifactId}
     expectedDigest={expectedDigest}
     edit={edit}
@@ -36,18 +36,18 @@ function ApiArtifactWorkspace({ scope, artifactId, expectedDigest, edit, onChang
   edit: boolean;
   onChange: (artifact?: ApiArtifactSummary) => void;
 }) {
-  const { tenant, app, environment } = scope;
+  const { tenant, project, environment } = scope;
   const [choices, setChoices] = useState<LoadResult<ApiArtifactSummary[]>>();
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     if (!edit) return;
     const cancellation = new AbortController();
-    listApiArtifacts({ tenant, app, environment }, cancellation.signal).then(
+    listApiArtifacts({ tenant, project, environment }, cancellation.signal).then(
       (value) => { if (!cancellation.signal.aborted) setChoices({ value }); },
       (error: Error) => { if (!cancellation.signal.aborted) setChoices({ error: error.message }); },
     );
     return () => cancellation.abort();
-  }, [tenant, app, environment, edit, refresh]);
+  }, [tenant, project, environment, edit, refresh]);
 
   const options = choices?.value ?? [];
   const selected = options.find(({ id, sha256 }) => id === artifactId && (expectedDigest === undefined || expectedDigest === sha256));
@@ -90,17 +90,17 @@ function ApiArtifactReader({ scope, artifactId, expectedDigest }: {
   artifactId: string;
   expectedDigest?: string;
 }) {
-  const { tenant, app, environment } = scope;
+  const { tenant, project, environment } = scope;
   const [result, setResult] = useState<LoadResult<ApiArtifactDetail>>();
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const cancellation = new AbortController();
-    readApiArtifact({ tenant, app, environment }, artifactId, cancellation.signal).then(
+    readApiArtifact({ tenant, project, environment }, artifactId, cancellation.signal).then(
       (value) => { if (!cancellation.signal.aborted) setResult({ value }); },
       (error: Error) => { if (!cancellation.signal.aborted) setResult({ error: error.message }); },
     );
     return () => cancellation.abort();
-  }, [tenant, app, environment, artifactId, refresh]);
+  }, [tenant, project, environment, artifactId, refresh]);
 
   if (!result) return <p className="node-editor-empty" role="status">Loading API contract…</p>;
   if (result.error !== undefined) return <div className="api-load-message">

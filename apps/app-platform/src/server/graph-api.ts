@@ -11,13 +11,13 @@ import { hasTablerOutline } from "./tabler-assets.ts";
 import { DatabaseChoiceUnavailable, DataLinkConflict, loadDataLink, loadErd, ModelConflict, saveDataLink, saveErd } from "./data-models.ts";
 import { DraftConflict, loadGraphDraft, saveGraphDraft } from "./graph-drafts.ts";
 import { InvalidPromotionDraft, loadPromotions, promoteGraphDraft, PromotionConflict, PromotionNotFound } from "./graph-promotions.ts";
-import { findGraphApp, findGraphEnvironment, GraphSelectionNotFound, readGraph } from "./read-graph.ts";
+import { findGraphProject, findGraphEnvironment, GraphSelectionNotFound, readGraph } from "./read-graph.ts";
 import { createPreviewService, PreviewError } from "./preview-publish.ts";
 import { nodeEditorBodyLimit } from "../node-editor-data.ts";
 import { handleNodeEditor, NodeEditorRequestError } from "./node-editor-api.ts";
 import { NodeEditorConflict } from "./node-editor-store.ts";
 import { parseOntologySave } from "../ontology-data.ts";
-import { listOntology, loadOntology, OntologyConflict, saveOntology } from "./ontology-models.ts";
+import { loadOntology, OntologyConflict, saveOntology } from "./ontology-models.ts";
 import { parseDesignSystemSave } from "../design-system/document.ts";
 import { DesignSystemConflict, readDesignSystem, saveDesignSystem } from "./design-system-store.ts";
 import { ApiArtifactError, createApiArtifactHandler } from "./api-artifacts.ts";
@@ -28,7 +28,7 @@ type FixtureRole = typeof readerRole | typeof draftWriterRole;
 const mangoVoiceProject = "pyigzvmixtyywplntalv";
 const mangoVoiceHost = `db.${mangoVoiceProject}.supabase.co`;
 const workspaceRoot = fileURLToPath(new URL("../../../../", import.meta.url));
-const requestKeys = ["tenant", "app", "environment"] as const;
+const requestKeys = ["tenant", "project", "environment"] as const;
 
 export function parseSelection(params: URLSearchParams): GraphSelection | null {
   const selection: GraphSelection = {};
@@ -37,7 +37,7 @@ export function parseSelection(params: URLSearchParams): GraphSelection | null {
     if (!field || selection[field] !== undefined || !value.trim() || value.length > 128) return null;
     selection[field] = value;
   }
-  if ((selection.app && !selection.tenant) || (selection.environment && !selection.app)) return null;
+  if ((selection.project && (!selection.tenant || !isId(selection.project))) || (selection.environment && !selection.project)) return null;
   return selection;
 }
 
@@ -114,9 +114,9 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
   const previewService = createPreviewService(env);
   let reader: postgres.Sql | undefined;
   let writer: postgres.Sql | undefined;
-  const readApiArtifact = createApiArtifactHandler({ env, assertScope: ({ tenant, app, environment }) => {
+  const readApiArtifact = createApiArtifactHandler({ env, assertScope: ({ tenant, project, environment }) => {
     reader ??= connectGraphDatabase(env);
-    return findGraphEnvironment(reader, tenant, app, environment);
+    return findGraphEnvironment(reader, tenant, project, environment);
   } });
 
   const graphMiddleware: Connect.NextHandleFunction = async (req, res, next) => {
@@ -182,14 +182,6 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       return;
     }
     if (apiArtifacts) url.searchParams.delete("artifact");
-    const modelId = ontology ? url.searchParams.getAll("model") : [];
-    if (modelId.length > 0) {
-      if (modelId.length !== 1 || !isId(modelId[0]) || savingData) {
-        send(400, { error: "Choose a valid ontology model." });
-        return;
-      }
-      url.searchParams.delete("model");
-    }
     const node = nodeEditor ? url.searchParams.getAll("node") : [];
     const mode = nodeEditor ? url.searchParams.getAll("mode") : [];
     const stack = nodeEditor ? url.searchParams.getAll("stack") : [];
@@ -205,7 +197,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
     }
     const selection = parseSelection(url.searchParams);
     if (!selection) {
-      send(400, { error: "Choose a valid tenant, app, and environment." });
+      send(400, { error: "Choose a valid tenant, project, and environment." });
       return;
     }
     try {
@@ -214,15 +206,15 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
         send(200, await readGraph(reader, selection));
         return;
       }
-      const { tenant, app, environment } = selection;
+      const { tenant, project, environment } = selection;
       if (apiArtifacts) {
-        if (!tenant || !app || !environment) throw new DraftRequestError(400, "Choose an environment for the API artifact.");
-        send(200, await readApiArtifact({ tenant, app, environment }, artifact[0]));
+        if (!tenant || !project || !environment) throw new DraftRequestError(400, "Choose an environment for the API artifact.");
+        send(200, await readApiArtifact({ tenant, project, environment }, artifact[0]));
         return;
       }
       if (designSystem) {
-        if (!tenant || !app || environment) throw new DraftRequestError(400, "Choose a tenant and app for the Design System.");
-        const scope = await findGraphApp(reader, tenant, app);
+        if (!tenant || !project || environment) throw new DraftRequestError(400, "Choose a tenant and project for the Design System.");
+        const scope = await findGraphProject(reader, tenant, project);
         writer ??= connectGraphDatabase(env, draftWriterRole);
         if (savingData) {
           const save = parseDesignSystemSave(await readJson(req, draftBodyLimit));
@@ -231,37 +223,38 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
         } else {
           const result = await readDesignSystem(writer, scope, requestedRevision);
           if (requestedRevision !== undefined && !result.current) {
-            throw new DraftRequestError(404, "That Design System revision was not found for this app.");
+            throw new DraftRequestError(404, "That Design System revision was not found for this project.");
           }
           send(200, result);
         }
         return;
       }
       if (ontology) {
-        if (!tenant || !app || environment) throw new DraftRequestError(400, "Choose a tenant and app for the ontology.");
-        const scope = await findGraphApp(reader, tenant, app);
+        if (!tenant || !project || environment) throw new DraftRequestError(400, "Choose a tenant and project for the ontology.");
+        const scope = await findGraphProject(reader, tenant, project);
         writer ??= connectGraphDatabase(env, draftWriterRole);
         if (savingData) {
           const save = parseOntologySave(await readJson(req, draftBodyLimit));
-          if (!save) throw new DraftRequestError(422, "Check the model name, entities, attributes, and relationships.");
+          if (!save) throw new DraftRequestError(422, "Check the project name, entities, relationships, and appearance.");
+          if (save.document.entities.some(({ iconId }) => iconId && !hasTablerOutline(iconId))) {
+            throw new DraftRequestError(422, "Choose an icon from the Tabler catalog.");
+          }
           send(200, await saveOntology(writer, scope, save));
-        } else if (modelId.length) {
-          const saved = await loadOntology(writer, scope, modelId[0]);
-          if (!saved) throw new DraftRequestError(404, "That ontology model was not found for this app.");
-          send(200, saved);
         } else {
-          send(200, await listOntology(writer, scope));
+          const saved = await loadOntology(writer, scope);
+          if (!saved) throw new DraftRequestError(503, "This project’s Ontology has not been initialized.");
+          send(200, saved);
         }
         return;
       }
       if (preview || previewWrite) {
-        if (!tenant || !app || !environment) throw new DraftRequestError(400, "Choose a tenant, app, and environment.");
-        const scope = { tenant, app, environment };
+        if (!tenant || !project || !environment) throw new DraftRequestError(400, "Choose a tenant, project, and environment.");
+        const scope = { tenant, project, environment };
         if (!previewService.matches(scope)) {
           if (preview) { send(200, { state: "unbound" }); return; }
           throw new DraftRequestError(409, "This environment has no verified database binding for Publish.");
         }
-        const appScope = await findGraphEnvironment(reader, tenant, app, environment);
+        const projectScope = await findGraphEnvironment(reader, tenant, project, environment);
         if (preview) { send(200, await previewService.status(scope)); return; }
         const input = await readJson(req, 1024);
         if (!isRecord(input, confirm ? ["revision", "reviewId"] : ["revision"]) || !isDraftRevision(input.revision)
@@ -269,7 +262,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
           throw new DraftRequestError(400, "Choose a saved ERD revision and review.");
         }
         writer ??= connectGraphDatabase(env, draftWriterRole);
-        const saved = await loadErd(writer, appScope);
+        const saved = await loadErd(writer, projectScope);
         if (!saved || saved.revision !== input.revision) throw new DraftRequestError(409, "The saved ERD changed. Reload it and review again.");
         send(confirm ? 202 : 200, confirm
           ? await previewService.confirm(scope, saved, input.reviewId as string)
@@ -277,8 +270,8 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
         return;
       }
       if (model) {
-        if (!tenant || !app || environment) {
-          send(400, { error: "Choose a tenant and app for the ERD." });
+        if (!tenant || !project || environment) {
+          send(400, { error: "Choose a tenant and project for the ERD." });
           return;
         }
         const save = savingData ? parseErdSave(await readJson(req, draftBodyLimit)) : null;
@@ -286,25 +279,25 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
         if (save?.document.tables.some(({ iconId }) => iconId && !hasTablerOutline(iconId))) {
           throw new DraftRequestError(400, "Choose an icon from the Tabler outline catalog.");
         }
-        const scope = await findGraphApp(reader, tenant, app);
+        const scope = await findGraphProject(reader, tenant, project);
         writer ??= connectGraphDatabase(env, draftWriterRole);
         send(200, save ? await saveErd(writer, scope, save) : await loadErd(writer, scope));
         return;
       }
-      if (!tenant || !app || !environment) {
-        send(400, { error: "Design graphs require a tenant, app, and environment." });
+      if (!tenant || !project || !environment) {
+        send(400, { error: "Design graphs require a tenant, project, and environment." });
         return;
       }
       if (nodeEditor) {
-        const scope = await findGraphEnvironment(reader, tenant, app, environment);
+        const scope = await findGraphEnvironment(reader, tenant, project, environment);
         writer ??= connectGraphDatabase(env, draftWriterRole);
         send(200, await handleNodeEditor({
-          reader, writer, scope, selection: { tenant, app, environment }, nodeId: node[0],
+          reader, writer, scope, selection: { tenant, project, environment }, nodeId: node[0],
           mode: mode[0] === "live" || mode[0] === "draft" ? mode[0] : undefined,
           stackId: stack[0], workspaceRoot, body: savingData ? await readJson(req, nodeEditorBodyLimit) : undefined,
           readApprovedArtifact: async (id) => {
             try {
-              const detail = await readApiArtifact({ tenant, app, environment }, id);
+              const detail = await readApiArtifact({ tenant, project, environment }, id);
               return Array.isArray(detail) ? undefined : detail;
             } catch (error) {
               if (error instanceof ApiArtifactError && error.status === 404) return undefined;
@@ -317,7 +310,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       if (dataLink) {
         const save = savingData ? parseDataLinkSave(await readJson(req, 1024)) : null;
         if (savingData && !save) throw new DraftRequestError(400, "Choose a saved Database block or clear the link.");
-        const scope = await findGraphEnvironment(reader, tenant, app, environment);
+        const scope = await findGraphEnvironment(reader, tenant, project, environment);
         writer ??= connectGraphDatabase(env, draftWriterRole);
         send(200, save ? await saveDataLink(writer, scope, save) : await loadDataLink(writer, scope));
         return;
@@ -328,7 +321,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       if (promoting && promotionRevision === null) {
         throw new DraftRequestError(400, "Choose a saved revision to promote.");
       }
-      const scope = await findGraphEnvironment(reader, tenant, app, environment);
+      const scope = await findGraphEnvironment(reader, tenant, project, environment);
       writer ??= connectGraphDatabase(env, draftWriterRole);
       if (promotionRevision !== null) {
         send(200, await promoteGraphDraft(writer, scope, promotionRevision));
@@ -355,7 +348,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       } else if (error instanceof OntologyConflict) {
         send(409, { error: "A newer model revision is saved. Reload the model before saving again." });
       } else if (ontology && error instanceof postgres.PostgresError && error.code === "23505") {
-        send(409, { error: "An ontology model with this name already exists in this app." });
+        send(409, { error: "An ontology model with this name already exists in this project." });
       } else if (ontology && error instanceof postgres.PostgresError && error.code === "42P01") {
         send(503, { error: "Ontology storage is unavailable in this database." });
       } else if (ontology && error instanceof postgres.PostgresError && error.code === "23514") {
@@ -375,7 +368,7 @@ export function createFixtureGraphHandler(env: Record<string, string>) {
       } else if (promotions && error instanceof postgres.PostgresError && error.code === "42P01") {
         send(503, { error: "Promotion storage is unavailable. Apply the promotion migration to this fixture database." });
       } else if (error instanceof GraphSelectionNotFound) {
-        send(404, { error: "That app or environment was not found for the selected tenant." });
+        send(404, { error: "That project or environment was not found for the selected tenant." });
       } else if (preview || previewWrite) {
         send(503, { error: "The configured database could not be reached. Check its binding and try again." });
       } else {

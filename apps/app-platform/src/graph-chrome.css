@@ -15,9 +15,10 @@
 .workspace .inspector { background: #151e2d; }
 .workspace .inspector .workspace-bar { background: #151e2d; border-bottom-color: transparent; }
 .workspace .inspector .workspace-bar svg { color: #a8d3f2; }
-.workspace .graph-card[data-tone], .workspace .erd-card[data-tone], .workspace .editor-dock button[data-tone] {
-  border-color: color-mix(in srgb, var(--graph-tone) 35%, #29364d);
-  background: color-mix(in srgb, var(--graph-tone) 8%, #192438);
+.workspace .graph-card[data-tone], .workspace .erd-card[data-tone], .workspace .editor-dock button[data-tone],
+.workspace .ontology-pill[data-tinted="true"], .workspace .ontology-swatch {
+  border-color: color-mix(in srgb, var(--graph-tone, #a6bad7) 35%, #29364d);
+  background: color-mix(in srgb, var(--graph-tone, #a6bad7) 8%, #192438);
 }
 .workspace .editor-dock button[data-tone][aria-expanded="true"] { border-color: var(--graph-tone); }
 .workspace .react-flow__node.selected :is(.graph-card, .erd-card) {

@@ -1,7 +1,6 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GraphGlyph, NodeIcon } from "./graph-chrome";
-import type { ErdTable } from "./erd-data";
 import { prepareTablerIndex, searchTabler, tablerAssetRoot } from "./table-icon-search";
 import type { TablerIconEntry, TablerIndex } from "./table-icon-search";
 
@@ -30,14 +29,21 @@ export function useTablerIndex() {
 }
 
 type CatalogState = ReturnType<typeof useTablerIndex>;
-type IconControl = { table: ErdTable; icon: string; queryKey: string; catalog: CatalogState; onChoose: (id?: string) => void };
+type IconControl = {
+  subject: { name: string; iconId?: string };
+  kind: "table" | "entity";
+  icon: string;
+  queryKey: string;
+  catalog: CatalogState;
+  onChoose: (id?: string) => void;
+};
 
-function TableIconDialog({ table, icon, queryKey, catalog, onChoose, close }: IconControl & { close: () => void }) {
+function IconDialog({ subject, kind, icon, queryKey, catalog, onChoose, close }: IconControl & { close: () => void }) {
   const [override, setOverride] = useState(() => sessionQueries.get(queryKey));
   const [page, setPage] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const query = override ?? table.name;
+  const query = override ?? subject.name;
   const results = useMemo(() => catalog.index ? searchTabler(catalog.index, query) : [], [catalog.index, query]);
   const visible = results.slice(page * pageSize, (page + 1) * pageSize);
   const pages = Math.ceil(results.length / pageSize);
@@ -58,12 +64,12 @@ function TableIconDialog({ table, icon, queryKey, catalog, onChoose, close }: Ic
   }
 
   return (
-    <dialog ref={dialog} className="promotion-dialog icon-dialog" aria-labelledby="table-icon-title"
+    <dialog ref={dialog} className="promotion-dialog icon-dialog" aria-labelledby="tabler-icon-title"
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); dismiss(); } }}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}>
       <div className="icon-dialog-header">
         <NodeIcon tone="database" icon={icon} />
-        <div><h2 id="table-icon-title">Choose table icon</h2><p>{table.name}</p></div>
+        <div><h2 id="tabler-icon-title">Choose {kind} icon</h2><p>{subject.name}</p></div>
         <button className="draft-button palette-close" type="button" aria-label="Close icon picker" onClick={dismiss}><X size={16} aria-hidden="true" /></button>
       </div>
       <div className="palette-search icon-search">
@@ -77,14 +83,14 @@ function TableIconDialog({ table, icon, queryKey, catalog, onChoose, close }: Ic
       <div className="draft-actions icon-options">
         {override !== undefined && <button className="draft-button" type="button" onClick={() => {
           sessionQueries.delete(queryKey); setOverride(undefined); setPage(0); search.current?.focus();
-        }}>Use table name</button>}
-        <button className="draft-button" type="button" disabled={!table.iconId} onClick={() => choose()}>Use automatic icon</button>
+        }}>Use {kind} name</button>}
+        <button className="draft-button" type="button" disabled={!subject.iconId} onClick={() => choose()}>Use automatic icon</button>
       </div>
       {catalog.error ? <p role="alert">The icon catalog could not load. <button className="draft-button" type="button" onClick={catalog.retry}>Retry</button></p>
         : !catalog.index ? <p role="status">Loading icons…</p>
         : visible.length === 0 ? <p role="status">No matching icons.</p>
         : <div className="icon-results" aria-label="Matching icons">
-          {visible.map((id) => <button key={id} type="button" className="icon-result" aria-pressed={table.iconId === id}
+          {visible.map((id) => <button key={id} type="button" className="icon-result" aria-pressed={subject.iconId === id}
             onClick={() => choose(id)}><GraphGlyph id={id} /><span>{id}</span></button>)}
         </div>}
       {pages > 1 && <div className="draft-actions icon-options">
@@ -96,12 +102,12 @@ function TableIconDialog({ table, icon, queryKey, catalog, onChoose, close }: Ic
   );
 }
 
-export function TableIconControl(props: IconControl) {
+export function IconPickerControl(props: IconControl) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return <>
     <button ref={trigger} type="button" className="draft-button" aria-haspopup="dialog"
       onClick={() => setOpen(true)}>Choose icon</button>
-    {open && <TableIconDialog {...props} close={() => { setOpen(false); trigger.current?.focus(); }} />}
+    {open && <IconDialog {...props} close={() => { setOpen(false); trigger.current?.focus(); }} />}
   </>;
 }

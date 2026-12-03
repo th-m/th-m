@@ -1,8 +1,9 @@
+import { atlasProjectId, juniperProjectId } from "./fixture-projects";
 import assert from "node:assert/strict";
 import postgres from "postgres";
 import { readGraph } from "../src/server/read-graph.ts";
 
-const preview = { tenant: "atlas-demo", app: "docs-web", environment: "preview" } as const;
+const preview = { tenant: "atlas-demo", project: atlasProjectId, environment: "preview" } as const;
 const previewBucket = "10000000-0000-4000-8000-000000000061";
 
 export async function verifyResourceObservations(socketDirectory: string, migrated = true) {
@@ -32,8 +33,8 @@ export async function verifyResourceObservations(socketDirectory: string, migrat
     for (const request of [
       { ...preview, environment: "staging" },
       { ...preview, environment: "production" },
-      { tenant: "juniper-demo", app: "studio-web", environment: "preview" },
-      { tenant: "juniper-demo", app: "studio-web", environment: "production" },
+      { tenant: "juniper-demo", project: juniperProjectId, environment: "preview" },
+      { tenant: "juniper-demo", project: juniperProjectId, environment: "production" },
     ]) {
       const result = await readGraph(reader, request);
       assert.ok(result.graph);

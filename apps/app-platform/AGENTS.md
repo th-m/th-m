@@ -33,7 +33,8 @@ The server uses the same CA file for the writer connection.
 
 The Database publisher binds one disposable or hosted non-production target
 using the server-only `APP_PLATFORM_PREVIEW_*` settings. Set
-`APP_PLATFORM_PREVIEW_ENVIRONMENT=staging` to bind Atlas docs-web Staging.
+`APP_PLATFORM_PREVIEW_PROJECT=10000000-0000-4000-8000-000000000005` and
+`APP_PLATFORM_PREVIEW_ENVIRONMENT=staging` to bind Atlas Ogentic Platform Staging.
 Without that setting, the binding applies to Preview. Use the isolated
 target's own database credentials and target ID. The MangoVoice base project
 serves the fixture control plane.
@@ -41,16 +42,16 @@ serves the fixture control plane.
 The Apps API node includes a synthetic OpenAPI sample. To load another
 approved generated contract, set the server-only
 `APP_PLATFORM_API_ARTIFACTS_FILE` to an absolute path outside the checkout.
-Use a JSON array with `id`, `label`, `tenant`, `app`, `environment`, `file`,
-`repository`, `revision`, `path`, and `sha256` in each entry. Use the three
-fixture slugs, the absolute path of the local YAML, the `owner/repository`
+Use a JSON array with `id`, `label`, `tenant`, `project`, `environment`, `file`,
+`repository`, `revision`, `path`, and `sha256` in each entry. Use the tenant slug,
+project UUID, and environment name. Supply the absolute path of the local YAML, the `owner/repository`
 name, the full source commit, the repository-relative artifact path, and the
 SHA-256 digest of the approved bytes. Keep private artifacts and their manifest
 outside the source tree. The service pipeline owns generation.
 
-Apply the reviewed Design System migration to the fixture database before
-saving app-level assets. Use the SQL and HTTP checks to verify immutable
-revisions and fixture writer grants.
+Follow the [Project cutover runbook](project-cutover.md) for fixture setup,
+reviewed Ontology merges, and coordinated server and database rollout. Use the
+SQL and HTTP checks to verify immutable revisions and fixture writer grants.
 
 ## Required Verification Parameters Within Nested Context
 
