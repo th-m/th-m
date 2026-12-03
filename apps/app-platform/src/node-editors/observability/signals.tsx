@@ -7,14 +7,14 @@ import {
 } from "./settings";
 import type { LogLevel, MetricDefinition, MetricUnit } from "./settings";
 
-type Props = Pick<NodeEditorProps, "edit" | "settings" | "changeSettings">;
+type Props = Pick<NodeEditorProps, "edit" | "settings" | "changeSettings" | "mode">;
 type DefinitionChange = Partial<Pick<MetricDefinition, "name" | "unit" | "dimensions">>;
 
-export function MetricsCharts({ settings }: Props) {
+export function MetricsCharts({ settings, mode }: Props) {
   const [selected, setMetric] = useState("RequestCount");
   const [operation, setOperation] = useState("All operations");
   const [selectedUnit, setUnit] = useState<MetricUnit>();
-  const [source, setSource] = useState("sample");
+  const [source, setSource] = useState(mode === "live" ? "observed" : "sample");
   const metrics = [...new Set([...Object.keys(sampleMetrics), ...readMetrics(settings).map(({ name }) => name).filter(Boolean)])];
   const metric = metrics.includes(selected) ? selected : metrics[0];
   const sample = Object.hasOwn(sampleMetrics, metric) ? sampleMetrics[metric] : undefined;
@@ -88,11 +88,11 @@ export function MetricDefinitions({ edit, settings, changeSettings }: Props) {
   </section>;
 }
 
-export function LoggerEvents({ settings }: Props) {
+export function LoggerEvents({ settings, mode }: Props) {
   const [levelFilter, setFilter] = useState<LogLevel | "">("");
   const [query, setQuery] = useState("");
   const [selection, select] = useState("");
-  const [source, setSource] = useState("sample");
+  const [source, setSource] = useState(mode === "live" ? "observed" : "sample");
   const { level, fields } = readLogSettings(settings);
   const records = filteredSampleLogs(level, fields, levelFilter, query);
   const active = records.find(({ id }) => id === selection) ?? records[0];

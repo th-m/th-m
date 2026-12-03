@@ -1,24 +1,39 @@
 import { useState } from "react";
 import type { NodeEditorProps } from "../contract";
 import { SampleWidget } from "./chart";
+import { useLinkedMetrics } from "./linked-metrics";
 import { maxWidgets, moveWidget, readWidgets } from "./settings";
 import type { DashboardWidget } from "./settings";
 
-type Props = Pick<NodeEditorProps, "edit" | "settings" | "changeSettings" | "node">;
-type WidgetChange = Partial<Pick<DashboardWidget, "title" | "type" | "width" | "metric" | "computeId">>;
+type Props = Pick<NodeEditorProps, "edit" | "settings" | "changeSettings" | "node" | "scope" | "mode">;
+type WidgetChange = Partial<Pick<DashboardWidget, "title" | "type" | "width" | "metric" | "metricNodeId" | "computeId">>;
+type MetricChoice = { value: string; metric: string; nodeId: string; label: string };
 
-function WidgetFields({ widget, computes, change }: {
+function WidgetFields({ widget, computes, metrics, change }: {
   widget: DashboardWidget;
   computes: { id: string; name: string }[];
+  metrics: MetricChoice[];
   change: (values: WidgetChange) => void;
 }) {
   const missingCompute = widget.computeId && !computes.some(({ id }) => id === widget.computeId);
+  const selectedMetric = widget.metricNodeId ? `${widget.metricNodeId}:${widget.metric}` : "";
+  const missingMetric = !!selectedMetric && !metrics.some(({ value }) => value === selectedMetric);
   return <div className="observability-controls">
     <label>Title<input value={widget.title} maxLength={96} onChange={(event) => change({ title: event.target.value })} /></label>
     <label>Display<select value={widget.type} onChange={(event) => change({ type: event.target.value as DashboardWidget["type"] })}>
       <option value="chart">Time series</option><option value="table">Data table</option>
     </select></label>
-    <label>Metric name<input value={widget.metric} maxLength={96} onChange={(event) => change({ metric: event.target.value })} /></label>
+    {(metrics.length > 0 || selectedMetric) && <label>Metric definition<select value={selectedMetric} onChange={(event) => {
+      const choice = metrics.find(({ value }) => value === event.target.value);
+      if (choice) change({ metricNodeId: choice.nodeId, metric: choice.metric });
+      else change({ metricNodeId: "" });
+    }}>
+      <option value="">Manual metric name</option>
+      {missingMetric && <option value={selectedMetric}>{widget.metric} · Definition unavailable</option>}
+      {metrics.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+    </select></label>}
+    {!selectedMetric && <label>Metric name<input value={widget.metric} maxLength={96}
+      onChange={(event) => change({ metric: event.target.value })} /></label>}
     <label>Compute<select value={widget.computeId} onChange={(event) => change({ computeId: event.target.value })}>
       <option value="">Unbound</option>
       {missingCompute && <option value={widget.computeId}>Missing connection</option>}
@@ -30,13 +45,20 @@ function WidgetFields({ widget, computes, change }: {
   </div>;
 }
 
-export function DashboardLayout({ edit, settings, changeSettings, node }: Props) {
+export function DashboardLayout({ edit, settings, changeSettings, node, scope, mode }: Props) {
   const [dragging, setDragging] = useState("");
   const [hover, setHover] = useState("");
   const [announcement, setAnnouncement] = useState("");
+  const [source, setSource] = useState(mode === "live" ? "observed" : "sample");
   const widgets = readWidgets(settings);
   const connections = [...new Map([...node.inputs, ...node.outputs].map((row) => [row.id, row] as const)).values()];
   const computes = connections.filter(({ type }) => type === "Compute");
+  const metricNodes = connections.filter(({ type }) => type === "Metrics");
+  const definitions = useLinkedMetrics(metricNodes.map(({ id }) => id), scope, mode);
+  const metricChoices = definitions.choices.map(({ nodeId, name }) => ({
+    value: `${nodeId}:${name}`, metric: name, nodeId,
+    label: `${metricNodes.find(({ id }) => id === nodeId)?.name ?? "Metrics"} · ${name}`,
+  }));
   const tracerBound = connections.some(({ type }) => type === "Tracer");
   const save = (next: DashboardWidget[]) => changeSettings({ ...settings, widgets: next });
 
@@ -48,9 +70,12 @@ export function DashboardLayout({ edit, settings, changeSettings, node }: Props)
   }
 
   function add() {
+    const names = new Set(widgets.map(({ title }) => title));
+    let position = widgets.length + 1;
+    while (names.has(`Widget ${position}`)) position++;
     const next: DashboardWidget = {
-      id: crypto.randomUUID(), title: `Widget ${widgets.length + 1}`, type: "chart",
-      width: 1, metric: "RequestCount", computeId: "",
+      id: crypto.randomUUID(), title: `Widget ${position}`, type: "chart",
+      width: 1, metric: "", computeId: "",
     };
     save([...widgets, next]);
     setAnnouncement(`Added ${next.title}.`);
@@ -69,11 +94,20 @@ export function DashboardLayout({ edit, settings, changeSettings, node }: Props)
       {edit && <button type="button" className="draft-button" disabled={widgets.length >= maxWidgets} onClick={add}>Add widget</button>}
     </div>
     {!widgets.length && <p className="observability-muted">No explorer widgets are saved.</p>}
+    {!!widgets.length && <div className="observability-controls"><label>Data source
+      <select value={source} onChange={(event) => setSource(event.target.value)}>
+        <option value="sample">Sample</option><option value="observed">Observed</option>
+      </select>
+    </label></div>}
+    {edit && definitions.pending && <p className="observability-muted" role="status">Loading linked metric definitions…</p>}
+    {edit && !definitions.pending && !!definitions.missing &&
+      <p className="observability-muted" role="status">Some linked metric definitions are unavailable.</p>}
     <p className="observability-sr" aria-live="polite">{announcement}</p>
     {widgets.length > 0 && <div className="observability-widgets">
       {widgets.map((widget, index) => {
         const title = widget.title || `Widget ${index + 1}`;
         const compute = computes.find(({ id }) => id === widget.computeId);
+        const metricLabel = widget.metricNodeId ? metricChoices.find(({ value }) => value === `${widget.metricNodeId}:${widget.metric}`)?.label : "";
         function update(values: WidgetChange) {
           save(widgets.map((item) => item.id === widget.id ? { ...item, ...values } : item));
         }
@@ -104,9 +138,13 @@ export function DashboardLayout({ edit, settings, changeSettings, node }: Props)
               }}>Move</button>}
           </div>
           {widget.computeId && <p className="observability-muted">{compute?.name ?? "Selected Compute connection is missing"}</p>}
-          <SampleWidget metric={widget.metric} type={widget.type} />
+          {widget.metric && <p className="observability-muted">{metricLabel || widget.metric}
+            {widget.metricNodeId && !metricLabel && (definitions.pending ? " · Loading definition" : " · Definition unavailable")}
+          </p>}
+          {source === "sample" ? <SampleWidget metric={widget.metric} type={widget.type} />
+            : <p className="observability-muted" role="status">{widget.metric ? "No observed points are available." : "Choose a metric to configure this widget."}</p>}
           {edit && <>
-            <details><summary>Widget settings</summary><WidgetFields widget={widget} computes={computes} change={update} /></details>
+            <details><summary>Widget settings</summary><WidgetFields widget={widget} computes={computes} metrics={metricChoices} change={update} /></details>
             <div className="observability-actions">
               <button type="button" className="draft-button" disabled={index === 0} aria-label={`Move ${title} earlier`}
                 onClick={() => move(widget.id, index - 1)}>Earlier</button>

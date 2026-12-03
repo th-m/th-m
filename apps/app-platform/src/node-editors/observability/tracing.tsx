@@ -3,7 +3,7 @@ import type { NodeEditorProps } from "../contract";
 import { SampleNotice } from "./chart";
 import { sampleSpans } from "./examples";
 
-type Props = Pick<NodeEditorProps, "edit" | "settings" | "changeSettings">;
+type Props = Pick<NodeEditorProps, "edit" | "settings" | "changeSettings" | "mode">;
 const spanEnd = Math.max(...sampleSpans.map((span) => span.start + span.duration));
 
 function parentName(parent: string | null) {
@@ -11,8 +11,8 @@ function parentName(parent: string | null) {
   return sampleSpans.find(({ id }) => id === parent)?.name ?? "Missing parent span";
 }
 
-export function TraceWaterfall({ settings }: Props) {
-  const [source, setSource] = useState("sample");
+export function TraceWaterfall({ settings, mode }: Props) {
+  const [source, setSource] = useState(mode === "live" ? "observed" : "sample");
   const [selected, setSelected] = useState<string>("root");
   const active = sampleSpans.find(({ id }) => id === selected) ?? sampleSpans[0];
   return <section className="observability-panel" aria-label="Trace waterfall">

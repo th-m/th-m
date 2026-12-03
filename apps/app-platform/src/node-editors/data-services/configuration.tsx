@@ -1,11 +1,15 @@
 import { useState } from "react";
 import type { NodeSettings } from "../../node-editor-data";
+import { displayName } from "../../graph-model";
+import type { NodeEditorProps } from "../contract";
 import { RelationDiagram } from "../ui";
+import { projectSettingDesign, secretReference, secretReferenceInput } from "./config-data";
+import type { SettingValue } from "./config-data";
 import {
   ChoiceField, displaySetting, FlagField, NumberField, ServiceFacts, TextField,
 } from "./controls";
 import type { ServiceProps } from "./controls";
-import { settingText } from "./settings";
+import { isStructuredSettingValue, settingText } from "./settings";
 
 export function EmailEditor({ settings, edit, changeSettings }: ServiceProps) {
   const sender = settingText(settings, "sender");
@@ -19,10 +23,10 @@ export function EmailEditor({ settings, edit, changeSettings }: ServiceProps) {
       <ServiceFacts entries={[
         ["From", sender || senderRef || "Sender unconfigured"],
         ["Verification", sender || senderRef ? "No verification recorded" : "Sender missing"],
-        ["Subject", subject || "Welcome to the workspace"],
+        ["Subject", typeof settings.subject === "string" ? subject || "Empty subject" : "Welcome to the workspace"],
       ]} />
       <article className="service-mail">
-        <p>{body || "Your workspace is ready. This is a sample notification."}</p>
+        <p>{typeof settings.body === "string" ? body : "Your workspace is ready. This is a sample notification."}</p>
       </article>
     </section>
     {edit && <section className="service-pane">
@@ -35,29 +39,26 @@ export function EmailEditor({ settings, edit, changeSettings }: ServiceProps) {
   </div>;
 }
 
-type SettingValue = string | number | boolean;
-type EnvironmentOverride = { environment: string; value: SettingValue };
-
-function savedOverrides(settings: NodeSettings): EnvironmentOverride[] {
-  const { overrides } = settings;
-  if (!Array.isArray(overrides)) return [];
-  return overrides.flatMap((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
-    if (typeof item.environment !== "string") return [];
-    const value = item.value;
-    return typeof value === "string" || typeof value === "number" || typeof value === "boolean"
-      ? [{ environment: item.environment, value }] : [];
-  });
-}
-
-function shownValue(value: unknown) {
-  if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return "Unavailable";
+function shownValue(value: unknown, type: string) {
+  if (type === "json") {
+    return isStructuredSettingValue(value) && typeof value === "string"
+      ? <code style={{ overflowWrap: "anywhere" }}>{JSON.stringify(JSON.parse(value))}</code>
+      : "Unavailable";
+  }
+  if (typeof value !== type) return "Unavailable";
   return value === "" ? "Empty string" : String(value);
 }
 
-function valueForType(type: string | undefined): SettingValue {
-  if (type === "boolean") return false;
-  if (type === "json") return "{}";
+function valueForType(type: string, existing?: NodeSettings[string]): SettingValue {
+  if (type === "boolean") return existing === true || existing === "true";
+  if (type === "json") return typeof existing === "string" && isStructuredSettingValue(existing) ? existing : "{}";
+  if (type === "number") {
+    if (typeof existing === "number") return existing;
+    if (typeof existing === "string" && existing.trim() && Number.isFinite(Number(existing))) return Number(existing);
+  }
+  if (type === "string" && (typeof existing === "string" || typeof existing === "boolean" || typeof existing === "number")) {
+    return String(existing);
+  }
   return "";
 }
 
@@ -81,11 +82,17 @@ function AppValueField({ label, value, type, change }: {
   }
 }
 
-export function AppSettingEditor({ settings, edit, changeSettings }: ServiceProps) {
+export function AppSettingEditor({ settings, edit, changeSettings, scope }: ServiceProps & Pick<NodeEditorProps, "scope">) {
   const [newEnvironment, setNewEnvironment] = useState("");
   const key = settingText(settings, "key");
   const type = settingText(settings, "valueType") || "string";
-  const overrides = savedOverrides(settings);
+  const environment = scope?.environment;
+  const { overrides, defaultValue, environmentValue, environmentOverride } = projectSettingDesign(settings, environment);
+  const environmentLabel = environment ? displayName(environment) : null;
+  const environmentFacts: Parameters<typeof ServiceFacts>[0]["entries"] = environmentLabel ? [
+    [`Design value for ${environmentLabel}`, shownValue(environmentValue, type)],
+    ["Design source", environmentOverride ? `${environmentLabel} override` : "Default design value"],
+  ] : [];
   const update = (name: string, value: NodeSettings[string]) => changeSettings({ ...settings, [name]: value });
   const validEnvironment = /^[A-Za-z_][\w-]{0,99}$/.test(newEnvironment) &&
     !overrides.some(({ environment }) => environment === newEnvironment) && overrides.length < 20;
@@ -94,15 +101,15 @@ export function AppSettingEditor({ settings, edit, changeSettings }: ServiceProp
       <h3>Value summary</h3>
       <ServiceFacts entries={[
         ["Key", key],
-        ["Design value", shownValue(settings.value)],
-        ["Source", Object.hasOwn(settings, "value") ? edit ? "Current draft" : "Saved design" : "No design value recorded"],
+        ["Default design value", shownValue(defaultValue, type)],
+        ...environmentFacts,
         ["Effective value", "No runtime value recorded"],
       ]} />
       {!!overrides.length && <table className="service-table">
         <caption>{edit ? "Draft environment overrides" : "Saved environment overrides"}</caption>
         <thead><tr><th scope="col">Environment</th><th scope="col">Design value</th></tr></thead>
         <tbody>
-          {overrides.map(({ environment, value }) => <tr key={environment}><td>{environment}</td><td>{shownValue(value)}</td></tr>)}
+          {overrides.map(({ environment, value }) => <tr key={environment}><td>{environment}</td><td>{shownValue(value, type)}</td></tr>)}
         </tbody>
       </table>}
     </section>
@@ -112,8 +119,8 @@ export function AppSettingEditor({ settings, edit, changeSettings }: ServiceProp
       <TextField label="Description" value={settingText(settings, "description")} limit={1_024} change={(value) => update("description", value)} />
       <ChoiceField label="Value type" value={type} options={["string", "number", "boolean", "json"]}
         change={(valueType) => changeSettings({
-          ...settings, valueType, value: valueForType(valueType),
-          overrides: overrides.map(({ environment }) => ({ environment, value: valueForType(valueType) })),
+          ...settings, valueType, value: valueForType(valueType, defaultValue),
+          overrides: overrides.map(({ environment, value }) => ({ environment, value: valueForType(valueType, value) })),
         })} />
       <AppValueField label="Non-sensitive value" type={type} value={settings.value} change={(value) => update("value", value)} />
       {overrides.map(({ environment, value }) => <div key={environment} className="service-inline">
@@ -154,11 +161,35 @@ export function SecretBindings({ node, settings }: ServiceProps) {
     <section className="service-pane">
       <h3>{item?.label || node.name}</h3>
       <ServiceFacts entries={selected === "secret"
-        ? [["Provider reference", settingText(settings, "providerRef")], ["Recorded consumers", String(outgoing.length)]]
+        ? [["Provider reference", shownSecretReference(settings)], ["Recorded consumers", String(outgoing.length)]]
         : [["Connection", item?.detail]]} />
       <h4>Rotation and versions</h4>
       <p className="service-muted">No recorded rotation or version metadata is available.</p>
     </section>
+  </div>;
+}
+
+function shownSecretReference(settings: NodeSettings) {
+  const reference = secretReference(settings);
+  if (reference === "invalid") return "Invalid Secrets Manager reference";
+  if (reference === "missing") return "No provider reference recorded";
+  return reference.arn;
+}
+
+function SecretReferenceField({ value, change }: { value: string; change: (value: string) => void }) {
+  const [input, setInput] = useState(value);
+  const invalid = !!input.trim() && !secretReferenceInput(input);
+  return <div className="service-field">
+    <label className="service-field"><span>AWS Secrets Manager ARN</span>
+      <input value={input} maxLength={600} autoComplete="off" spellCheck={false} aria-invalid={invalid}
+        onChange={(event) => {
+          const next = event.target.value;
+          setInput(next);
+          const ref = secretReferenceInput(next);
+          if (ref !== value) change(ref);
+        }} />
+    </label>
+    {invalid && <p className="service-muted">Enter a Secrets Manager ARN.</p>}
   </div>;
 }
 
@@ -177,8 +208,8 @@ export function SecretSettings({ settings, edit, changeSettings }: ServiceProps)
           } else delete updated.providerRef;
           changeSettings(updated);
         }} />
-      {mode === "existing" ? <TextField label="AWS Secrets Manager ARN" value={settingText(settings, "providerRef")}
-        change={(value) => changeSettings({ ...settings, providerRef: value })} limit={600} />
+      {mode === "existing" ? <SecretReferenceField value={secretReferenceInput(settingText(settings, "providerRef"))}
+        change={(providerRef) => changeSettings({ ...settings, providerRef })} />
         : <>
           <TextField label="Managed secret name" value={settingText(settings, "secretName")}
             change={(value) => changeSettings({ ...settings, secretName: value })} limit={512} />
@@ -188,7 +219,7 @@ export function SecretSettings({ settings, edit, changeSettings }: ServiceProps)
       <FlagField label="Allow runtime write" checked={settings.allowRuntimeWrite === true}
         change={(value) => changeSettings({ ...settings, allowRuntimeWrite: value })} />
     </> : <ServiceFacts entries={[["Mode", settingText(settings, "mode")], ["Name", settingText(settings, "secretName")],
-      ["Provider reference", settingText(settings, "providerRef")], ["Generate on first deploy", displaySetting(settings, "generate")],
+      ["Provider reference", shownSecretReference(settings)], ["Generate on first deploy", displaySetting(settings, "generate")],
       ["Allow runtime write", displaySetting(settings, "allowRuntimeWrite")]]} />}
   </section>;
 }

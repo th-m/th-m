@@ -247,7 +247,7 @@ export function NodeEditorWorkspace({ scope, mode, node, initiallyEditing, nameO
       <fieldset className="node-editor-content" disabled={saving || loadingStack}>
         <legend className="visually-hidden">{kind} workspace</legend>
         <SpecializedEditor kind={kind} edit={editingFields} node={currentNode}
-          settings={settings ?? emptySettings} changeSettings={changeSettings}
+          settings={settings ?? emptySettings} changeSettings={changeSettings} scope={scope} mode={mode}
           template={templateReady ? editingFields ? load.template : templateRevision?.content ?? "" : undefined}
           changeTemplate={editingFields && templateReady ? changeTemplate : undefined} templateResource={templateResource || undefined}
           templateKey={(editingFields ? load.activeStackId : load.saved.stackId) ?? undefined}

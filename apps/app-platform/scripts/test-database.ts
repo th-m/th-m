@@ -7,6 +7,7 @@ import { connectGraphDatabase, parseSelection } from "../src/server/graph-api";
 import { GraphSelectionNotFound, readGraph } from "../src/server/read-graph";
 import { verifyResourceObservations } from "./test-resource-observations";
 import { verifyNodeEditorApi } from "./test-node-editor-api";
+import { verifyObservabilityAndConfigurationApi } from "./test-observability-and-configuration-api";
 import { verifyNodeEditorStorage } from "./test-node-editors";
 import { verifyDraftApi } from "./test-drafts";
 import { verifyPreviewApi } from "./test-preview";
@@ -207,6 +208,7 @@ try {
   `);
   await verifyDraftApi(directory);
   await verifyNodeEditorApi(directory);
+  await verifyObservabilityAndConfigurationApi(directory);
   psql(["-c", "CREATE DATABASE app_platform_preview_local"]);
   psql(["-d", "app_platform_preview_local", "--single-transaction", "-f", "db/preview/0001_managed_preview.sql"]);
   psql(["-d", "app_platform_preview_local"], `

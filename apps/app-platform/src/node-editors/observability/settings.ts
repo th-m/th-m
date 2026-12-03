@@ -11,6 +11,7 @@ export type DashboardWidget = NodeSettings & {
   type: "chart" | "table";
   width: 1 | 2;
   metric: string;
+  metricNodeId?: string;
   computeId: string;
 };
 
@@ -47,16 +48,18 @@ function isMetricDefinition(value: unknown): value is MetricDefinition {
 }
 
 function isWidgetDraft(value: unknown): value is DashboardWidget {
-  return isRecord(value, ["id", "title", "type", "width", "metric", "computeId"])
+  const fields = ["id", "title", "type", "width", "metric", "computeId"];
+  return (isRecord(value, fields) || isRecord(value, [...fields, "metricNodeId"]))
     && isId(value.id) && typeof value.title === "string"
     && (value.type === "chart" || value.type === "table") && (value.width === 1 || value.width === 2)
     && typeof value.metric === "string"
+    && (value.metricNodeId === undefined || value.metricNodeId === "" || isId(value.metricNodeId))
     && (value.computeId === "" || isId(value.computeId));
 }
 
 function isDashboardWidget(value: unknown): value is DashboardWidget {
   return isWidgetDraft(value) && value.title.trim().length > 0 && value.title.length <= 96
-    && (value.metric === "" || metricName.test(value.metric));
+    && (value.metric === "" ? !value.metricNodeId : metricName.test(value.metric));
 }
 
 export function readMetrics(settings: NodeSettings) {

@@ -3,6 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { NodeTarget } from "../src/node-inspection";
 import type { NodeSettings } from "../src/node-editor-data";
+import { secretReference, secretReferenceInput } from "../src/node-editors/data-services/config-data";
+import { AppSettingEditor, SecretSettings } from "../src/node-editors/data-services/configuration";
 import { DashboardLayout } from "../src/node-editors/observability/dashboard";
 import { filteredSampleLogs, sampleMetricTimes } from "../src/node-editors/observability/examples";
 import { LoggerEvents, MetricsCharts } from "../src/node-editors/observability/signals";
@@ -77,6 +79,9 @@ export function verifyObservabilityEditors() {
   assert.match(trace, /Tracing is disabled/);
   assert.match(trace, /Missing parent span/);
   assert.match(trace, /Sample span records/);
+  const observedTrace = renderToStaticMarkup(createElement(TraceWaterfall, { ...props(), mode: "live" }));
+  assert.match(observedTrace, /No observed traces/);
+  assert.doesNotMatch(observedTrace, /Synthetic request trace/);
 
   assert.equal(validateObservability("Dashboard", { widgets: [first, second] }), undefined);
   assert.match(validateObservability("Dashboard", { widgets: [first, first] }) ?? "", /distinct IDs/);
@@ -90,10 +95,16 @@ export function verifyObservabilityEditors() {
   const charts = renderToStaticMarkup(createElement(MetricsCharts, props()));
   assert.match(charts, /Synthetic metric points/);
   assert.match(charts, /Sample data points/);
+  const observedCharts = renderToStaticMarkup(createElement(MetricsCharts, { ...props(), mode: "live" }));
+  assert.match(observedCharts, /No observed metrics/);
+  assert.doesNotMatch(observedCharts, /Synthetic metric points/);
   const logs = renderToStaticMarkup(createElement(LoggerEvents, props({ level: "error" })));
   assert.match(logs, /Volume by level/);
   assert.match(logs, /\[redacted\]/);
   assert.doesNotMatch(logs, /synthetic bearer value/);
+  const observedLogs = renderToStaticMarkup(createElement(LoggerEvents, { ...props(), mode: "live" }));
+  assert.match(observedLogs, /No observed logs/);
+  assert.doesNotMatch(observedLogs, /Synthetic logs/);
 
   const demo = renderToStaticMarkup(createElement(DashboardLayout, { ...props(), node: dashboard }));
   assert.match(demo, /Compute health/);
@@ -112,6 +123,30 @@ export function verifyObservabilityEditors() {
   assert.match(editable, /Add widget/);
   assert.match(editable, /Move Metric preview earlier/);
   assert.match(editable, /Resize Latency sample/);
+  const observedDashboard = renderToStaticMarkup(createElement(DashboardLayout, {
+    ...props({ widgets: [first] }), node: dashboard, mode: "live",
+  }));
+  assert.match(observedDashboard, /No observed points/);
+  assert.doesNotMatch(observedDashboard, /Preview series/);
+
+  const appSetting = (settings: NodeSettings) => renderToStaticMarkup(createElement(AppSettingEditor, {
+    ...props(settings), node: dashboard, scope: { tenant: "demo", app: "docs", environment: "preview" },
+  }));
+  const setting = appSetting({ key: "MaxResults", valueType: "number", value: 42, overrides: [{ environment: "preview", value: 0 }] });
+  assert.match(setting, /Design value for Preview<\/dt><dd>0<\/dd>/);
+  assert.match(setting, /Preview override/);
+  assert.match(setting, /No runtime value recorded/);
+  assert.doesNotMatch(appSetting({ key: "Invalid", valueType: "json", value: '{"password":"must-not-render"}' }), /must-not-render/);
+
+  const arn = "arn:aws:secretsmanager:us-east-1:111122223333:secret:fixture-reference-AbCdEf";
+  assert.equal(secretReferenceInput("must-not-render"), "");
+  assert.equal(secretReferenceInput(` ${arn} `), arn);
+  assert.deepEqual(secretReference({ mode: "existing", providerRef: arn }), { arn });
+  const invalidSecret = renderToStaticMarkup(createElement(SecretSettings, {
+    ...props({ mode: "existing", providerRef: "must-not-render" }), node: dashboard,
+  }));
+  assert.match(invalidSecret, /Invalid Secrets Manager reference/);
+  assert.doesNotMatch(invalidSecret, /must-not-render/);
   console.log("Observability visualization, empty state, redaction, validation, and Dashboard layout checks passed.");
 }
 

@@ -1,6 +1,7 @@
 import { draftTypeLabel } from "../draft-catalog.ts";
 import type { NodeSettings } from "../node-editor-data.ts";
 import type { NodeTarget } from "../node-inspection.tsx";
+import type { EditorScope } from "./editor-data.ts";
 import type { HandlerTraceReport } from "./runtime/trace-data.ts";
 
 export const editorKinds = [
@@ -25,6 +26,8 @@ export type NodeEditorProps = {
   settings: NodeSettings;
   changeSettings: (next: NodeSettings) => void;
   node: NodeTarget;
+  scope?: EditorScope;
+  mode?: EditorMode;
   template?: string;
   changeTemplate?: (body: string) => void;
   templateResource?: string;
