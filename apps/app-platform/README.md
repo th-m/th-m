@@ -16,6 +16,11 @@ have their own storage and leave live records intact.
 
 ## Ontology
 
+See the [platform ontology](platform-ontology.md) for identity, scope,
+relationships, and the Atlas deployment walkthrough. The
+[Design System reference](design-system.md) covers the built-in interface and
+the app-authored library.
+
 - The [migration](db/migrations/202612020001_create_app_platform.sql) defines
   principals, memberships, and the tenant-scoped repository and app hierarchy.
   Environments own deployment history and a nullable serving pointer.
@@ -30,8 +35,9 @@ have their own storage and leave live records intact.
   scopes the explorer's database role to the two demo tenants. The
   [graph endpoint](src/server/graph-api.ts) reads one tenant, app, and
   environment at a time.
-- The [canvas and details panel](src/graph-view.tsx) use that environment's
-  recorded app, deployment, and resource relationships. The
+- The [live canvas](src/graph-view.tsx) shows the environment's recorded
+  resource bindings. Details shows environment scope and deployment history
+  or the selected resource. The
   [component catalog](src/graph-model.ts) maps supported records to CDK Blocks
   labels and retains native resource types for the rest.
 - The [draft editor](src/draft-editor.tsx) opens a saved design or copies the
