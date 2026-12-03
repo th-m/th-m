@@ -18,7 +18,7 @@ export function TextField({ label, value, change, multiline, placeholder, type, 
   return <label className="service-field">
     <span>{label}</span>
     {multiline
-      ? <textarea rows={5} value={value} placeholder={placeholder} maxLength={limit}
+      ? <textarea aria-label={label} rows={5} value={value} placeholder={placeholder} maxLength={limit}
         onChange={(event) => change(event.target.value)} />
       : <input type={type ?? "text"} value={value} placeholder={placeholder} maxLength={limit}
         onChange={(event) => change(event.target.value)} />}
@@ -36,7 +36,7 @@ export function ChoiceField({ label, value, options, change, disabled }: {
 }) {
   return <label className="service-field">
     <span>{label}</span>
-    <select value={value} disabled={disabled} onChange={(event) => change(event.target.value)}>
+    <select aria-label={label} value={value} disabled={disabled} onChange={(event) => change(event.target.value)}>
       {options.map((option) => {
         const key = typeof option === "string" ? option : option.value;
         return <option key={key} value={key}>{typeof option === "string" ? option : option.label}</option>;

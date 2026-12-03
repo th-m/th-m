@@ -5,7 +5,7 @@ import type { NodeTarget } from "../../node-inspection";
 import { RelationDiagram } from "../ui";
 import { ChoiceField, displaySetting, FlagField, ListField, NumberField, ServiceChoiceList, ServiceFacts, settingNumber, TextField } from "./controls";
 import type { ServiceProps } from "./controls";
-import { corsMethods, fieldTypes, keyFields, keyIndexes, settingList, settingText } from "./settings";
+import { corsMethods, fieldTypes, keyFields, keyIndexes, keyQueryExample, settingList, settingText } from "./settings";
 import type { KeyField, KeyIndex } from "./settings";
 
 const noChoice = { value: "", label: "None" };
@@ -48,8 +48,6 @@ export function KeyDesign({ settings, edit, changeSettings, node }: ServiceProps
   const selectedField = fields.find(({ name }) => selection === `field:${name}`);
   const selectedIndex = indexes.find(({ name }) => selection === `index:${name}`);
   const selectedRole = Object.hasOwn(keyRoles, selection) ? selection as KeyRole : undefined;
-  const queryKey = selectedIndex?.partitionKey ?? partition;
-  const queryValue = fields.find(({ name }) => name === queryKey)?.type === "number" ? "42" : '"example-001"';
   const referenced = (name: string) => name === partition || name === sort || name === settings.ttlField ||
     indexes.some((index) => name === index.partitionKey || name === index.sortKey);
 
@@ -135,9 +133,7 @@ export function KeyDesign({ settings, edit, changeSettings, node }: ServiceProps
       </>}
       {edit && node.status === "ready" && <p className="service-notice">Changing deployed keys may require replacing the store.</p>}
       <h4>Sample query</h4>
-      <code className="service-code">{queryKey
-        ? `query({ where: { ${JSON.stringify(queryKey)}: { equals: ${queryValue} } } })`
-        : 'get("example-001")'}</code>
+      <code className="service-code">{keyQueryExample(settings, selectedIndex)}</code>
     </section>
   </div>;
 }
@@ -252,9 +248,22 @@ export function BucketSettings({ settings, edit, changeSettings }: ServiceProps)
       change={(value) => changeSettings({ ...settings, bucketName: value })} limit={63} />
     {mode === "managed" ? <>
       <FlagField label="Enable versioning" checked={settings.versioned !== false}
-        change={(value) => changeSettings({ ...settings, versioned: value })} />
-      <NumberField label="Noncurrent retention days" value={settingNumber(settings, "expirationDays")} min={1} max={36_500}
-        placeholder="90-day Block default" change={(value) => changeSettings({ ...settings, expirationDays: value })} />
+        change={(value) => {
+          const next: NodeSettings = { ...settings, versioned: value };
+          if (!value) delete next.expirationDays;
+          changeSettings(next);
+        }} />
+      {settings.versioned !== false && <NumberField label="Noncurrent retention days"
+        value={settingNumber(settings, "expirationDays")} min={1} max={36_500}
+        placeholder="90-day Block default" change={(value) => changeSettings({ ...settings, expirationDays: value })} />}
+      {settings.versioned === false && typeof settings.expirationDays === "number" && <div className="service-notice">
+        <p>Noncurrent version retention requires bucket versioning.</p>
+        <button className="draft-button" type="button" onClick={() => {
+          const next = { ...settings };
+          delete next.expirationDays;
+          changeSettings(next);
+        }}>Clear retention</button>
+      </div>}
       <ListField label="CORS origins" items={settingList(settings, "corsOrigins")} placeholder="https://app.example.com"
         change={(value) => changeSettings({ ...settings, corsOrigins: value })} />
       <fieldset><legend>CORS methods</legend>
@@ -271,12 +280,18 @@ function indexedLinks(items: NodeTarget["inputs"], prefix: string) {
   return [...new Map(items.map(({ name, id, type }) => [id, { id: `${prefix}:${id}`, label: name, detail: type }])).values()];
 }
 
+function embeddingSources(node: NodeTarget) {
+  return [...new Map(node.inputs.map(({ name, id }) => [id, { value: id, label: name }])).values()];
+}
+
 export function VectorFlow({ node, settings }: ServiceProps) {
   const [selected, setSelected] = useState("index");
   const incoming = indexedLinks(node.inputs, "input");
   const outgoing = indexedLinks(node.outputs, "output");
   const recorded = node.observation?.kind === "vector_index" ? node.observation : undefined;
   const vectorBucket = settingText(settings, "vectorBucket");
+  const producerId = settingText(settings, "embeddingProducer");
+  const producer = embeddingSources(node).find(({ value }) => value === producerId);
   const dimensions = displaySetting(settings, "dimensions");
   const metric = settingText(settings, "metric");
   const nodes = [
@@ -287,9 +302,9 @@ export function VectorFlow({ node, settings }: ServiceProps) {
     ...outgoing,
   ];
   const edges = [
-    ...incoming.map(({ id }) => ({ from: id, to: "index", label: "Recorded input" })),
-    { from: "bucket", to: "index", label: "Contains" },
-    ...outgoing.map(({ id }) => ({ from: "index", to: id, label: "Recorded output" })),
+    ...incoming.map(({ id }) => ({ from: id, to: "index", label: id === `input:${producer?.value}` ? "Embedding producer" : "Input link" })),
+    ...(vectorBucket ? [{ from: "bucket", to: "index", label: "Parent bucket" }] : []),
+    ...outgoing.map(({ id }) => ({ from: "index", to: id, label: "Output link" })),
   ];
   const item = nodes.find(({ id }) => id === selected);
   return <div className="service-split">
@@ -306,7 +321,8 @@ export function VectorFlow({ node, settings }: ServiceProps) {
         ["Excluded from filtering", settingList(settings, "nonFilterable").join(", ")],
       ]} />
         : <p className="service-muted">{item?.detail}</p>}
-      {!incoming.length && <p className="service-muted">Embedding input is unresolved.</p>}
+      {!producer && <p className="service-muted">{producerId
+        ? "The saved embedding producer is unresolved in this graph." : "No embedding producer is configured."}</p>}
     </section>
   </div>;
 }
@@ -315,9 +331,13 @@ export function VectorSettings({ settings, edit, changeSettings, node }: Service
   function update(key: string, value: NodeSettings[string]) { changeSettings({ ...settings, [key]: value }); }
   const metadata = settingList(settings, "metadata");
   const nonFilterable = settingList(settings, "nonFilterable");
+  const producerId = settingText(settings, "embeddingProducer");
+  const producers = embeddingSources(node);
+  const producer = producers.find(({ value }) => value === producerId);
   if (!edit) return <section className="service-pane">
     <h3>Saved index settings</h3>
     <ServiceFacts entries={[["Parent vector bucket", displaySetting(settings, "vectorBucket")],
+      ["Embedding producer", producer?.label ?? (producerId ? "Unresolved in this graph" : "None configured")],
       ["Embedding dimensions", displaySetting(settings, "embeddingDimensions")], ["Data type", "float32"]]} />
   </section>;
   return <section className="service-pane">
@@ -326,6 +346,9 @@ export function VectorSettings({ settings, edit, changeSettings, node }: Service
       Changes to the bucket, dimensions, distance metric, or metadata configuration may require replacing the deployed index.
     </p>}
     <TextField label="Parent vector bucket name or ARN" value={settingText(settings, "vectorBucket")} change={(value) => update("vectorBucket", value)} />
+    <ChoiceField label="Embedding producer" value={producerId} options={[noChoice,
+      ...(producerId && !producer ? [{ value: producerId, label: "Unresolved in this graph" }] : []), ...producers]}
+      change={(value) => update("embeddingProducer", value)} />
     <NumberField label="Index dimensions" value={settingNumber(settings, "dimensions")} min={1} max={4096}
       change={(value) => update("dimensions", value)} />
     <NumberField label="Embedding dimensions (if known)" value={settingNumber(settings, "embeddingDimensions")} min={1} max={4096}

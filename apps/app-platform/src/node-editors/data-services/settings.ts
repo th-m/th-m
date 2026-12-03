@@ -1,6 +1,7 @@
 import { parseNodeSettingsSave } from "../../node-editor-data.ts";
 import type { NodeSettings } from "../../node-editor-data.ts";
 import type { EditorKind } from "../contract.ts";
+import { isSecretArn } from "./config-data.ts";
 
 export const dataServiceKinds = [
   "KVStore", "FileBucket", "S3 vector index", "Auth", "Agent", "KnowledgeBase", "EmailClient", "AppSetting", "Secret",
@@ -30,8 +31,6 @@ const list = (check: FieldCheck, max = 50) => (value: unknown) =>
   Array.isArray(value) && value.length <= max && equalList(value) && value.every(check);
 const reference = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_.:/@+-]{1,500}$/.test(value) &&
   !/^[a-z][a-z\d+.-]*:\/\//i.test(value);
-const secretArn = (value: unknown) => typeof value === "string" &&
-  /^arn:aws(?:-cn|-us-gov)?:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}$/.test(value);
 const designNodeId = (value: unknown) => typeof value === "string" &&
   /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
 const bareEmail = (value: unknown) => typeof value === "string" &&
@@ -74,6 +73,15 @@ export function keyIndexes(settings: NodeSettings): KeyIndex[] {
   return Array.isArray(settings.indexes) ? settings.indexes.filter(keyIndex) : [];
 }
 
+export function keyQueryExample(settings: NodeSettings, index?: KeyIndex): string {
+  const partition = index?.partitionKey ?? settingText(settings, "partitionKey");
+  if (!partition) return 'get("example-001")';
+  const example = keyFields(settings).find(({ name }) => name === partition)?.type === "number" ? "42" : '"example-001"';
+  if (!index && !settingText(settings, "sortKey")) return `get({ ${JSON.stringify(partition)}: ${example} })`;
+  const source = index ? `index: ${JSON.stringify(index.name)}, ` : "";
+  return `query({ ${source}where: { ${JSON.stringify(partition)}: { equals: ${example} } } })`;
+}
+
 export function settingText(settings: NodeSettings, key: string): string {
   return typeof settings[key] === "string" ? settings[key] : "";
 }
@@ -106,12 +114,12 @@ const checks: Record<DataServiceKind, Record<string, FieldCheck>> = {
     dimensions: optional(integer(1, 4_096)),
     embeddingDimensions: optional(integer(1, 4_096)),
     metric: option(["cosine", "euclidean"]), metadata: list(identifier),
-    nonFilterable: list(identifier, 10),
+    nonFilterable: list(identifier, 10), embeddingProducer: optional(designNodeId),
   },
   Auth: {
     store: option(["cognito", "builtin"]), provider: option(authProviders), mfa: option(["off", "optional", "required"]),
     groups: list(identifier), groupsClaim: optional(identifier), clientId: text,
-    secretRef: optional((value) => designNodeId(value) || secretArn(value)),
+    secretRef: optional((value) => designNodeId(value) || isSecretArn(value)),
     issuerUrl: optional((value) => url(value, ["https:"])), metadataUrl: optional((value) => url(value, ["https:"])),
   },
   Agent: {
@@ -141,7 +149,7 @@ const checks: Record<DataServiceKind, Record<string, FieldCheck>> = {
   Secret: {
     mode: option(["managed", "existing"]),
     secretName: optional((value) => typeof value === "string" && /^[A-Za-z0-9/_+=.@-]{1,512}$/.test(value)),
-    providerRef: optional(secretArn), generate: flag, allowRuntimeWrite: flag,
+    providerRef: optional(isSecretArn), generate: flag, allowRuntimeWrite: flag,
   },
 };
 
@@ -180,6 +188,9 @@ function validateBucket(settings: NodeSettings) {
       return "Managed bucket options cannot be set on an existing bucket.";
     }
     return;
+  }
+  if (settings.versioned === false && typeof settings.expirationDays === "number") {
+    return "Noncurrent version retention requires bucket versioning.";
   }
   if (origins.length !== 0 && methods.length === 0) return "Choose at least one CORS method.";
   if (methods.length !== 0 && origins.length === 0) return "Enter at least one CORS origin.";
