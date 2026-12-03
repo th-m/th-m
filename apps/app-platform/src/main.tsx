@@ -1,0 +1,283 @@
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { ChevronDown, Layers3, Pencil, TriangleAlert } from "lucide-react";
+import { DraftView } from "./draft-editor";
+import type { DraftActivity } from "./draft-editor";
+import type { EnvironmentGraph, GraphResponse, GraphSelection } from "./graph-data";
+import { displayName, tenantNames } from "./graph-model";
+import { GraphView } from "./graph-view";
+import { readGraph, useLiveGraph } from "./live-graph";
+import { idleActivity } from "./data-link-panel";
+import { databaseDraftType } from "./draft-catalog";
+import { NodeReadDetails } from "./node-inspection";
+import type { NodeTarget, OpenNode } from "./node-inspection";
+import "@xyflow/react/style.css";
+import "./styles.css";
+import "./draft-editor.css";
+import "./erd-editor.css";
+import "./graph-chrome.css";
+import "./node-editors.css";
+
+const DataView = lazy(() => import("./erd-editor").then(({ DataView }) => ({ default: DataView })));
+const DatabaseRead = lazy(() => import("./database-views").then(({ DatabaseRead }) => ({ default: DatabaseRead })));
+const ErdMiniature = lazy(() => import("./database-views").then(({ ErdMiniature }) => ({ default: ErdMiniature })));
+const OntologyView = lazy(() => import("./ontology-view").then(({ OntologyView }) => ({ default: OntologyView })));
+
+function Picker({ label, value, options, onChange, disabled }: {
+  label: string;
+  value?: string;
+  options: Array<{ id: string; name: string }>;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="picker">
+      <span>{label}</span>
+      <span className="select-wrap">
+        <select aria-label={label} value={value ?? ""} onChange={(event) => onChange(event.target.value)}
+          disabled={disabled || options.length === 0}>
+          {options.length === 0 && <option value="">—</option>}
+          {options.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+        <ChevronDown size={15} aria-hidden="true" />
+      </span>
+    </label>
+  );
+}
+
+type GraphViewMode = "live" | "draft";
+
+function App() {
+  const [request, setRequest] = useState<GraphSelection>({});
+  const [result, setResult] = useState<GraphResponse>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const [view, setView] = useState<GraphViewMode>("live");
+  const [draftSource, setDraftSource] = useState<EnvironmentGraph>();
+  const [promotedRevision, setPromotedRevision] = useState<number>();
+  const [layer, setLayer] = useState<"infrastructure" | "ontology" | "database">("infrastructure");
+  const [ontologyOpened, setOntologyOpened] = useState(false);
+  const [dataOpened, setDataOpened] = useState(false);
+  const [editingData, setEditingData] = useState(false);
+  const [nodeTarget, setNodeTarget] = useState<NodeTarget>();
+  const returnFocus = useRef<HTMLElement | undefined>(undefined);
+  const [draftActivity, setDraftActivity] = useState<DraftActivity>({ dirty: false, saving: false });
+  const [dataActivity, setDataActivity] = useState(idleActivity);
+  const [linkActivity, setLinkActivity] = useState(idleActivity);
+  const [ontologyActivity, setOntologyActivity] = useState(idleActivity);
+  const saving = draftActivity.saving || dataActivity.saving || linkActivity.saving || ontologyActivity.saving;
+  const dirty = draftActivity.dirty || dataActivity.dirty || linkActivity.dirty || ontologyActivity.dirty;
+
+  useEffect(() => {
+    if (!dirty && !saving) return;
+    const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty, saving]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(undefined);
+
+    async function load() {
+      try {
+        const data = await readGraph(request, controller.signal);
+        if (!controller.signal.aborted) setResult(data);
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setError(failure instanceof Error ? failure.message : "The graph could not load. Try again.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [request, attempt]);
+
+  const selection = (loading || error) && request.tenant ? request : result?.selection;
+  const catalog = result?.catalog ?? [];
+  const tenant = catalog.find((row) => row.slug === selection?.tenant);
+  const app = tenant?.apps.find((row) => row.slug === selection?.app);
+  const graph = result?.graph;
+  const committed = result?.selection;
+  const isOntology = layer === "ontology";
+  const isDatabase = layer === "database";
+  const isInfrastructure = layer === "infrastructure";
+  const scope = committed?.tenant && committed.app
+    ? { tenant: committed.tenant, app: committed.app, environment: committed.environment }
+    : undefined;
+  const expandedNode = isInfrastructure && nodeTarget;
+  const liveVisible = isInfrastructure && view === "live" && !expandedNode && !loading && !error;
+  const { graph: liveGraph, stale } = useLiveGraph(graph, liveVisible);
+  const erdPreview = scope && <Suspense fallback={<p>Loading ERD…</p>}><ErdMiniature scope={scope} /></Suspense>;
+  const refresh = () => setAttempt((value) => value + 1);
+
+  function returnToGraph() {
+    setLayer("infrastructure");
+    setNodeTarget(undefined);
+    const previous = returnFocus.current;
+    returnFocus.current = undefined;
+    if (previous) requestAnimationFrame(() => previous.isConnected && previous.focus({ preventScroll: true }));
+  }
+
+  function selectConnection(id: string) {
+    const reveal = nodeTarget?.reveal;
+    returnToGraph();
+    if (reveal) requestAnimationFrame(() => reveal(id));
+  }
+
+  const openNode: OpenNode = (target, edit = false, focus) => {
+    returnFocus.current = focus;
+    setNodeTarget(target);
+    if (target.blockType === databaseDraftType) {
+      setLayer("database");
+      setEditingData(edit);
+      if (edit) setDataOpened(true);
+    }
+  };
+
+  function changeView(next: GraphViewMode) {
+    if (view === "draft") {
+      if (draftActivity.saving || (draftActivity.dirty && !window.confirm("Discard unsaved draft edits?"))) return false;
+      setDraftActivity({ dirty: false, saving: false });
+    }
+    returnToGraph();
+    setPromotedRevision(undefined);
+    setDraftSource(next === "draft" ? liveGraph ?? undefined : undefined);
+    setView(next);
+    return true;
+  }
+
+  function chooseScope(next: GraphSelection, nextView: GraphViewMode = "live") {
+    if (saving) return;
+    const sameApp = next.tenant === committed?.tenant && next.app === committed?.app;
+    if ((draftActivity.dirty || linkActivity.dirty || (!sameApp && (dataActivity.dirty || ontologyActivity.dirty)))
+      && !window.confirm("Discard unsaved edits for the selection you are leaving?")) return;
+    setView(nextView);
+    setDraftSource(undefined);
+    setPromotedRevision(undefined);
+    setNodeTarget(undefined);
+    if (isDatabase) setLayer("infrastructure");
+    returnFocus.current = undefined;
+    setDraftActivity(idleActivity);
+    setLinkActivity(idleActivity);
+    if (!sameApp) {
+      setDataActivity(idleActivity);
+      setOntologyActivity(idleActivity);
+      setDataOpened(false);
+    }
+    setLoading(true);
+    setRequest(next);
+  }
+
+  function showPromotion(revision: number) {
+    setDraftActivity({ dirty: false, saving: false });
+    setPromotedRevision(revision);
+    setDraftSource(undefined);
+    setView("live");
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand"><span><Layers3 size={19} aria-hidden="true" /></span>App Platform</div>
+        <div className="topbar-tools">
+          <Picker label="Tenant" value={selection?.tenant} options={catalog.map(({ slug }) => ({
+            id: slug, name: tenantNames[slug] ?? slug,
+          }))} disabled={saving} onChange={(slug) => chooseScope({ tenant: slug })} />
+          <div className="topbar-app">
+            <Picker label="App" value={selection?.app} options={(tenant?.apps ?? []).map(({ slug }) => ({
+              id: slug, name: slug,
+            }))} disabled={saving || loading} onChange={(slug) => chooseScope({ tenant: tenant?.slug, app: slug })} />
+            <div className="local-label"><span />Local demo</div>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div className="explorer-shell">
+          <div className="workspace-bar explorer-toolbar" role="group" aria-label="Workspace toolbar">
+            <div className="layer-switch" role="group" aria-label="Workspace">
+              <button type="button" aria-pressed={!isOntology} onClick={returnToGraph}>Infrastructure</button>
+              <button type="button" aria-pressed={isOntology} onClick={() => {
+                setNodeTarget(undefined);
+                returnFocus.current = undefined;
+                setOntologyOpened(true);
+                setLayer("ontology");
+              }}>Ontology</button>
+            </div>
+            {!isOntology && <Picker label="Environment" value={selection?.environment} options={(app?.environments ?? []).map((name) => ({
+              id: name, name: displayName(name),
+            }))} disabled={saving || loading} onChange={(name) => chooseScope({
+              tenant: tenant?.slug, app: app?.slug, environment: name,
+            }, isInfrastructure ? view : "live")} />}
+            {isInfrastructure && view === "draft" && (
+              <button className="draft-button mode-button" type="button" disabled={draftActivity.saving}
+                onClick={() => changeView("live")}>View live</button>
+            )}
+            {liveVisible && liveGraph &&
+              <button className="draft-button mode-button" type="button" onClick={() => changeView("draft")}>
+                <Pencil size={15} aria-hidden="true" /> Edit draft
+              </button>}
+            {liveVisible && liveGraph && (stale
+              ? <span className="graph-count graph-stale" role="status" title="Showing the last available graph.">Live updates delayed</span>
+              : <span className="graph-count">{liveGraph.resources.length} nodes · 0 connections</span>)}
+          </div>
+          {isInfrastructure && view === "live" && promotedRevision !== undefined &&
+            <p role="status" className="topology-feedback">Promoted draft revision {promotedRevision}.</p>}
+          {loading && <section className="message" role="status">{isInfrastructure ? "Loading environment graph…" : "Loading app selection…"}</section>}
+          {!loading && error && <section className="message">
+              <TriangleAlert size={25} aria-hidden="true" />
+              <div role="alert"><h2>Could not load the graph</h2><p>{error}</p></div>
+              <button type="button" onClick={refresh}>Try again</button>
+            </section>}
+          {(isDatabase || expandedNode) && scope && <nav className="node-breadcrumb" aria-label="Breadcrumb">
+            <span>{tenantNames[scope.tenant] ?? scope.tenant}</span><span aria-hidden="true">›</span>
+            <span>{scope.app}</span><span aria-hidden="true">›</span>
+            <span>{displayName(scope.environment ?? "")}</span><span aria-hidden="true">›</span>
+            <button type="button" onClick={returnToGraph}>Infrastructure</button><span aria-hidden="true">›</span>
+            {nodeTarget && <><span>{displayName(view)}</span><span aria-hidden="true">›</span>
+              <span>{nodeTarget.name}</span><span aria-hidden="true">›</span></>}
+            <span aria-current="page">{isDatabase && editingData ? "Edit" : "Read"}</span>
+          </nav>}
+          <div className="workspace-layer" hidden={!liveVisible}>
+            {liveGraph ? <GraphView key={liveGraph.environment.id} graph={liveGraph} onOpen={openNode} promotedRevision={promotedRevision} />
+              : <section className="message" role="status">No environments are available for this selection.</section>}
+          </div>
+          {view === "draft" && graph && <div className="workspace-layer" hidden={!isInfrastructure || !!expandedNode || loading || !!error}>
+            <DraftView key={graph.environment.id} graph={draftSource ?? graph} onActivity={setDraftActivity}
+              onPromoted={showPromotion} onOpen={openNode} erdPreview={erdPreview} />
+          </div>}
+          {expandedNode && !loading && !error && <section className="workspace node-inspection-view" aria-label="Expanded node details">
+            <div className="workspace-bar"><h2>Details</h2></div><NodeReadDetails node={expandedNode} select={selectConnection} />
+          </section>}
+          {ontologyOpened && <div className="workspace-layer" hidden={!isOntology || loading || !!error}>
+            {scope ? <Suspense fallback={<section className="message" role="status">Loading ontology…</section>}>
+              <OntologyView key={JSON.stringify([scope.tenant, scope.app])} tenant={scope.tenant} app={scope.app}
+                onActivity={setOntologyActivity} />
+            </Suspense> : <section className="message" role="status">Choose an app to open its model library.</section>}
+          </div>}
+          {isDatabase && !editingData && !loading && !error && scope &&
+            <Suspense fallback={<section className="message" role="status">Loading database…</section>}>
+              <DatabaseRead key={JSON.stringify(scope)} scope={scope} node={nodeTarget} selectConnection={selectConnection}
+                onEdit={() => { setDataOpened(true); setEditingData(true); }} />
+            </Suspense>}
+          {dataOpened && <div className="workspace-layer" hidden={!isDatabase || !editingData || loading || !!error}>
+            {committed?.tenant && committed.app
+              ? <Suspense fallback={<section className="message" role="status">Loading data model…</section>}>
+                {isDatabase && editingData && <button type="button" className="draft-button data-read-action" onClick={() => setEditingData(false)}>Read</button>}
+                <DataView key={JSON.stringify([committed.tenant, committed.app])} tenant={committed.tenant} app={committed.app}
+                  environment={committed.environment} active={isDatabase && editingData && !loading && !error}
+                  onActivity={setDataActivity} onLinkActivity={setLinkActivity} nodeId={nodeTarget?.id} />
+              </Suspense>
+              : <section className="message" role="status">No apps are available for this selection.</section>}
+          </div>}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<App />);

@@ -1,0 +1,65 @@
+.aceternity-edit-border {
+  position: relative; isolation: isolate; display: inline-flex; margin: 8px 0; border: 1px solid #557296;
+  border-radius: 8px; padding: 2px; background: #152438; color: #e6f0ff; cursor: pointer;
+}
+.aceternity-edit-label { position: relative; z-index: 2; padding: 4px 12px; border-radius: 5px; font: 650 .76rem system-ui; }
+.aceternity-edit-motion { inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.aceternity-edit-inset { position: absolute; inset: 2px; z-index: 1; background: #213449; border-radius: 5px; pointer-events: none; }
+.editor-dock { position: absolute; z-index: 6; bottom: 16px; left: 50%; width: max-content; max-width: calc(100% - 40px); transform: translateX(-50%); }
+.aceternity-dock-desktop, .aceternity-dock-mobile {
+  display: flex; gap: 5px; align-items: flex-end; justify-content: center;
+}
+.aceternity-dock-desktop button, .aceternity-dock-mobile button {
+  display: grid; place-items: center; position: relative; width: 36px; height: 36px; padding: 0;
+  color: #e1edfb; background: #273b51; border: 1px solid #435c78; border-radius: 8px; cursor: pointer;
+  box-shadow: 0 4px 14px #060d18aa;
+}
+.aceternity-dock-desktop button[aria-expanded="true"], .aceternity-dock-mobile button[aria-expanded="true"] { border-color: #99c8f4; }
+.aceternity-dock-icon { display: grid; place-items: center; width: 18px; height: 18px; }
+.aceternity-dock-icon .node-icon { width: 100%; height: 100%; border: 0 !important; background: transparent !important; }
+.aceternity-dock-tooltip { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; white-space: nowrap;
+  font-size: .74rem; background: #172436; padding: 5px 7px; border-radius: 6px; pointer-events: none; }
+.aceternity-dock-mobile { display: none; }
+.editor-dock-menu, .aceternity-dock-mobile-items {
+  position: absolute; width: max-content; display: grid; gap: 4px; background: #162436; border: 1px solid #537392;
+  border-radius: 8px; padding: 6px; box-shadow: 0 8px 22px #03091488;
+}
+.editor-dock-menu { z-index: 2; left: 50%; bottom: calc(100% + 39px); translate: -50% 0; min-width: 122px; }
+.editor-dock-menu strong { color: var(--graph-tone); padding: 4px 5px; font-size: .75rem; }
+.editor-dock-menu button { background: #203248; border: 0; border-radius: 5px; padding: 6px; color: #e8f2ff; cursor: pointer; text-align: left; }
+.editor-dock-menu button:hover { background: #345172; }
+.editor-dock-menu button:disabled { opacity: .55; }
+.erd-viewport, .node-inspection-view { position: relative; }
+.node-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 0; margin: 3px 0 14px; color: var(--muted); font-size: .79rem; }
+.node-breadcrumb button { background: transparent; border: 0; padding: 0; color: #a8d3fc; cursor: pointer; text-decoration: underline; }
+.node-inspection-view .workspace-bar .draft-button { margin-inline-start: auto; }
+.preview-read-status { padding: 0 14px 12px; font-size: .78rem; color: var(--muted); }
+.publish-review dl { margin-block: 12px; }
+.publish-review dl div { display: flex; justify-content: space-between; gap: 14px; }
+.publish-review dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .aceternity-dock-desktop { display: none; }
+  .aceternity-dock-mobile { display: flex; }
+  .aceternity-dock-mobile-items { left: calc(100% + 6px); bottom: 0; }
+  .aceternity-dock-mobile-items button { width: auto; min-height: 30px; padding: 2px 7px; display: flex; gap: 6px; white-space: nowrap; }
+  .aceternity-dock-mobile-items .node-icon { width: 20px; height: 20px; }
+}
+@media (max-width: 420px) { .editor-dock { left: 18px; transform: none; } .editor-dock-menu { left: 0; translate: 0; } }
+.erd-edit-canvas { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.erd-edit-canvas .editor-dock { bottom: 16px; }
+.preview-publish-control { display: flex; gap: 7px; align-items: center; }
+.publish-message { font-size: .71rem; max-width: 22ch; color: var(--muted); }
+.publish-changes { max-height: min(47vh, 330px); overflow: auto; }
+.publish-changes code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 10px; color: #b2d6f2; font-size: .72rem; }
+.erd-miniature { padding: 8px; display: grid; gap: 5px; }
+.erd-miniature article { display: grid; gap: 2px; }
+.workspace-layer .viewport { position: relative; }
+.aceternity-hover-links { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.aceternity-hover-pointer { position: absolute; top: 0; left: 0; max-width: calc(100% - 12px); }
+.aceternity-hover-preview { overflow: hidden; max-width: 100%; border: 1px solid #62839d; border-radius: 10px; background: #151f2e; box-shadow: 0 10px 30px #060b14bb; }
+.aceternity-hover-preview .inspector-content { padding: 9px; }
+.aceternity-hover-preview .graph-connections { margin: 5px 0; }
+.aceternity-hover-preview .graph-connections button { min-height: 20px; padding: 2px 6px; }
+.aceternity-hover-preview .facts { padding-block: 4px; }
+.node-inspection-view:not(.graph-shell) { display: block; min-height: 220px; }
+.node-inspection-view .inspector-body > .graph-connections { margin-inline: 14px; }

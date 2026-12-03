@@ -1,0 +1,53 @@
+# App Platform
+
+## Purpose
+
+The `app-platform` Nx project owns the tenant control-plane schema, the
+Atlas and Juniper fixtures, and the local environment graph explorer.
+
+## Boundaries
+
+Supabase Auth owns sign-in. The private `app_platform` schema owns tenant and
+deployment metadata. AWS owns the eventual deployed resources, objects, and
+vectors. The fixture records are synthetic, with empty provider references.
+The explorer reads fixture data through a loopback server. Component labels
+describe the records and capability types shown on the canvas. Draft edits
+have their own storage and leave live records intact.
+
+## Ontology
+
+- The [migration](db/migrations/202612020001_create_app_platform.sql) defines
+  principals, memberships, and the tenant-scoped repository and app hierarchy.
+  Environments own deployment history and a nullable serving pointer.
+- An operation points to a requester and can target a deployment. Audit
+  events describe operations, and the outbox holds dispatch requests.
+- Bucket and vector index bindings connect objects and chunks to the
+  environment that owns them.
+- The [seed](db/fixtures/atlas-juniper.sql) supplies deterministic control-plane
+  states. The [fixture checks](db/verify/fixtures.sql) verify those states, and
+  the [isolation checks](db/verify/isolation.sql) verify the database boundaries.
+- The [fixture reader migration](db/migrations/20261202221150_allow_fixture_graph_reads.sql)
+  scopes the explorer's database role to the two demo tenants. The
+  [graph endpoint](src/server/graph-api.ts) reads one tenant, app, and
+  environment at a time.
+- The [canvas and details panel](src/graph-view.tsx) use that environment's
+  recorded app, deployment, and resource relationships. The
+  [component catalog](src/graph-model.ts) maps supported records to CDK Blocks
+  labels and retains native resource types for the rest.
+- The [draft editor](src/draft-editor.tsx) opens a saved design or copies the
+  live graph. It uses the [Block palette](src/draft-catalog.ts) and saves node
+  types, names, positions, and links.
+- The [draft migration](db/migrations/20261202223634_store_fixture_graph_drafts.sql)
+  gives each fixture environment one shared draft. A
+  [save revision](src/server/graph-drafts.ts) protects newer edits from stale
+  browser tabs.
+
+## Key Terms
+
+- **Fixture principal** is a synthetic identity with no Supabase Auth subject.
+- **Active deployment** is the build an environment records as serving.
+- **Resource binding** maps a logical template resource to its provider reference.
+- **Fixture reader** is the server's PostgreSQL role with column and row limits
+  for the Atlas and Juniper graph.
+- **Fixture draft writer** is the server's role for reading and saving design
+  drafts within those two tenants.

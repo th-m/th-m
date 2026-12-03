@@ -1,0 +1,331 @@
+import { readFileSync } from "node:fs";
+import type { IncomingMessage } from "node:http";
+import { isAbsolute } from "node:path";
+import postgres from "postgres";
+import type { Connect, Plugin } from "vite";
+import type { GraphSelection } from "../graph-data.ts";
+import { draftBodyLimit, isDraftRevision, isId, isRecord, parseDraftSave, parsePromotionRequest } from "../draft-data.ts";
+import { parseDataLinkSave, parseErdSave } from "../erd-data.ts";
+import { hasTablerOutline } from "./tabler-assets.ts";
+import { DatabaseChoiceUnavailable, DataLinkConflict, loadDataLink, loadErd, ModelConflict, saveDataLink, saveErd } from "./data-models.ts";
+import { DraftConflict, loadGraphDraft, saveGraphDraft } from "./graph-drafts.ts";
+import { InvalidPromotionDraft, loadPromotions, promoteGraphDraft, PromotionConflict, PromotionNotFound } from "./graph-promotions.ts";
+import { findGraphApp, findGraphEnvironment, GraphSelectionNotFound, readGraph } from "./read-graph.ts";
+import { createPreviewService, PreviewError } from "./preview-publish.ts";
+import { parseOntologySave } from "../ontology-data.ts";
+import { listOntology, loadOntology, OntologyConflict, saveOntology } from "./ontology-models.ts";
+
+export const readerRole = "app_platform_fixture_reader";
+export const draftWriterRole = "app_platform_fixture_draft_writer";
+type FixtureRole = typeof readerRole | typeof draftWriterRole;
+const mangoVoiceProject = "pyigzvmixtyywplntalv";
+const mangoVoiceHost = `db.${mangoVoiceProject}.supabase.co`;
+const requestKeys = ["tenant", "app", "environment"] as const;
+
+export function parseSelection(params: URLSearchParams): GraphSelection | null {
+  const selection: GraphSelection = {};
+  for (const [key, value] of params) {
+    const field = requestKeys.find((name) => name === key);
+    if (!field || selection[field] !== undefined || !value.trim() || value.length > 128) return null;
+    selection[field] = value;
+  }
+  if ((selection.app && !selection.tenant) || (selection.environment && !selection.app)) return null;
+  return selection;
+}
+
+export function connectGraphDatabase(env: Record<string, string | undefined>, role: FixtureRole = readerRole): postgres.Sql {
+  const writing = role === draftWriterRole;
+  const options = {
+    database: "postgres",
+    username: role,
+    port: 5432,
+    max: 2,
+    idle_timeout: 30,
+    connect_timeout: 5,
+    connection: { application_name: writing ? "app-platform-drafts" : "app-platform-graph", statement_timeout: 5000 },
+  };
+
+  // The socket path is for a disposable local fixture database.
+  if (env.APP_PLATFORM_DB_SOCKET) {
+    if (!isAbsolute(env.APP_PLATFORM_DB_SOCKET)) throw new Error("A local database socket requires an absolute path.");
+    return postgres({ ...options, host: env.APP_PLATFORM_DB_SOCKET, password: "", ssl: false });
+  }
+
+  const password = writing ? env.APP_PLATFORM_DB_WRITER_PASSWORD : env.APP_PLATFORM_DB_PASSWORD;
+  const caPath = env.APP_PLATFORM_DB_CA_FILE;
+  const poolerHost = env.APP_PLATFORM_DB_POOLER_HOST;
+  if (!password || !caPath || !isAbsolute(caPath)) throw new Error("MangoVoice fixture database settings are missing.");
+  if (poolerHost && !/^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(poolerHost)) {
+    throw new Error("Use the Supabase session pooler host from the MangoVoice project.");
+  }
+  const host = poolerHost || mangoVoiceHost;
+  return postgres({
+    ...options,
+    host,
+    username: poolerHost ? `${role}.${mangoVoiceProject}` : role,
+    password,
+    ssl: {
+      ca: readFileSync(caPath),
+      servername: host,
+      rejectUnauthorized: true,
+    },
+  });
+}
+
+class DraftRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function readJson(req: IncomingMessage, byteLimit: number): Promise<unknown> {
+  if (req.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
+    throw new DraftRequestError(415, "This request requires JSON.");
+  }
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    length += chunk.length;
+    if (length > byteLimit) {
+      req.resume();
+      throw new DraftRequestError(413, "This request is too large.");
+    }
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new DraftRequestError(400, "The request is not valid JSON.");
+  }
+}
+
+export function createFixtureGraphHandler(env: Record<string, string>) {
+  const previewService = createPreviewService(env);
+  let reader: postgres.Sql | undefined;
+  let writer: postgres.Sql | undefined;
+
+  const graphMiddleware: Connect.NextHandleFunction = async (req, res, next) => {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    const draft = url.pathname === "/api/graph-draft";
+    const promotions = url.pathname === "/api/graph-promotions";
+    const model = url.pathname === "/api/data-model";
+    const dataLink = url.pathname === "/api/data-link";
+    const data = model || dataLink;
+    const ontology = url.pathname === "/api/ontology";
+    const preview = url.pathname === "/api/database-preview";
+    const review = url.pathname === "/api/database-preview/review";
+    const confirm = url.pathname === "/api/database-preview/confirm";
+    const previewWrite = (review || confirm) && req.method === "POST";
+    if (url.pathname !== "/api/graph" && !draft && !promotions && !data && !ontology && !preview && !review && !confirm) {
+      next();
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    const send = (status: number, body: unknown) => {
+      if (res.destroyed) return;
+      res.statusCode = status;
+      res.end(JSON.stringify(body));
+    };
+    const host = req.headers.host ?? "";
+    const origin = req.headers.origin;
+    if (!/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(host) || (origin && origin !== `http://${host}`)) {
+      send(403, { error: "The graph is available only from the local demo." });
+      return;
+    }
+    const saving = draft && req.method === "PUT";
+    const promoting = promotions && req.method === "POST";
+    const savingData = (data || ontology) && req.method === "PUT";
+    if (review || confirm ? !previewWrite : req.method !== "GET" && !saving && !promoting && !savingData) {
+      res.setHeader("Allow", draft || data || ontology ? "GET, PUT" : promotions ? "GET, POST" : review || confirm ? "POST" : "GET");
+      send(405, { error: "This endpoint does not accept that method." });
+      return;
+    }
+    if ((saving || promoting || savingData || previewWrite) && origin !== `http://${host}`) {
+      send(403, { error: "Design changes require the local explorer." });
+      return;
+    }
+    let historyRevision: number | undefined;
+    if (promotions && !promoting && url.searchParams.has("revision")) {
+      const [raw, ...duplicates] = url.searchParams.getAll("revision");
+      const revision = Number(raw);
+      if (duplicates.length || !/^[1-9][0-9]{0,9}$/.test(raw) || !isDraftRevision(revision)) {
+        send(400, { error: "Choose a valid promoted revision." });
+        return;
+      }
+      historyRevision = revision;
+      url.searchParams.delete("revision");
+    }
+    const modelId = ontology ? url.searchParams.getAll("model") : [];
+    if (modelId.length > 0) {
+      if (modelId.length !== 1 || !isId(modelId[0]) || savingData) {
+        send(400, { error: "Choose a valid ontology model." });
+        return;
+      }
+      url.searchParams.delete("model");
+    }
+    const selection = parseSelection(url.searchParams);
+    if (!selection) {
+      send(400, { error: "Choose a valid tenant, app, and environment." });
+      return;
+    }
+    try {
+      reader ??= connectGraphDatabase(env);
+      if (!draft && !promotions && !data && !ontology && !preview && !previewWrite) {
+        send(200, await readGraph(reader, selection));
+        return;
+      }
+      const { tenant, app, environment } = selection;
+      if (ontology) {
+        if (!tenant || !app || environment) throw new DraftRequestError(400, "Choose a tenant and app for the ontology.");
+        const scope = await findGraphApp(reader, tenant, app);
+        writer ??= connectGraphDatabase(env, draftWriterRole);
+        if (savingData) {
+          const save = parseOntologySave(await readJson(req, draftBodyLimit));
+          if (!save) throw new DraftRequestError(422, "Check the model name, entities, attributes, and relationships.");
+          send(200, await saveOntology(writer, scope, save));
+        } else if (modelId.length) {
+          const saved = await loadOntology(writer, scope, modelId[0]);
+          if (!saved) throw new DraftRequestError(404, "That ontology model was not found for this app.");
+          send(200, saved);
+        } else {
+          send(200, await listOntology(writer, scope));
+        }
+        return;
+      }
+      if (preview || previewWrite) {
+        if (!tenant || !app || !environment) throw new DraftRequestError(400, "Choose a tenant, app, and environment.");
+        const scope = { tenant, app, environment };
+        if (!previewService.matches(scope)) {
+          if (preview) { send(200, { state: "unbound" }); return; }
+          throw new DraftRequestError(409, "This environment has no verified database binding for Publish.");
+        }
+        const appScope = await findGraphEnvironment(reader, tenant, app, environment);
+        if (preview) { send(200, await previewService.status(scope)); return; }
+        const input = await readJson(req, 1024);
+        if (!isRecord(input, confirm ? ["revision", "reviewId"] : ["revision"]) || !isDraftRevision(input.revision)
+          || (confirm && (typeof input.reviewId !== "string" || !/^[a-f0-9]{64}$/.test(input.reviewId)))) {
+          throw new DraftRequestError(400, "Choose a saved ERD revision and review.");
+        }
+        writer ??= connectGraphDatabase(env, draftWriterRole);
+        const saved = await loadErd(writer, appScope);
+        if (!saved || saved.revision !== input.revision) throw new DraftRequestError(409, "The saved ERD changed. Reload it and review again.");
+        send(confirm ? 202 : 200, confirm
+          ? await previewService.confirm(scope, saved, input.reviewId as string)
+          : await previewService.review(scope, saved));
+        return;
+      }
+      if (model) {
+        if (!tenant || !app || environment) {
+          send(400, { error: "Choose a tenant and app for the ERD." });
+          return;
+        }
+        const save = savingData ? parseErdSave(await readJson(req, draftBodyLimit)) : null;
+        if (savingData && !save) throw new DraftRequestError(400, "The ERD contains invalid tables, fields, foreign keys, or a revision.");
+        if (save?.document.tables.some(({ iconId }) => iconId && !hasTablerOutline(iconId))) {
+          throw new DraftRequestError(400, "Choose an icon from the Tabler outline catalog.");
+        }
+        const scope = await findGraphApp(reader, tenant, app);
+        writer ??= connectGraphDatabase(env, draftWriterRole);
+        send(200, save ? await saveErd(writer, scope, save) : await loadErd(writer, scope));
+        return;
+      }
+      if (!tenant || !app || !environment) {
+        send(400, { error: "Design graphs require a tenant, app, and environment." });
+        return;
+      }
+      if (dataLink) {
+        const save = savingData ? parseDataLinkSave(await readJson(req, 1024)) : null;
+        if (savingData && !save) throw new DraftRequestError(400, "Choose a saved Database block or clear the link.");
+        const scope = await findGraphEnvironment(reader, tenant, app, environment);
+        writer ??= connectGraphDatabase(env, draftWriterRole);
+        send(200, save ? await saveDataLink(writer, scope, save) : await loadDataLink(writer, scope));
+        return;
+      }
+      const save = saving ? parseDraftSave(await readJson(req, draftBodyLimit)) : null;
+      if (saving && !save) throw new DraftRequestError(400, "The draft contains invalid nodes, links, or a revision.");
+      const promotionRevision = promoting ? parsePromotionRequest(await readJson(req, 1024)) : null;
+      if (promoting && promotionRevision === null) {
+        throw new DraftRequestError(400, "Choose a saved revision to promote.");
+      }
+      const scope = await findGraphEnvironment(reader, tenant, app, environment);
+      writer ??= connectGraphDatabase(env, draftWriterRole);
+      if (promotionRevision !== null) {
+        send(200, await promoteGraphDraft(writer, scope, promotionRevision));
+      } else if (promotions) {
+        send(200, await loadPromotions(writer, scope, historyRevision));
+      } else {
+        send(200, save ? await saveGraphDraft(writer, scope, save) : await loadGraphDraft(writer, scope));
+      }
+    } catch (error) {
+      if (error instanceof DraftRequestError || error instanceof PreviewError) {
+        send(error.status, { error: error.message });
+      } else if (error instanceof DraftConflict) {
+        send(409, { error: "A newer revision is saved. Your unsaved edits are still here." });
+      } else if (error instanceof PromotionConflict) {
+        send(409, { error: "The confirmed draft revision is no longer current. Reload and review the saved draft." });
+      } else if (error instanceof InvalidPromotionDraft) {
+        send(422, { error: "The saved draft contains an unsupported graph format, nodes, or connections." });
+      } else if (error instanceof PromotionNotFound) {
+        send(404, { error: "That promoted revision was not found in the selected environment." });
+      } else if (error instanceof ModelConflict) {
+        send(409, { error: "A newer ERD revision is saved. Your edits are still here." });
+      } else if (error instanceof OntologyConflict) {
+        send(409, { error: "A newer model revision is saved. Reload the model before saving again." });
+      } else if (ontology && error instanceof postgres.PostgresError && error.code === "23505") {
+        send(409, { error: "An ontology model with this name already exists in this app." });
+      } else if (ontology && error instanceof postgres.PostgresError && error.code === "42P01") {
+        send(503, { error: "Ontology storage is unavailable in this database." });
+      } else if (ontology && error instanceof postgres.PostgresError && error.code === "23514") {
+        send(413, { error: "This ontology model is too large to save." });
+      } else if (error instanceof DataLinkConflict) {
+        send(409, { error: "The Database link changed. Reload it and review your choice." });
+      } else if (error instanceof DatabaseChoiceUnavailable) {
+        send(422, { error: "That Database block is unavailable in the saved Infrastructure draft." });
+      } else if (data && error instanceof postgres.PostgresError && error.code === "42P01") {
+        send(503, { error: "Data model storage is unavailable. Apply the Data migration to this fixture database." });
+      } else if (model && error instanceof postgres.PostgresError && error.code === "23514") {
+        send(413, { error: "This ERD is too large to save." });
+      } else if (promotions && error instanceof postgres.PostgresError && error.code === "42P01") {
+        send(503, { error: "Promotion storage is unavailable. Apply the promotion migration to this fixture database." });
+      } else if (error instanceof GraphSelectionNotFound) {
+        send(404, { error: "That app or environment was not found for the selected tenant." });
+      } else if (preview || previewWrite) {
+        send(503, { error: "The configured database could not be reached. Check its binding and try again." });
+      } else {
+        send(503, { error: "The fixture database is unavailable. Check the local server’s database settings and retry." });
+      }
+    }
+  };
+
+  return {
+    middleware: graphMiddleware,
+    start: previewService.start,
+    async close() {
+      await Promise.all([reader?.end({ timeout: 1 }), writer?.end({ timeout: 1 }), previewService.close()]);
+      reader = undefined;
+      writer = undefined;
+    },
+  };
+}
+
+export function fixtureGraphApi(env: Record<string, string>): Plugin {
+  const graph = createFixtureGraphHandler(env);
+  return {
+    name: "app-platform-fixture-graph",
+    configureServer(server) {
+      server.middlewares.use(graph.middleware);
+      graph.start();
+      server.httpServer?.once("close", () => void graph.close());
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(graph.middleware);
+      graph.start();
+      server.httpServer.once("close", () => void graph.close());
+    },
+    closeBundle: graph.close,
+  };
+}

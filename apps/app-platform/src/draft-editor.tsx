@@ -1,0 +1,375 @@
+import {
+  addEdge,
+  Controls,
+  ReactFlow,
+  ReactFlowProvider,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
+} from "@xyflow/react";
+import type { Connection, Edge, XYPosition } from "@xyflow/react";
+import { PanelRight, Save, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { DragEvent } from "react";
+import { blockCategories, draftBlocks, draftTypeLabel, fileBucketDraftType, findDraftBlock } from "./draft-catalog";
+import {
+  maxDraftCoordinate, maxDraftEdges, maxDraftLabelLength, maxDraftNodes, parseDraft, withoutDraftContextNodes,
+} from "./draft-data";
+import type { DraftDocument, SavedDraft } from "./draft-data";
+import { designConnectionItems, designEdgeOptions, designNodeTypes, labelDesignEdges, toDesignNode } from "./design-canvas";
+import type { DesignNode } from "./design-canvas";
+import type { EnvironmentGraph } from "./graph-data";
+import { buildCanvas } from "./graph-view";
+import { accentedEdges, graphTone, infrastructureAppearance, infrastructureTypeLabel, NodeIcon, useGraphReveal } from "./graph-chrome";
+import { EditorDock } from "./editor-dock";
+import { DirectedConnections, InspectAction, inspectNode, useNodeInspection } from "./node-inspection";
+import type { NodeTarget, OpenNode } from "./node-inspection";
+import type { ReactNode } from "react";
+import { promotionEndpoint } from "./promotion-data";
+import { PromotionDialog } from "./promotion-dialog";
+
+export type DraftActivity = { dirty: boolean; saving: boolean };
+
+const blockTransferType = "application/x-app-platform-block";
+const paletteGroups = [...new Set(draftBlocks.map((block) => block.category))];
+
+function fromLive(graph: EnvironmentGraph): DraftDocument {
+  return {
+    nodes: buildCanvas(graph).map(({ id, position, data }) => ({
+      id, x: position.x, y: position.y, label: data.title,
+      type: data.category === "object_bucket" ? fileBucketDraftType : data.category,
+    })),
+    edges: [],
+  };
+}
+
+function draftEndpoint(graph: EnvironmentGraph) {
+  return `/api/graph-draft?${new URLSearchParams({
+    tenant: graph.tenant, app: graph.app.slug, environment: graph.environment.name,
+  })}`;
+}
+
+function DraftDetails({ node, edge, nodes, edges, onRename, onConnect, onRemove, onSelect, targetNode, onOpen }: {
+  node?: DesignNode;
+  edge?: Edge;
+  nodes: DesignNode[];
+  edges: Edge[];
+  onRename: (id: string, label: string) => void;
+  onConnect: (source: string, target: string) => void;
+  onRemove: () => void;
+  onSelect: (id: string) => void;
+  targetNode?: NodeTarget;
+  onOpen: OpenNode;
+}) {
+  const [target, setTarget] = useState("");
+  const { tone, icon, category } = infrastructureAppearance(node?.data.blockType ?? "");
+  const selectedName = (id: string) => nodes.find((item) => item.id === id)?.data.label ?? "";
+  const targets = node && edges.length < maxDraftEdges ? nodes.filter((item) =>
+    item.id !== node.id && !edges.some((link) => link.source === node.id && link.target === item.id)) : [];
+  const validTarget = targets.some((item) => item.id === target) ? target : "";
+  return (
+    <aside className="inspector draft-inspector" aria-label="Draft details">
+      <div className="workspace-bar"><PanelRight size={17} aria-hidden="true" /><h2>Details</h2></div>
+      <div className="inspector-body"><div className="inspector-content">
+        {node ? <>
+          <div className="inspector-title" {...graphTone(tone)}>
+            <NodeIcon tone={tone} icon={icon} />
+            <div><p>{infrastructureTypeLabel(draftTypeLabel(node.data.blockType), category)}</p><h3>{node.data.label || "Untitled node"}</h3></div>
+          </div>
+          <label className="draft-field">
+            <span>Display name</span>
+            <input value={node.data.label} onChange={(event) => onRename(node.id, event.target.value)}
+              maxLength={maxDraftLabelLength} required />
+          </label>
+          {targetNode && <><InspectAction node={targetNode} open={onOpen} />
+            <DirectedConnections node={targetNode} select={onSelect} /></>}
+          {targets.length > 0 && (
+            <div className="connect-form">
+              <label className="draft-field">
+                <span>Connect to</span>
+                <select value={validTarget} onChange={(event) => setTarget(event.target.value)}>
+                  <option value="">Choose a node</option>
+                  {targets.map((item) => <option key={item.id} value={item.id}>{item.data.label}</option>)}
+                </select>
+              </label>
+              <button className="draft-button" type="button" disabled={!validTarget}
+                onClick={() => { onConnect(node.id, validTarget); setTarget(""); }}>Connect</button>
+            </div>
+          )}
+          <button className="draft-button draft-remove" type="button" onClick={onRemove}>
+            <Trash2 size={15} aria-hidden="true" /> Remove node
+          </button>
+        </> : edge ? <>
+          <div className="inspector-title"><div><p>Design link</p><h3>Connection</h3></div></div>
+          <dl className="facts">
+            <div><dt>From</dt><dd>{selectedName(edge.source)}</dd></div>
+            <div><dt>To</dt><dd>{selectedName(edge.target)}</dd></div>
+          </dl>
+          <button className="draft-button draft-remove" type="button" onClick={onRemove}>
+            <Trash2 size={15} aria-hidden="true" /> Remove connection
+          </button>
+        </> : <p className="draft-inspector-empty">Select a node or connection to see its details.</p>}
+      </div></div>
+    </aside>
+  );
+}
+
+function DraftEditor({ graph, initial, endpoint, onActivity, onReload, onPromoted, onOpen, erdPreview }: {
+  graph: EnvironmentGraph;
+  initial: { document: DraftDocument; revision: number | null };
+  endpoint: string;
+  onActivity: (activity: DraftActivity) => void;
+  onReload: () => void;
+  onPromoted: (revision: number) => void;
+  onOpen: OpenNode;
+  erdPreview?: ReactNode;
+}) {
+  const [nodes, setNodes, onNodesChange] = useNodesState<DesignNode>(initial.document.nodes.map(toDesignNode));
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initial.document.edges);
+  const [saved, setSaved] = useState(initial);
+  const [pending, setPending] = useState<"save" | "promote">();
+  const [confirmingRevision, setConfirmingRevision] = useState<number>();
+  const [issue, setIssue] = useState<{ text: string; conflict: boolean }>();
+  const { viewport, reveal } = useGraphReveal();
+  const flow = useReactFlow<DesignNode, Edge>();
+  const node = nodes.find((item) => item.selected);
+  const edge = edges.find((item) => item.selected);
+  const items = useMemo(() => designConnectionItems(nodes), [nodes]);
+  const resolve = (id: string) => {
+    const design = nodes.find((item) => item.id === id);
+    const item = items.find((row) => row.id === id);
+    return item && design ? inspectNode(item, design.data.blockType, items, edges, selectNode) : undefined;
+  };
+  const inspection = useNodeInspection(resolve, onOpen, erdPreview);
+  const labels = useMemo(() => new Map(nodes.map((item) => [item.id, item.data.label])), [nodes]);
+  const tones = useMemo(() => new Map(nodes.map(({ id, data }) => [id, infrastructureAppearance(data.blockType).tone])), [nodes]);
+  const labeledEdges = useMemo(() => accentedEdges(labelDesignEdges(edges, labels), node?.id, tones), [edges, labels, node?.id, tones]);
+
+  const document: DraftDocument = useMemo(() => ({
+    nodes: nodes.map(({ id, position, data }) => ({
+      id, type: data.blockType, label: data.label, x: position.x, y: position.y,
+    })),
+    edges: edges.map(({ id, source, target }) => ({ id, source, target })),
+  }), [nodes, edges]);
+  const validated = useMemo(() => parseDraft(document), [document]);
+  const savedJson = useMemo(() => JSON.stringify(parseDraft(saved.document) ?? saved.document), [saved.document]);
+  const dirty = JSON.stringify(validated ?? document) !== savedJson;
+  const valid = validated !== null;
+  const canPromote = valid && !dirty && saved.revision !== null && !issue?.conflict && !pending;
+
+  useEffect(() => { onActivity({ dirty, saving: !!pending }); }, [onActivity, dirty, pending]);
+
+  function selectNode(id: string) {
+    setNodes((current) => current.map((item) => !!item.selected === (item.id === id) ? item : { ...item, selected: item.id === id }));
+    setEdges((current) => current.map((item) => item.selected ? { ...item, selected: false } : item));
+    void reveal(id);
+  }
+
+  function addBlock(type: string, position?: XYPosition) {
+    const block = findDraftBlock(type);
+    const bounds = viewport.current?.getBoundingClientRect();
+    if (!block || !bounds || nodes.length >= maxDraftNodes) return;
+    const point = position ?? flow.screenToFlowPosition({
+      x: bounds.left + bounds.width * .6, y: bounds.top + bounds.height * .55,
+    });
+    const newNode = toDesignNode({ id: crypto.randomUUID(), type, label: block.name, x: point.x, y: point.y });
+    setNodes((current) => [...current.map((item) => ({ ...item, selected: false })), { ...newNode, selected: true }]);
+    setEdges((current) => current.map((item) => ({ ...item, selected: false })));
+  }
+
+  function dropBlock(event: DragEvent) {
+    const type = event.dataTransfer.getData(blockTransferType);
+    if (!type) return;
+    event.preventDefault();
+    addBlock(type, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+  }
+
+  function connect(source: string, target: string) {
+    if (source === target || !labels.has(source) || !labels.has(target)) return;
+    setEdges((current) => current.length >= maxDraftEdges ? current : addEdge({
+      id: crypto.randomUUID(), source, target,
+    }, current));
+  }
+
+  function remove() {
+    if (node) {
+      setNodes((current) => current.filter((item) => item.id !== node.id));
+      setEdges((current) => current.filter((item) => item.source !== node.id && item.target !== node.id));
+    } else if (edge) {
+      setEdges((current) => current.filter((item) => item.id !== edge.id));
+    }
+  }
+
+  async function save() {
+    if (pending || !validated || (!dirty && saved.revision !== null)) return;
+    setPending("save");
+    setIssue(undefined);
+    try {
+      const response = await fetch(endpoint, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedRevision: saved.revision, document: validated }),
+      });
+      if (response.ok) {
+        const result: SavedDraft = await response.json();
+        setSaved(result);
+      } else {
+        const result: { error?: string } = await response.json();
+        setIssue({ text: result.error ?? "Save could not finish. Your edits are still here.", conflict: response.status === 409 });
+      }
+    } catch {
+      setIssue({ text: "Save could not finish. Your edits are still here.", conflict: false });
+    } finally {
+      setPending(undefined);
+    }
+  }
+
+  async function promote(revision: number) {
+    if (!canPromote || revision !== saved.revision) return;
+    setPending("promote");
+    setIssue(undefined);
+    try {
+      const response = await fetch(promotionEndpoint(graph), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedRevision: revision }),
+      });
+      if (response.ok) {
+        onPromoted(revision);
+      } else {
+        const result: { error?: string } = await response.json();
+        setIssue({ text: result.error ?? "Promotion could not finish. Try again.", conflict: response.status === 409 });
+      }
+    } catch {
+      setIssue({ text: "Promotion could not finish. Try again.", conflict: false });
+    } finally {
+      setPending(undefined);
+      setConfirmingRevision(undefined);
+    }
+  }
+
+  const status = pending === "save" ? "Saving…" : !valid ? "Check node names and layout"
+    : dirty ? "Unsaved edits" : saved.revision === null ? "No saved draft yet" : `Saved revision ${saved.revision}`;
+  return (
+    <section className="workspace graph-shell draft-workspace" aria-label="Draft editor">
+        <div className="workspace-bar draft-toolbar">
+          <span className="draft-status" role="status">{status}</span>
+          <div className="draft-actions">
+            <button className="draft-button draft-primary" type="button" onClick={() => void save()}
+              disabled={!!pending || !valid || (!dirty && saved.revision !== null) || issue?.conflict}>
+              <Save size={15} aria-hidden="true" /> Save draft
+            </button>
+            <button className="draft-button" type="button" disabled={!canPromote}
+              onClick={() => setConfirmingRevision(saved.revision ?? undefined)}>Promote draft</button>
+          </div>
+        </div>
+      <div className="canvas">
+        {issue && <div className="draft-alert" role="alert">
+          <span>{issue.text}</span>
+          {issue.conflict && <button className="draft-button" type="button"
+            onClick={() => { if (!dirty || window.confirm("Discard unsaved edits and reload the saved draft?")) onReload(); }}>
+            Reload saved draft
+          </button>}
+        </div>}
+        <div className="viewport" ref={viewport} aria-label="Draft canvas" {...inspection.canvas} onDrop={dropBlock}
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes(blockTransferType)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }}>
+          <ReactFlow {...inspection.flow} nodes={nodes} edges={labeledEdges} nodeTypes={designNodeTypes} onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange} defaultEdgeOptions={designEdgeOptions}
+            onConnect={({ source, target }: Connection) => connect(source, target)}
+            isValidConnection={({ source, target }) => source !== target}
+            edgesReconnectable={false} multiSelectionKeyCode={null}
+            nodeExtent={[[-maxDraftCoordinate, -maxDraftCoordinate], [maxDraftCoordinate, maxDraftCoordinate]]}
+            fitView fitViewOptions={{ padding: .15, maxZoom: 1 }} minZoom={.18} maxZoom={2}>
+            <Controls position="bottom-right" showInteractive={false} />
+          </ReactFlow>
+          {nodes.length === 0 && <p className="draft-canvas-empty">Add a block from Edit tools to start the draft.</p>}
+          {inspection.preview}
+          <EditorDock groups={paletteGroups.map((category) => ({
+            id: category, title: blockCategories[category].label,
+            actions: draftBlocks.filter((block) => block.category === category).map((block) => ({
+              id: block.id, title: block.name, disabled: nodes.length >= maxDraftNodes, run: () => addBlock(block.id),
+              drag: (event) => {
+                event.dataTransfer.setData(blockTransferType, block.id);
+                event.dataTransfer.effectAllowed = "copy";
+              },
+            })),
+          }))} />
+        </div>
+      </div>
+      <DraftDetails key={node?.id ?? edge?.id} node={node} edge={edge} nodes={nodes} edges={edges}
+        onRename={(id, label) => setNodes((current) => current.map((item) => item.id === id
+          ? { ...item, ariaLabel: `${draftTypeLabel(item.data.blockType)} ${label}`, data: { ...item.data, label } }
+          : item))}
+        onConnect={connect} onRemove={remove} onSelect={selectNode} targetNode={node && resolve(node.id)} onOpen={onOpen} />
+      {confirmingRevision !== undefined && <PromotionDialog graph={graph} revision={confirmingRevision}
+        promoting={pending === "promote"} onCancel={() => setConfirmingRevision(undefined)}
+        onConfirm={() => void promote(confirmingRevision)} />}
+    </section>
+  );
+}
+
+type DraftLoad =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; initial: { document: DraftDocument; revision: number | null } };
+
+export function DraftView({ graph, onActivity, onPromoted, onOpen, erdPreview }: {
+  graph: EnvironmentGraph;
+  onActivity: (activity: DraftActivity) => void;
+  onPromoted: (revision: number) => void;
+  onOpen: OpenNode;
+  erdPreview?: ReactNode;
+}) {
+  const endpoint = draftEndpoint(graph);
+  const [attempt, setAttempt] = useState(0);
+  const [load, setLoad] = useState<DraftLoad>({ status: "loading" });
+  const initialGraph = useMemo(() => fromLive(graph), [graph]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function getDraft() {
+      try {
+        const response = await fetch(endpoint, { signal: controller.signal });
+        if (!response.ok) {
+          const failure: { error?: string } = await response.json();
+          throw new Error(failure.error ?? "Could not open the draft.");
+        }
+        const draft: SavedDraft | null = await response.json();
+        const initial = draft ? { ...draft, document: withoutDraftContextNodes(draft.document) }
+          : { document: initialGraph, revision: null };
+        if (!controller.signal.aborted) setLoad({ status: "ready", initial });
+      } catch (failure) {
+        if (!controller.signal.aborted) setLoad({
+          status: "error",
+          message: failure instanceof Error ? failure.message : "Could not open the draft.",
+        });
+      }
+    }
+    void getDraft();
+    return () => controller.abort();
+  }, [endpoint, attempt, initialGraph]);
+
+  function reload() {
+    onActivity({ dirty: false, saving: false });
+    setLoad({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  if (load.status !== "ready") return (
+    load.status === "loading" ? <section className="message" role="status">Loading design draft…</section> :
+      <section className="message">
+        <div role="alert"><h2>Could not open the draft</h2><p>{load.message}</p></div>
+        <button type="button" onClick={reload}>Try again</button>
+      </section>
+  );
+  return (
+    <ReactFlowProvider>
+      <DraftEditor graph={graph} initial={load.initial} endpoint={endpoint} onActivity={onActivity}
+        onReload={reload} onPromoted={onPromoted} onOpen={onOpen} erdPreview={erdPreview} />
+    </ReactFlowProvider>
+  );
+}
