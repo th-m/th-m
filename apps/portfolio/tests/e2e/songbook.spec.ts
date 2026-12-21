@@ -662,7 +662,10 @@ test("song details share the view switch and the tools header prints the selecte
     await expect(view).toHaveAttribute("aria-controls", "sb-panel");
     await expect(page.getByRole("tabpanel")).toHaveAccessibleName(name);
     await drawer(page, true);
-    const print = page.locator(".sb-tool-head").getByRole("button", { name: "Print " + name, exact: true });
+    const head = page.locator(".sb-tool-head");
+    await expect(head).toHaveText("Practice tools");
+    await expect(head.getByRole("button", { name: "Guided practice" }).locator("svg")).toBeVisible();
+    const print = head.getByRole("button", { name: "Print " + name, exact: true });
     await expect(print.locator("svg")).toBeVisible();
     expect((await print.innerText()).trim()).toBe("");
     await print.click();

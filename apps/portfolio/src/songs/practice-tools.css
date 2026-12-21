@@ -3,16 +3,11 @@
   .sb-guidance, .sb-tool-head, #sb-tool-Shapes { display: none !important; }
 }
 @media screen {
-  .sb-tool-head, .sb-guide-button, .sb-lesson, .sb-lesson-name, .sb-hints, .sb-resume,
+  .sb-tool-head, .sb-lesson, .sb-lesson-name, .sb-hints, .sb-resume,
   .sb-ramp, .sb-ramp label, .sb-ramp-actions { display: flex; align-items: center; }
-  .sb-tool-head { flex: none; gap: 6px; padding-right: 5px; }
-  .sb-tool-head .sb-guide-button { margin-left: auto; }
-  .sb-tool-head .sb-print { color: var(--brand-ivory); }
-  .sb-tool-head .sb-tools-title { padding-right: 0; font-size: 11px; }
-  .sb-guide-button {
-    color: var(--sb-gold); gap: 7px; min-height: 44px; font-size: 13px; font-weight: 600;
-  }
-  .sb-guide-button:hover, .sb-guidance button:hover { color: var(--brand-highlight); }
+  .sb-tool-head { flex: none; padding-right: 5px; }
+  .sb-tool-head .sb-tools-title { margin-right: auto; }
+  .sb-guidance button:hover { color: var(--brand-highlight); }
   .sb-page .sb-feature span {
     border: 1px solid var(--color-border-strong); width: 30px; height: 17px; border-radius: 10px; padding: 3px;
   }
@@ -117,8 +112,7 @@
   .sb-ramp-actions { gap: 4px; }
   .sb-ramp button { padding-inline: 6px; }
   .sb-ramp span { font-size: 11px; }
-  .sb-page .sb-tool-head { gap: 3px; }
-  .sb-page .sb-tool-head .sb-tools-title { padding-left: 10px; font-size: 10px; }
+  .sb-page .sb-tool-head .sb-tools-title { padding-left: 10px; }
 }
 /* In landscape the lesson and transport need room for a line of music.
    Let both navigation bars scroll away with the page. */
