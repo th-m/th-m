@@ -81,7 +81,6 @@ export function SongPage({ index }: { index: number }) {
   }
   const lesson = useLesson(song, player, showShapes, () => setDrawer(false));
   const { mask } = lesson;
-  const guideLabel = lesson.step ? "Exit guide" : "Guided practice";
   const toggle = (name: Tool) => {
     if (name === "Listen") setMounted(true);
     else if (!open[name]) scrollTool(name);
@@ -175,14 +174,6 @@ export function SongPage({ index }: { index: number }) {
         <aside id="sb-tools" className="sb-tools" aria-label="Practice tools">
           <div className="sb-tool-head">
             <h2 className="sb-tools-title">Practice tools</h2>
-            <button type="button" className="sb-guide-button" aria-label={guideLabel} title={guideLabel}
-              disabled={!player.ready} onClick={lesson.guide}>
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-                strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <path d={lesson.step ? "M6 6l12 12M18 6 6 18"
-                  : "M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"} />
-              </svg>
-            </button>
             <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />
           </div>
           <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
@@ -227,6 +218,8 @@ export function SongPage({ index }: { index: number }) {
               <ChordShapes song={song} player={player} animate={lesson.animate}
                 setAnimate={lesson.setAnimate} masked={!!mask} />
             </div>
+            <PracticeSwitch label="Guided practice" checked={!!lesson.step} toggle={lesson.guide}
+              disabled={!player.ready} icon="M10 5Q6 3 2 4v12q4-1 8 1 4-2 8-1V4q-4-1-8 1v12" />
             <PracticeSwitch label="Sing & Strum" checked={lesson.coordinate} toggle={lesson.toggleCoordination}
               icon="M2 8v4m4-8v12m4-14v16m4-12v8m4-6v4" />
             <PracticeSwitch label="Play from memory" checked={lesson.memory} toggle={lesson.toggleMemory}

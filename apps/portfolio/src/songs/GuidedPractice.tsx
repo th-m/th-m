@@ -93,10 +93,10 @@ export function useLesson(song: Song, player: Practice, showShapes: () => void, 
 }
 export type LessonControls = ReturnType<typeof useLesson>;
 
-export function PracticeSwitch({ label, checked, toggle, icon }: {
-  label: string; checked: boolean; toggle: () => void; icon: string;
+export function PracticeSwitch({ label, checked, toggle, icon, disabled }: {
+  label: string; checked: boolean; toggle: () => void; icon: string; disabled?: boolean;
 }) {
-  return <button type="button" className="sb-tool-toggle sb-feature" aria-pressed={checked} onClick={toggle}>
+  return <button type="button" className="sb-tool-toggle sb-feature" aria-pressed={checked} disabled={disabled} onClick={toggle}>
     <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
       strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={icon}/></svg>
     {label}<span aria-hidden="true" />

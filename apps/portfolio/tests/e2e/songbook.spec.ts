@@ -548,8 +548,14 @@ test("guided practice reuses one loop for shapes, voice, automatic tempo and rec
   const stage = page.locator(".sb-lesson-name");
   await expect(position(page)).toBeEnabled();
   await drawer(page, true);
-  await button(page, "Guided practice").click();
+  const guide = page.locator(".sb-tool-body").getByRole("button", { name: "Guided practice" });
+  await expect(guide).toHaveText("Guided practice");
+  await expect(guide).toHaveAttribute("aria-pressed", "false");
+  await guide.click();
   await expect(stage).toContainText("Choose a passage");
+  await drawer(page, true);
+  await expect(guide).toHaveAttribute("aria-pressed", "true");
+  await drawer(page, false);
   await first.click();
   await last.click();
   await button(page, "Pause playback").click();
@@ -664,7 +670,7 @@ test("song details share the view switch and the tools header prints the selecte
     await drawer(page, true);
     const head = page.locator(".sb-tool-head");
     await expect(head).toHaveText("Practice tools");
-    await expect(head.getByRole("button", { name: "Guided practice" }).locator("svg")).toBeVisible();
+    await expect(head.getByRole("button")).toHaveCount(1);
     const print = head.getByRole("button", { name: "Print " + name, exact: true });
     await expect(print.locator("svg")).toBeVisible();
     expect((await print.innerText()).trim()).toBe("");
