@@ -1,4 +1,5 @@
 @import "./sheets.css";
+@import "./practice-tools.css";
 /* Songbook index */
 .sb-catalog, .sb-page {
   --sb-gold: var(--brand-gold);
@@ -214,10 +215,15 @@
 .sb-tempo-toggle { display: flex; align-items: center; height: 40px; }
 .sb-tempo-toggle strong { color: var(--sb-gold); font: 600 12px/1 var(--font-mono); min-width: 4ch; }
 .sb-tempo-toggle[data-slow=true] { background: color-mix(in srgb,var(--sb-gold) 10%,transparent); }
-.sb-tempo-settings:not([hidden]) {
+.sb-speed-panel {
   position: absolute; inset: 0 0 auto; height: var(--sb-tempo-h);
+  display: flex; flex-direction: column; justify-content: center;
+  border-bottom: 1px solid var(--sb-rule);
+}
+.sb-speed-panel[hidden] { display: none; }
+.sb-tempo-settings {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: min(1250px,94vw); margin: auto; border-bottom: 1px solid var(--sb-rule);
+  width: min(1250px,94vw); margin-inline: auto;
   color: var(--brand-ivory);
 }
 .sb-tempo-settings span { flex: none; width: 10ch; font: 550 13px/1 var(--font-mono); }
@@ -269,7 +275,7 @@
   .sb-tools-title { text-align: center; }
   .sb-page[data-drawer=false][data-video=false] .sb-tools { transform: translateY(110%); visibility: hidden; }
   .sb-page[data-drawer=false][data-video=true] .sb-tools { width: min(100%,300px); }
-  .sb-page[data-drawer=false][data-video=true] :is(.sb-tool-toggle,.sb-tools-title,.sb-tool-body) { display: none; }
+  .sb-page[data-drawer=false][data-video=true] :is(.sb-tool-toggle,.sb-tool-head,.sb-tool-body) { display: none; }
   .sb-page[data-drawer=false] .sb-listen iframe { width: 100%; }
   .sb-page[data-video=true] { padding-bottom: calc(var(--sb-dock-h) + 244px); }
   body:has(.sb-page[data-video=true]) .site-footer { margin-bottom: calc(305px + env(safe-area-inset-bottom)); }
@@ -325,7 +331,7 @@
   .sb-page:has(.sb-tempo-toggle[aria-expanded=true]) { --sb-tempo-h: 42px; }
   .sb-tools { z-index: 51; max-height: calc(100dvh - var(--sb-dock-h) - 6px); }
   .sb-dock { z-index: 52; }
-  .sb-tools-title { display: none; }
+  .sb-tool-head { max-height: 34px; }
   .sb-page .sb-tool-toggle { padding-block: 8px; }
 }
 @media screen and (max-height: 640px) and (min-width: 540px) {
@@ -344,6 +350,8 @@
   .sb-tools .sb-listen:not([data-expanded=false]) iframe, .sb-page[data-video=true] .sb-listen iframe { width: 100%; height: 200px; }
   .sb-tools:has(.sb-listen iframe) .sb-tool-body { grid-column: 2; grid-row: 1 / 3; max-height: calc(100dvh - var(--sb-dock-h)); }
   .sb-tools .sb-listen { grid-column: 1; }
+  .sb-tools:has(.sb-listen[data-expanded=true] iframe) .sb-tool-head,
+  .sb-page[data-video=true] .sb-tools .sb-tool-head { display: none; }
   .sb-tool-controls select { min-width: 0; }
   .sb-page[data-drawer=false][data-video=true] .sb-tools { display: block; width: 210px; }
   .sb-page[data-drawer=false][data-video=true] .sb-view { padding-right: 212px; }

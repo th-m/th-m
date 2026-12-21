@@ -1,5 +1,5 @@
 import type { Bar, Tone } from "./practice";
-import { shapes } from "./shapes";
+import { shapeForBar } from "./shapes";
 import type { Song } from "./types";
 
 // Low E to high E. Both the shapes and the printed tab count from the capo.
@@ -25,7 +25,7 @@ function strings(capo: number) {
     else ringing.set(string, note);
     notes.push(note);
   }
-  return { notes, pick, damp };
+  return { notes, pick, damp, get sounding() { return ringing.size > 0; } };
 }
 
 // String indices within a picking cycle. Revisit the middle strings on
@@ -36,16 +36,29 @@ const plucks: Record<number, number[]> = {
   12: [0, 3, 4, 5, 4, 3, 0, 3, 4, 5, 4, 3],
 };
 
-export function guitarEvents(song: Song, bars: Bar[]): Tone[] {
+export interface Gesture {
+  kind: "bass" | "pluck" | "pinch" | "down" | "up" | "mute" | "rest" | "hold";
+  strings: number[]; // Guitar numbering, 1 for high E through 6 for low E.
+}
+
+// Generate cues alongside the audio. A P can be a single pluck, a pinch,
+// or part of a bass walk depending on the harmony and picking pattern.
+export function guitarPlan(song: Song, bars: Bar[]) {
   const guitar = strings(song.capo);
+  const gestures: Gesture[][] = [];
   const pulse = song.pulse === "♩." ? 3 : 2;
   const eighthsPerSecond = song.bpm * pulse / 60;
   const last = bars.at(-1);
-  if (!last) return [];
+  if (!last) return { notes: guitar.notes, gestures };
   const end = last.start + last.duration;
   let previous = "";
   let boundary = 0;
   for (const bar of bars) {
+    const steps: Gesture[] = [];
+    gestures.push(steps);
+    function cue(kind: Gesture["kind"], strings: number[] = []) {
+      steps.push({ kind, strings: strings.map(n => 6 - n) });
+    }
     if (bar.start !== boundary || !bar.pattern.startsWith("-")) guitar.damp(boundary);
     boundary = bar.start + bar.duration;
     const chords = bar.chord.split(",");
@@ -58,18 +71,23 @@ export function guitarEvents(song: Song, bars: Bar[]): Tone[] {
       if (chord === "N.C." || stroke === ".") {
         guitar.damp(start);
         previous = "";
+        cue("rest");
         continue;
       }
-      if (stroke === "-") continue;
+      if (stroke === "-") {
+        cue(guitar.sounding ? "hold" : "rest");
+        continue;
+      }
       const change = chord !== previous;
       if (change || stroke === "X") guitar.damp(start);
       previous = chord;
-      const shape = walk && chord === "Em" ? "xx2000" : shapes[chord];
+      const shape = shapeForBar(chord, bar.chord);
       if (!shape) throw new Error(`Unknown guitar shape ${chord}`);
       const sounding = Array.from(shape, (fret, n) => fret === "x" ? -1 : n).filter(n => n >= 0);
       const bass = sounding[0];
       const accent = i === 0 ? 1 : i % pulse === 0 ? 0.88 : 0.74;
       if (stroke === "X") {
+        cue("mute", [bass]);
         guitar.pick(bass, Number(shape[bass]), start, Math.min(boundary, start + 0.15), 0.6, true);
       } else if (stroke === "B" || walk) {
         // Alternate root and fifth under a repeated four-beat arpeggio.
@@ -78,6 +96,7 @@ export function guitarEvents(song: Song, bars: Bar[]): Tone[] {
           const root = tuning[bass] + Number(shape[bass]);
           string = sounding.find(n => n <= 2 && tuning[n] + Number(shape[n]) === root + 7) ?? bass;
         }
+        cue("bass", [string]);
         guitar.pick(string, Number(shape[string]), start, end, 0.94 * accent);
       } else if (stroke === "P") {
         if (change) guitar.pick(bass, Number(shape[bass]), start, end, 0.86);
@@ -85,11 +104,13 @@ export function guitarEvents(song: Song, bars: Bar[]): Tone[] {
           ? 5 : plucks[bar.pattern.length]?.[i];
         const pinch = !bar.pattern.includes("PP") || !finger;
         const selected = pinch ? sounding.slice(-3) : [finger];
+        cue(pinch || change ? "pinch" : "pluck", change ? [bass, ...selected] : selected);
         for (const string of selected) guitar.pick(string, Number(shape[string]), start, end, pinch ? 0.52 : 0.76);
       } else {
         const up = stroke === "U";
         const brush = !change && bar.pattern.startsWith("B");
         const order = up ? sounding.slice(-4).reverse() : brush ? sounding.slice(-3) : sounding;
+        cue(up ? "up" : "down", order);
         const spread = Math.min((up ? 0.005 : 0.007) * eighthsPerSecond, (boundary - start) / order.length);
         order.forEach((string, j) => {
           guitar.pick(string, Number(shape[string]), start + j * spread, end, accent * (up ? 0.48 : 0.62));
@@ -97,7 +118,11 @@ export function guitarEvents(song: Song, bars: Bar[]): Tone[] {
       }
     }
   }
-  return guitar.notes;
+  return { notes: guitar.notes, gestures };
+}
+
+export function guitarEvents(song: Song, bars: Bar[]): Tone[] {
+  return guitarPlan(song, bars).notes;
 }
 
 export function tabTrack(song: Song, index: number): { notes: Tone[]; duration: number } {

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Dock, PlayPart, PrintButton } from "./PlayerControls";
 import { usePractice } from "./usePractice";
 import { Arrow, Star } from "./Artwork";
+import { ChordShapes } from "./ChordShapes";
+import { Guidance, PracticeSwitch, useLesson } from "./GuidedPractice";
 import { songs, trackNumber } from "./catalog";
 import { Chords, GuitarTab, Score } from "./Sheets";
 import { SheetActions } from "./SheetActions";
@@ -30,20 +32,21 @@ function Heading({ song, printOnly }: { song: Song; printOnly?: boolean }) {
   );
 }
 
-type Tool = "Listen" | "Rhythm" | "Tabs";
+type Tool = "Listen" | "Rhythm" | "Tabs" | "Shapes";
 
 function ToolButton({ name, open, toggle }: { name: Tool; open: boolean; toggle: () => void }) {
   const glyph = {
     Listen: "M3 14v-3a7 7 0 1 1 14 0v3M3 12h3v6H4a1 1 0 0 1-1-1zm14 0h-3v6h2a1 1 0 0 0 1-1z",
     Rhythm: "M7 16V5l10-2v11M7 14c-5-2-7 4-3 4q3 0 3-3m10-3c-5-2-7 4-3 4q3 0 3-3",
     Tabs: "M2 4h16M2 10h16M2 16h16M6 2v16M14 2v16",
+    Shapes: "M2 3h16M2 10h16M2 17h16M4 2v16M10 2v16M16 2v16M8 6.5h4M2 13.5h4",
   };
   return <button type="button" className="sb-tool-toggle" aria-expanded={open}
     aria-controls={"sb-tool-" + name} onClick={toggle}>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d={glyph[name]} />
     </svg>
-    {name}
+    {name === "Shapes" ? "Chord Shapes" : name}
     <span aria-hidden="true">{open ? "−" : "+"}</span>
   </button>;
 }
@@ -51,7 +54,7 @@ function ToolButton({ name, open, toggle }: { name: Tool; open: boolean; toggle:
 export function SongPage({ index }: { index: number }) {
   const song = songs[index];
   const [tab, setTab] = useState<Tab>("Chords");
-  const [open, setOpen] = useState({ Listen: false, Rhythm: false, Tabs: false });
+  const [open, setOpen] = useState({ Listen: false, Rhythm: false, Tabs: false, Shapes: false });
   const [mounted, setMounted] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [ready, setReady] = useState(true);
@@ -60,8 +63,21 @@ export function SongPage({ index }: { index: number }) {
   const { video } = player;
   const { id, artist, note } = song.reference;
   const keepVideo = player.source === "YouTube" && video.playing;
+  const scrollTool = (name: Tool) => requestAnimationFrame(() => {
+    const body = root.current?.querySelector<HTMLElement>(".sb-tool-body");
+    const header = root.current?.querySelector('[aria-controls="sb-tool-' + name + '"]');
+    if (body && header) body.scrollTop += header.getBoundingClientRect().top - body.getBoundingClientRect().top;
+  });
+  function showShapes() {
+    setOpen(current => ({ ...current, Shapes: true }));
+    if (window.matchMedia("(max-width:980px), (max-height:640px)").matches) setDrawer(true);
+    scrollTool("Shapes");
+  }
+  const lesson = useLesson(song, player, showShapes, () => setDrawer(false));
+  const { mask } = lesson;
   const toggle = (name: Tool) => {
     if (name === "Listen") setMounted(true);
+    else if (!open[name]) scrollTool(name);
     setOpen(previous => ({ ...previous, [name]: !previous[name] }));
   };
 
@@ -93,7 +109,7 @@ export function SongPage({ index }: { index: number }) {
 
   return (
     <div ref={root} className="sb-page" data-song={song.slug} data-drawer={drawer} data-video={keepVideo}
-      data-loop-state={player.loop?.phase}
+      data-loop-state={player.loop?.phase} data-recall={mask?.stage}
       onKeyDown={event => {
         if (event.key !== "Escape") return;
         if (player.loop && player.loop.phase !== "active") player.clearLoop();
@@ -128,7 +144,8 @@ export function SongPage({ index }: { index: number }) {
             </button>
           ))}
         </div>
-        {player.chord && <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
+        {player.chord && (!mask || mask.chords.has(player.chordStart!)) &&
+          <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
           data-seek={player.chordStart} role="button" aria-label={"Jump to current chord " + player.chord}>
           {player.chord}
         </span>}
@@ -136,19 +153,27 @@ export function SongPage({ index }: { index: number }) {
       </div>
       <div className="sb-view">
         <div role="tabpanel" id="sb-panel" aria-labelledby={`sb-tab-${tabs.indexOf(tab)}`}>
+          <Guidance lesson={lesson} player={player} song={song} />
           <article className="sb-paper" data-tab={tab}>
             <Heading song={song} />
             {tab === "Chords" ? <Chords song={song} row={player.row} word={player.word} change={player.change}
-              targets={player.targets?.lines} shape={player.chord} playing={player.playing} /> : <>
+              targets={player.targets?.lines} shape={player.chord} playing={player.playing} mask={mask} /> : <>
               <PlayPart player={player} mode="Melody"/>
               <Score song={song} onReady={setReady} note={player.note} playing={player.playing}
-                melody={player.source === "Melody"} chart={player.chart} />
+                melody={player.source === "Melody"} chart={player.chart} mask={mask} />
             </>}
             <footer><span>th-m.dev/songs/{song.slug}</span><span>{tab}</span></footer>
           </article>
         </div>
         <aside id="sb-tools" className="sb-tools" aria-label="Practice tools">
-          <h2 className="sb-tools-title">Practice tools</h2>
+          <div className="sb-tool-head">
+            <h2 className="sb-tools-title">Practice tools</h2>
+            <button type="button" className="sb-guide-button" disabled={!player.ready} onClick={lesson.guide}>
+              {lesson.step ? "Exit guide" : "Guided practice"}
+              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor"
+                strokeWidth="1.5"><path d={lesson.step ? "m4 4 8 8m0-8-8 8" : "M2 8h12m-5-5 5 5-5 5"} /></svg>
+            </button>
+          </div>
           <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
           <div id="sb-tool-Listen" className="sb-listen" data-expanded={open.Listen} data-ready={video.ready}>
             {mounted && !video.ready && !video.error && <p role="status">Loading video…</p>}
@@ -174,7 +199,7 @@ export function SongPage({ index }: { index: number }) {
                 <div className="sb-paper" data-tab="Rhythm">
                   <Heading song={song} printOnly />
                   <Rhythm song={song} bar={player.source === "Rhythm" ? player.bar : undefined}
-                    targets={player.targets?.rhythm} />
+                    targets={player.targets?.rhythm} mask={mask} />
                 </div>
               </>}
             </div>
@@ -186,11 +211,20 @@ export function SongPage({ index }: { index: number }) {
                 <GuitarTab song={song} player={player} />
               </div>}
             </div>
+            <ToolButton name="Shapes" open={open.Shapes} toggle={() => toggle("Shapes")} />
+            <div id="sb-tool-Shapes" hidden={!open.Shapes}>
+              <ChordShapes song={song} player={player} animate={lesson.animate}
+                setAnimate={lesson.setAnimate} masked={!!mask} />
+            </div>
+            <PracticeSwitch label="Sing & Strum" checked={lesson.coordinate} toggle={lesson.toggleCoordination}
+              icon="M2 8v4m4-8v12m4-14v16m4-12v8m4-6v4" />
+            <PracticeSwitch label="Play from memory" checked={lesson.memory} toggle={lesson.toggleMemory}
+              icon="M2 3h16v14H2zM6 7h8M6 10h5M6 13h2" />
             <a className="sb-credits" href="/songbook/credits.txt" target="_blank" rel="noopener">Instrument credits ↗</a>
           </div>
         </aside>
       </div>
-      <Dock player={player} song={song} drawer={drawer} toggleDrawer={toggleDrawer} />
+      <Dock player={player} song={song} drawer={drawer} toggleDrawer={toggleDrawer} lesson={lesson} />
       <SheetActions root={root} jump={player.jump} capo={song.capo} loop={player.loop} />
     </div>
   );

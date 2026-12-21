@@ -61,7 +61,7 @@ export default {
   rhythm: [
     { name: "Verses · opening", bars: "C C F C C C G7 C C", pattern: "D-UD-U", note: "Use guitar shapes throughout. Count 1 2 3, 4 5 6 with a light upstroke on 3 and 6." },
     { name: "Verses · middle", bars: "C C F C C Em B7 Em Em", pattern: "D-UD-U", note: "Leave room for the singer’s pickup into “A thrill of hope”." },
-    { name: "A thrill of hope", bars: "G7 G7 C C G7 G7 C C", pattern: "D-UD-U", note: "Gradually build toward the chorus." },
+    { name: "A thrill of hope", cueFreeName: "Pre-chorus", bars: "G7 G7 C C G7 G7 C C", pattern: "D-UD-U", note: "Gradually build toward the chorus." },
     { name: "Chorus", bars: "Am Am Em Em Dm Dm Am Am C G7 C F C G7 C C", pattern: "D--D--", note: "Use broad strokes. Play once after verse one and twice after verse two." },
     { name: "Ending", bars: "G7 G7 C C,F C G7 C C", pattern: "D--D--", note: "Slow down over the last four bars. Hold the final C." },
   ],

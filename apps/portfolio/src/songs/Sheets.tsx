@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { firstChord, firstWordEnd, maskScore, type CueMask, type Stage } from "./recall";
 import type { Change, Row, Word } from "./follow";
 import type { Practice } from "./usePractice";
 import type { Arrangement, Vocal } from "./practice";
@@ -7,9 +8,10 @@ import { markScore } from "./scoreTargets";
 import { PlayIcon } from "./PlayerControls";
 import type { Song } from "./types";
 
-export function SectionTitle({ name, cue }: { name: string; cue?: string }) {
+export function SectionTitle({ name, cue, cueFreeName }: { name: string; cue?: string; cueFreeName?: string }) {
   return <h2 className="sb-section" data-accent={/chorus|refrain/i.test(name)}>
-    {name}{cue && <em>{cue}</em>}
+    {cueFreeName ? <><span className="sb-with-cues">{name}</span><span className="sb-no-cues">{cueFreeName}</span></> : name}
+    {cue && <em>{cue}</em>}
   </h2>;
 }
 
@@ -20,7 +22,9 @@ function followLine(line: Element | null | undefined) {
   const dock = document.querySelector(".sb-dock")!;
   function reveal() {
     if (!line?.isConnected || window.matchMedia("print").matches) return;
-    const top = document.querySelector(".sb-controls")!.getBoundingClientRect().bottom + 12;
+    const controls = document.querySelector(".sb-controls")!;
+    const header = getComputedStyle(controls).position === "sticky" ? controls.getBoundingClientRect().bottom : 0;
+    const top = header + 12 + (guide?.getBoundingClientRect().height ?? 0);
     const bottom = dock.getBoundingClientRect().top - 12;
     const rect = line.getBoundingClientRect();
     const room = Math.max(0, bottom - top - rect.height);
@@ -32,6 +36,8 @@ function followLine(line: Element | null | undefined) {
   // The tempo controls can change the reading area during a held note.
   const observer = new ResizeObserver(reveal);
   observer.observe(dock, { box: "border-box" });
+  const guide = document.querySelector(".sb-guidance");
+  if (guide) observer.observe(guide, { box: "border-box" });
   window.addEventListener("resize", reveal);
   return () => {
     window.removeEventListener("resize", reveal);
@@ -41,8 +47,14 @@ function followLine(line: Element | null | undefined) {
 
 // Offsets omit bracketed chords. A word like "com[E7]posing" can cross
 // two grid cells and still light up as a single word.
-function phrase(text: string, offset: number, lyric: string, targets?: LineTargets, word?: Word) {
-  if (!targets) return text;
+function phrase(text: string, offset: number, lyric: string, visibleUntil: number, targets?: LineTargets, word?: Word) {
+  // Include unaligned words and punctuation, even before audio is ready.
+  const fragment = (from: number, to: number) => {
+    const cutoff = Math.max(from, Math.min(to, visibleUntil - offset));
+    return <>{text.slice(from, cutoff)}{cutoff < to &&
+      <span data-masked="true" aria-hidden="true">{text.slice(cutoff, to)}</span>}</>;
+  };
+  if (!targets) return fragment(0, text.length);
   const pieces = [];
   let cursor = 0;
   for (const { from, to, times } of targets.words) {
@@ -50,30 +62,37 @@ function phrase(text: string, offset: number, lyric: string, targets?: LineTarge
     const start = Math.max(0, from - offset);
     const end = to - offset;
     const part = text.slice(start, end);
-    pieces.push(text.slice(cursor, start),
-      <span key={from} role="button" tabIndex={from < offset ? -1 : 0} data-seek={times.join(",")}
-        data-word={lyric.slice(from, to)} aria-label={"Jump to " + lyric.slice(from, to)}>
+    const masked = from >= visibleUntil;
+    pieces.push(<span key={from}>
+      {cursor < start && fragment(cursor, start)}
+      <span role="button" tabIndex={from < offset ? -1 : 0} data-seek={times.join(",")}
+        data-masked={masked || undefined} data-word={lyric.slice(from, to)}
+        aria-label={masked ? "Jump to word " + (targets.words.findIndex(t => t.from === from) + 1) : "Jump to " + lyric.slice(from, to)}>
         {from === word?.from ? <mark>{part}</mark> : part}
-      </span>);
+      </span>
+    </span>);
     cursor = end;
   }
-  return <>{pieces}{text.slice(cursor)}</>;
+  return <>{pieces}{cursor < text.length && fragment(cursor, text.length)}</>;
 }
 
-const Lyric = memo(function Lyric({ text, active, word, chord, alternate, targets }: {
-  text: string; active: boolean; word?: Word; chord?: number; alternate?: string; targets?: LineTargets;
+const Lyric = memo(function Lyric({ text, active, word, chord, alternate, targets, stage }: {
+  text: string; active: boolean; word?: Word; chord?: number; alternate?: string; targets?: LineTargets; stage: Stage;
 }) {
   const parts = text.split(/\[([^\]]+)\]/g);
   const words = parts.filter((_, i) => i % 2 === 0).join("");
+  const visibleUntil = stage === "Perform" ? 0 : stage === "Memorize" ? firstWordEnd(words) : Infinity;
+  const first = stage === "Recall" ? firstChord(text) : -1;
   const symbol = (i: number) => {
     const index = (i - 1) / 2;
     const current = chord === index;
     const name = current && alternate ? alternate : parts[i];
     const times = targets?.chords[index];
+    const masked = stage !== "Learn" && index !== first && name !== "N.C.";
     return <b key={i} className={current ? "sb-current-chord" : undefined}
       data-seek={times?.join(",")} data-shape={name} role="button" tabIndex={times ? 0 : -1}
-      aria-label={"Jump to " + name + " chord"}
-      data-variation={current ? alternate : undefined}>{parts[i]}</b>;
+      aria-label={masked ? "Jump to chord " + (index + 1) : "Jump to " + name + " chord"}
+      data-masked={masked || undefined} data-variation={current && !masked ? alternate : undefined}>{parts[i]}</b>;
   };
   if (!words.trim() && parts.length > 1) return (
     <div className="sb-changes" aria-current={active ? "step" : undefined}>
@@ -85,7 +104,7 @@ const Lyric = memo(function Lyric({ text, active, word, chord, alternate, target
     <p className="sb-line" aria-current={active ? "step" : undefined}>
       {parts.map((part, i) => {
         if (i % 2) return null;
-        const content = phrase(part, offset, words, targets, word);
+        const content = phrase(part, offset, words, visibleUntil, targets, word);
         offset += part.length;
         return <span key={i}>{i > 0 && symbol(i - 1)}<span>{content}</span></span>;
       })}
@@ -111,7 +130,8 @@ function columns(sections: Song["sections"]) {
   return { height, groups: [sections.slice(0, split), sections.slice(split)].filter((group) => group.length) };
 }
 
-export const Chords = memo(function Chords({ song, row, word, change, shape, playing, targets }: {
+export const Chords = memo(function Chords({ song, row, word, change, shape, playing, targets, mask }: {
+  mask?: CueMask;
   song: Song; row?: Row; word?: Word; change?: Change; shape?: string; playing: boolean;
   targets?: LineTargets[][];
 }) {
@@ -149,7 +169,8 @@ export const Chords = memo(function Chords({ song, row, word, change, shape, pla
                 const active = row?.section === section && row.line === k;
                 const chord = change?.section === section && change.line === k ? change.index : undefined;
                 const alternate = chord !== undefined && shape !== change?.name ? shape : undefined;
-                return <Lyric key={k} text={line} active={active} word={active ? word : undefined}
+                const stage = active && mask?.hint ? "Learn" : mask?.stage ?? "Learn";
+                return <Lyric key={k} text={line} active={active} stage={stage} word={active ? word : undefined}
                   targets={targets?.[section][k]} chord={chord} alternate={alternate} />;
               })}
             </section>
@@ -178,15 +199,19 @@ export function GuitarTab({ song, player }: { song: Song; player: Practice }) {
   </div>;
 }
 
-export const Score = memo(function Score({ song, onReady, note, playing, melody, chart }: {
+export const Score = memo(function Score({ song, onReady, note, playing, melody, chart, mask }: {
+  mask?: CueMask;
   song: Song; onReady: (ready: boolean) => void; note?: Vocal; playing: boolean; melody: boolean; chart?: Arrangement;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
   const [heads, setHeads] = useState<NodeListOf<SVGGElement>[]>([]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (chart && heads.length && ref.current) markScore(ref.current.querySelectorAll<HTMLDivElement>(".sb-staff"), song, chart);
   }, [chart, heads, song]);
+  useLayoutEffect(() => {
+    if (ref.current && heads.length && mask) return maskScore(ref.current, mask);
+  }, [mask, heads, chart]);
   const group = note && heads[note.part]?.[note.note];
   const system = group?.ownerSVGElement;
   useEffect(() => {
@@ -214,7 +239,8 @@ export const Score = memo(function Score({ song, onReady, note, playing, melody,
       if (cancelled) return;
       const systems = root.querySelectorAll<HTMLDivElement>(".sb-staff");
       function engrave(compact: boolean) {
-        song.score.forEach(({ name, abc: music }, i) => {
+        song.score.forEach(({ name: title, cueFreeName, abc: music }, i) => {
+          const name = cueFreeName ?? title;
           abc.renderAbc(systems[i], music, {
             responsive: "resize", staffwidth: compact ? 420 : 800, oneSvgPerLine: true, add_classes: true,
             wrap: { preferredMeasuresPerLine: compact ? 2 : 4, minSpacing: 1.45, maxSpacing: 2.75 },
@@ -252,8 +278,8 @@ export const Score = memo(function Score({ song, onReady, note, playing, melody,
     {status === "loading" && <p role="status">Setting the music…</p>}
     {status === "error" && <p role="alert">The score couldn’t load. Refresh to try again.</p>}
     {song.score.map((part, i) => <section key={i}>
-      <SectionTitle name={part.name} />
-      <div className="sb-scroll" tabIndex={0} aria-label={part.name}><div className="sb-staff" /></div>
+      <SectionTitle name={part.name} cueFreeName={part.cueFreeName} />
+      <div className="sb-scroll" tabIndex={0} aria-label={part.cueFreeName ?? part.name}><div className="sb-staff" /></div>
     </section>)}
   </div>;
 });

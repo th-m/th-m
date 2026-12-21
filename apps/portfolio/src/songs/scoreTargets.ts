@@ -76,7 +76,7 @@ export function markScore(staffs: NodeListOf<HTMLDivElement>, song: Song, chart:
         const syllable = text.textContent?.trim();
         if (!syllable || !/\p{L}/u.test(syllable)) return;
         const times = passes.filter(n => (n.verse ?? 0) === row).map(n => n.start);
-        mark(text, times, `${syllable} in ${song.score[part].name}, row ${row + 1}`);
+        mark(text, times, `${syllable} in ${song.score[part].cueFreeName ?? song.score[part].name}, row ${row + 1}`);
       });
       if (chord) {
         // Some capo scores already show guitar shapes. For a concert symbol
@@ -86,7 +86,7 @@ export function markScore(staffs: NodeListOf<HTMLDivElement>, song: Song, chart:
           ? changes.find(c => c.start === starts[0])?.shape ?? name : name;
         markChord(chord, starts, shape);
       }
-      mark(group, starts, `note ${index} in ${song.score[part].name}`, false);
+      mark(group, starts, `note ${index} in ${song.score[part].cueFreeName ?? song.score[part].name}`, false);
     }
   });
 }

@@ -10,3 +10,13 @@ export const shapes: Record<string, string> = {
   F: "133211", "F#m": "244222",
   G: "320003", G2: "3x0233", G7: "320001", Gmaj7: "3x0002", "G/B": "x20003", "G/D": "xx0003",
 };
+
+export function shapeName(name: string) {
+  return name.replaceAll("♯", "#").replaceAll("♭", "b");
+}
+
+// Keep the E–D♯–D walk on the fourth string above C♯. Pinned diagrams
+// continue to show the full Em, independent of the voicing in this bar.
+export function shapeForBar(name: string, chord: string) {
+  return name === "Em" && chord === "Em,Em,Em/D#,G/D" ? "xx2000" : shapes[shapeName(name)];
+}

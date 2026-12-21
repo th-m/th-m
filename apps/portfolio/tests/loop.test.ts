@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildArrangement } from "../src/songs/arrangement";
 import { songs } from "../src/songs/catalog";
 import { buildFollow } from "../src/songs/follow";
-import { loopPoint, loopRange } from "../src/songs/loop";
+import { expandLoop, loopPoint, loopRange } from "../src/songs/loop";
 
 describe("practice loop selection", () => {
   for (const song of songs) {
@@ -50,5 +50,15 @@ describe("practice loop selection", () => {
     expect(loopRange(am, am)).toMatchObject({ start: 4, end: 12 });
     expect(loopRange(am, know)).toMatchObject({ start: 4, end: 10 });
     expect(loopRange(baby, am)).toMatchObject({ start: 4, end: 15, first: am, last: baby });
+  });
+
+  it("expands by neighboring bars and respects pickups, the final bar and original endpoints", () => {
+    const chart = buildArrangement(songs.find(s => s.slug === "mary-did-you-know")!);
+    const mark = { time: 4, until: 12, kind: "chord" as const, label: "Am" };
+    const original = loopRange(mark, mark);
+    expect(expandLoop(chart, original)).toEqual({ ...original, start: 0, end: 20 });
+    expect(original).toMatchObject({ start: 4, end: 12 });
+    const end = { ...original, start: chart.duration - 1, end: chart.duration };
+    expect(expandLoop(chart, end).end).toBe(chart.duration);
   });
 });

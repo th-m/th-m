@@ -2,6 +2,7 @@ import { SectionTitle } from "./Sheets";
 import type { Song } from "./types";
 import type { Bar } from "./practice";
 import { memo } from "react";
+import type { CueMask } from "./recall";
 
 const strokes: Record<string, string> = { D: "↓", U: "↑", B: "B", P: "P", X: "×", ".": "·", "-": "" };
 const names: Record<string, string> = { D: "down", U: "up", B: "bass", P: "pluck", X: "mute", ".": "rest" };
@@ -37,7 +38,9 @@ function Pattern({ pattern, meter }: { pattern: string; meter: string }) {
   );
 }
 
-export const Rhythm = memo(function Rhythm({ song, bar, targets }: { song: Song; bar?: Bar; targets?: number[][][][] }) {
+export const Rhythm = memo(function Rhythm({ song, bar, targets, mask }: {
+  song: Song; bar?: Bar; targets?: number[][][][]; mask?: CueMask;
+}) {
   const patterns = [...new Set(song.rhythm.map(section => section.pattern))];
   const letters = Array.from(new Set(patterns.join("")));
   return (
@@ -56,14 +59,18 @@ export const Rhythm = memo(function Rhythm({ song, bar, targets }: { song: Song;
       </p>
       {song.rhythm.map((part, i) => (
         <section key={i}>
-          <SectionTitle name={part.name} cue={`Pattern ${patterns.indexOf(part.pattern)+1}`} />
+          <SectionTitle name={part.name} cueFreeName={part.cueFreeName} cue={`Pattern ${patterns.indexOf(part.pattern)+1}`} />
           <div className="sb-bars">
             {part.bars.trim().split(/\s+/).map((cell, j) =>
               <div key={j} aria-current={bar?.rhythm === i && bar.cell === j ? "step" : undefined}>
-                {cell.split(",").map((chord, k) =>
-                  <b key={k} role="button" tabIndex={targets ? 0 : -1} data-shape={chord}
-                    aria-label={"Jump to " + chord + " chord"}
-                    data-seek={targets?.[i][j][k].join(",")}>{chord}</b>)}
+                {cell.split(",").map((chord, k) => {
+                  const times = targets?.[i][j][k];
+                  const masked = mask?.hideChord(times) && chord !== "N.C.";
+                  return <b key={k} role="button" tabIndex={targets ? 0 : -1} data-shape={chord}
+                    data-masked={masked || undefined}
+                    aria-label={masked ? "Jump to bar " + (j + 1) : "Jump to " + chord + " chord"}
+                    data-seek={times?.join(",")}>{chord}</b>;
+                })}
               </div>
             )}
           </div>

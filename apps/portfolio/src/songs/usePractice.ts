@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { exampleTrack, Instruments, secondsPerEighth, songTrack, type Mode, type Track } from "./instruments";
 import type { Arrangement, Passage } from "./practice";
 import { atTime, buildFollow } from "./follow";
 import { pickTime, seekTargets } from "./seek";
-import { loopPoint, loopRange, type Loop, type SheetTarget } from "./loop";
+import { expandLoop, loopPoint, loopRange, type Loop, type LoopRange, type SheetTarget } from "./loop";
+import { initialRamp, manualTempo, nextTempo, type Ramp } from "./ramp";
+import type { Gesture } from "./guitar";
 import type { Song } from "./types";
 import { useYouTube } from "./youtube";
 
@@ -13,19 +15,21 @@ interface Music {
   chart: Arrangement;
   follow: ReturnType<typeof buildFollow>;
   targets: ReturnType<typeof seekTargets>;
+  gestures: Gesture[][];
   song: Track;
   tabs: Track[];
 }
 
 async function prepare(song: Song): Promise<Music> {
-  const [{ buildArrangement }, { guitarEvents, tabTrack }] = await Promise.all([import("./arrangement"), import("./guitar")]);
+  const [{ buildArrangement }, { guitarPlan, tabTrack }] = await Promise.all([import("./arrangement"), import("./guitar")]);
   const chart = buildArrangement(song);
   const follow = buildFollow(song, chart);
+  const { gestures, notes } = guitarPlan(song, chart.bars);
   return {
     chart,
     follow,
     targets: seekTargets(song, follow, chart),
-    song: songTrack(chart, guitarEvents(song, chart.bars)),
+    gestures, song: songTrack(chart, notes),
     tabs: song.tab.map((_, index) => exampleTrack(tabTrack(song, index))),
   };
 }
@@ -37,12 +41,21 @@ export function usePractice(song: Song, mounted: boolean) {
   const [source, setSource] = useState<Source>("Melody");
   const [status, setStatus] = useState<Status>("idle");
   const [section, setSection] = useState(-1);
-  const [loop, setLoop] = useState<Loop>();
+  const [ramp, setRamp] = useState(() => initialRamp());
+  const [selection, setLoop] = useState<Loop>();
+  const original = selection?.phase === "active" ? selection : undefined;
+  const wider = useMemo(() => original && music && expandLoop(music.chart, original), [music, original]);
+  const loop = ramp.expanded && wider ? wider : selection;
   const repeat = loop?.phase === "active" ? loop : undefined;
+  const canExpand = !!original && !!wider && (wider.start < original.start || wider.end > original.end)
+    && (ramp.tempo === 100 || ramp.expanded || ramp.expansionPending);
   const [tab, setTab] = useState(0);
   const [accompany, setAccompany] = useState(true);
-  const [tempo, setTempo] = useState(100);
+  const [exampleTempo, setExampleTempo] = useState<number>();
+  const tempo = source === "Tabs" ? exampleTempo ?? ramp.tempo : ramp.tempo;
   const [position, setPosition] = useState(0);
+  const [tabPosition, setTabPosition] = useState(0);
+  const cursorTime = source === "Tabs" ? tabPosition : position;
   const [error, setError] = useState("");
   const instrument = useRef<Instruments | null>(null);
   const request = useRef(0);
@@ -73,26 +86,30 @@ export function usePractice(song: Song, mounted: boolean) {
     request.current++;
     const engine = instrument.current;
     if (engine && (status === "playing" || status === "loading")) {
-      engine.stop();
-      saved.current.set(source === "Tabs" ? tab : -1, engine.position);
-      setPosition(engine.position);
+      const stopped = engine.stop();
+      if (stopped.ramp) setRamp(stopped.ramp);
+      if (source === "Tabs") {
+        saved.current.set(tab, stopped.position);
+        setTabPosition(stopped.position);
+      } else setPosition(stopped.position);
     }
     setStatus("paused");
   }
 
   const video = useYouTube(mounted, () => {
     pauseLocal();
-    setLoop(undefined);
+    if (!repeat) setLoop(undefined);
     setSource("YouTube");
     setError("");
   });
 
-  function start(mode: Mode, index: number, from: number, end: number, loopStart?: number) {
+  function start(mode: Mode, index: number, from: number, end: number, phrase?: LoopRange, progress = ramp) {
     if (!music) return;
     if (mounted) video.pause();
     const id = ++request.current;
     setSource(mode);
-    setPosition(from);
+    if (mode === "Tabs") setTabPosition(from);
+    else setPosition(from);
     setStatus("loading");
     setError("");
     const fail = () => {
@@ -103,8 +120,15 @@ export function usePractice(song: Song, mounted: boolean) {
     };
     try {
       const engine = instrument.current ??= new Instruments(unit);
+      engine.stop();
+      const speed = mode === "Tabs" ? exampleTempo ?? progress.tempo : progress.tempo;
+      engine.setUnit(originalUnit / (speed / 100));
       engine.mix(mode, accompany);
-      engine.start(mode === "Tabs" ? music.tabs[index] : music.song, from, end, loopStart)
+      const plan = phrase && {
+        originalUnit, selection: phrase, wider: expandLoop(music.chart, phrase), ramp: progress,
+      };
+      const first = progress.expanded ? plan?.wider.start : phrase?.start;
+      engine.start(mode === "Tabs" ? music.tabs[index] : music.song, from, end, first, plan)
         .then(() => { if (request.current === id) setStatus("playing"); })
         .catch(fail);
     } catch { fail(); }
@@ -115,13 +139,16 @@ export function usePractice(song: Song, mounted: boolean) {
     if (status !== "playing") return;
     const engine = instrument.current!;
     const timer = window.setInterval(() => {
-      if (!repeat && engine.position >= selected.end) {
+      const audible = engine.snapshot;
+      if (audible.ramp) setRamp(audible.ramp);
+      const setCursor = source === "Tabs" ? setTabPosition : setPosition;
+      if (!audible.ramp && audible.position >= selected.end) {
         engine.stop();
-        setPosition(selected.start);
-        saved.current.delete(source === "Tabs" ? tab : -1);
+        setCursor(selected.start);
+        if (source === "Tabs") saved.current.delete(tab);
         setStatus("idle");
         window.clearInterval(timer);
-      } else setPosition(engine.position);
+      } else setCursor(audible.position);
     }, 40);
     return () => window.clearInterval(timer);
   }, [status, selected.start, selected.end, source, tab, repeat]);
@@ -132,7 +159,7 @@ export function usePractice(song: Song, mounted: boolean) {
   function play(mode: Mode, index = mode === "Tabs" ? tab : section) {
     if (!music) return;
     const example = mode === "Tabs";
-    if (example || !repeat) setLoop(undefined);
+    if (!repeat) setLoop(undefined);
     const sameTrack = example ? source === mode && tab === index : inSong(source) && index === section;
     if (sameTrack && active) {
       if (mode === source) pauseLocal();
@@ -145,23 +172,23 @@ export function usePractice(song: Song, mounted: boolean) {
     }
     if (active) pauseLocal();
     const target = example ? { start: 0, end: music.tabs[index].duration } : range;
-    const last = sameTrack ? position : saved.current.get(example ? index : -1);
+    const last = example ? (sameTrack ? tabPosition : saved.current.get(index)) : position;
     const resume = (example || index === section) && last !== undefined && last >= target.start && last < target.end;
     if (example) setTab(index);
     else setSection(index);
-    start(mode, index, resume ? last : target.start, target.end, example ? undefined : repeat?.start);
+    start(mode, index, resume ? last : target.start, target.end, example ? undefined : original);
   }
 
   function chooseSection(index: number, mode: "Rhythm" | "Melody") {
     const target = chart?.sections[index] ?? whole;
     setLoop(undefined);
-    saved.current.delete(-1);
+    setRamp(initialRamp(ramp.tempo, ramp.repeats));
+    setPosition(target.start);
     setSection(index);
     if (!inSong(source)) return;
     if (active) start(mode, index, target.start, target.end);
     else {
       setSource(mode);
-      setPosition(target.start);
       setStatus("idle");
     }
   }
@@ -178,22 +205,70 @@ export function usePractice(song: Song, mounted: boolean) {
     setAccompany(!accompany);
   }
 
+  // Take the hardware clock's state when a control lands during a boundary.
+  function updateRamp(change: (current: Ramp, atStart: boolean) => Ramp) {
+    const engine = inSong(source) && active ? instrument.current : undefined;
+    const audible = engine?.snapshot;
+    const current = audible?.ramp ?? ramp;
+    const atStart = (audible?.position ?? position) === (current.expanded ? wider?.start : original?.start);
+    const next = change(current, atStart);
+    setRamp(next);
+    if (repeat) engine?.setRamp(next);
+    else engine?.setUnit(originalUnit / (next.tempo / 100));
+  }
+
+  function toggleAuto() {
+    updateRamp((s, atStart) => ({ ...s, auto: !s.auto, passes: 0, eligible: atStart, hold: false, queued: undefined }));
+  }
+
+  function setRepeats(count: number) {
+    if (!Number.isFinite(count)) return;
+    updateRamp(s => ({ ...s, repeats: Math.max(1, Math.min(8, Math.round(count))) }));
+  }
+
+  function toggleHold() {
+    updateRamp((s, atStart) => ({ ...s, hold: !s.hold, queued: undefined, eligible: atStart }));
+  }
+
+  function toggleExpand() {
+    if (canExpand) updateRamp(s => ({ ...s, expansionPending: !s.expansionPending }));
+  }
+
+  function again() {
+    updateRamp(s => ({ ...s, queued: "again" }));
+  }
+
+  function gotIt() {
+    updateRamp(s => ({ ...s, queued: "advance" }));
+  }
+
   // The loop, sheet and saved positions stay in beats. Only the audio
   // clock and the player's readout convert them to practice seconds.
   function changeTempo(percent: number) {
     const next = Math.min(100, Math.max(50, percent));
     if (isVideo || next === tempo || !Number.isFinite(next)) return;
-    instrument.current?.setUnit(originalUnit / (next / 100));
-    setTempo(next);
+    if (source === "Tabs" && repeat) {
+      instrument.current?.setUnit(originalUnit / (next / 100));
+      setExampleTempo(next);
+    } else {
+      setExampleTempo(undefined);
+      if (source === "Tabs") instrument.current?.setUnit(originalUnit / (next / 100));
+      updateRamp((s, atStart) => manualTempo(s, next, atStart));
+    }
   }
 
   function seek(seconds: number) {
     if (isVideo) return video.seek(seconds);
     const from = Math.max(selected.start, Math.min(selected.end - .001, selected.start + seconds / unit));
-    if (active) start(source, tab, from, selected.end, repeat?.start);
+    const phrase = source === "Tabs" ? undefined : original;
+    const progress = { ...ramp, eligible: from === selected.start };
+    if (phrase) setRamp(progress);
+    if (active) start(source, tab, from, selected.end, phrase, progress);
     else {
-      setPosition(from);
-      saved.current.set(source === "Tabs" ? tab : -1, from);
+      if (source === "Tabs") {
+        setTabPosition(from);
+        saved.current.set(tab, from);
+      } else setPosition(from);
       setStatus("paused");
     }
   }
@@ -203,7 +278,6 @@ export function usePractice(song: Song, mounted: boolean) {
     if (active) pauseLocal();
     if (!inSong(source)) {
       setSource("Melody");
-      setPosition(saved.current.get(-1) ?? range.start);
       setStatus("paused");
     }
     setLoop({ phase: "start" });
@@ -211,6 +285,7 @@ export function usePractice(song: Song, mounted: boolean) {
 
   function clearLoop() {
     setLoop(undefined);
+    setRamp(initialRamp(ramp.tempo, ramp.repeats));
     if (repeat && active && inSong(source)) {
       start(source, -1, instrument.current?.position ?? position, whole.end);
     }
@@ -218,7 +293,7 @@ export function usePractice(song: Song, mounted: boolean) {
 
   function jump(hit: SheetTarget) {
     if (!chart || !music) return;
-    const cursor = inSong(source) ? position : saved.current.get(-1) ?? range.start;
+    const cursor = position;
     const first = loop?.phase === "end" ? loop.first : undefined;
     const inside = repeat && hit.times.filter(t => t >= repeat.start && t < repeat.end);
     const target = pickTime(inside?.length ? inside : hit.times, first?.time ?? cursor,
@@ -231,26 +306,30 @@ export function usePractice(song: Song, mounted: boolean) {
         return;
       }
       const next = loopRange(first, point);
+      const progress = initialRamp(ramp.tempo, ramp.repeats);
+      setRamp(progress);
       setLoop(next);
       setSection(-1);
       const rhythm = source === "Rhythm" || (status === "idle" && first.kind === "rhythm");
-      start(rhythm ? "Rhythm" : "Melody", -1, next.start, next.end, next.start);
+      start(rhythm ? "Rhythm" : "Melody", -1, next.start, next.end, next, progress);
       return;
     }
     const keep = inside?.length ? repeat : undefined;
+    const progress = keep ? { ...ramp, eligible: target.time === keep.start } : initialRamp(ramp.tempo, ramp.repeats);
+    setRamp(progress);
     if (!keep) setLoop(undefined);
     const running = isVideo ? video.playing : active;
     const mode = source === "Rhythm" || (hit.kind === "rhythm" && (!inSong(source) || status === "idle")) ? "Rhythm" : "Melody";
     if (source === "Tabs" && active) pauseLocal();
     setSection(target.section);
     if (running) {
-      start(mode, target.section, target.time, keep?.end ?? chart.sections[target.section]?.end ?? chart.duration, keep?.start);
+      start(mode, target.section, target.time, keep?.end ?? chart.sections[target.section]?.end ?? chart.duration,
+        keep ? original : undefined, progress);
     } else {
       if (mounted) video.pause();
       setSource(mode);
       setError("");
       setPosition(target.time);
-      saved.current.set(-1, target.time);
       setStatus("paused");
     }
   }
@@ -273,11 +352,16 @@ export function usePractice(song: Song, mounted: boolean) {
     change: chord === "N.C." ? undefined : change, chordStart,
     sections: chart?.sections ?? [], playing: isVideo ? video.playing : active,
     loading: !isVideo && status === "loading",
-    elapsed: isVideo ? video.position : (position - selected.start) * unit,
+    elapsed: isVideo ? video.position : (cursorTime - selected.start) * unit,
     duration: isVideo ? video.duration : (selected.end - selected.start) * unit,
     label: isVideo ? song.reference.artist : source === "Tabs" || status === "idle" ? selected.name : current?.name ?? selected.name,
     play, chooseSection, toggleGuitar, changeMode, seek, jump, chart, targets: music?.targets,
     loop, beginLoop, clearLoop, unit, tempo, changeTempo,
+    position, gestures: music?.gestures, follow: music?.follow,
+    auto: ramp.auto, toggleAuto, repeats: ramp.repeats, setRepeats, passes: ramp.passes, wraps: ramp.wraps,
+    hold: ramp.hold, toggleHold, nextTempo: nextTempo(ramp.tempo), previousTempo: ramp.previous,
+    again, againPending: ramp.queued === "again", gotIt, advancePending: ramp.queued === "advance",
+    expanded: ramp.expanded, expansionPending: ramp.expansionPending, canExpand, toggleExpand,
     toggle: () => isVideo ? (video.playing ? video.pause() : video.play()) : play(source),
   };
 }

@@ -77,7 +77,7 @@ export default {
     { name: "Verses · second half", bars: "Dm7 G C,G/B Am Dm7 Dm7 Esus E", pattern: "BPPPBPPP", note: "Walk the bass down C–B–A. In verse 3, resolve to Am on the last word before the outro." },
     { name: "Interlude · after verse 2", bars: "Am G Dm7 Esus,E", pattern: "D-DU-UDU" },
     { name: "Bridge", bars: "F G C,G/B Am F G Am Esus,E", pattern: "D-DU-UDU", note: "Let the E fade. Sing the verse 3 pickup alone." },
-    { name: "Outro · after the final Am", bars: "G Dm7 E7sus,E7 Am G Dm7 Esus E", pattern: "B-D-B-D-", note: "Let the last E ring." },
+    { name: "Outro · after the final Am", cueFreeName: "Outro", bars: "G Dm7 E7sus,E7 Am G Dm7 Esus E", pattern: "B-D-B-D-", note: "Let the last E ring." },
   ],
   tab: [
     {

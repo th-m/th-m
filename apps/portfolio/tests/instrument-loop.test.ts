@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { exampleTrack, Instruments } from "../src/songs/instruments";
+import { initialRamp, manualTempo, type LoopPlan } from "../src/songs/ramp";
 
 // Advance the audio clock independently of the scheduler's timer.
 function setup() {
@@ -174,6 +175,132 @@ describe("practice loops", () => {
     await expect(player.start(track, 0, 3, 1)).rejects.toThrow(RangeError);
     expect(sources).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
+    player.dispose();
+  });
+});
+
+describe("tempo progression on the audio clock", () => {
+  const track = exampleTrack({
+    duration: 3, notes: [0, 1, 2].map(start => ({ start, midi: 48 + start, duration: 1 })),
+  });
+  function plan(tempo = 80): LoopPlan {
+    return {
+      selection: { start: 1, end: 2 }, wider: { start: 0, end: 3 }, originalUnit: .2,
+      ramp: { ...initialRamp(tempo, 2), auto: true },
+    };
+  }
+
+  it("schedules accelerating attacks ahead but commits changes only at the heard boundary", async () => {
+    const { player, clock, sources } = setup();
+    await player.start(track, 1, 2, 1, plan());
+    const at = sources[0].at;
+    expect(sources[2].at).toBeCloseTo(at + .5);
+    expect(sources[3].at).toBeCloseTo(at + .5 + .2 / .85);
+    expect(sources[5].at).toBeCloseTo(at + .5 + .4 / .85 + .2 / .9);
+    expect(player.ramp).toMatchObject({ tempo: 80, passes: 0, wraps: 0 });
+    clock.currentTime = at + .499;
+    expect(player.ramp).toMatchObject({ tempo: 80, passes: 1, wraps: 1 });
+    clock.currentTime = at + .5;
+    expect(player.ramp).toMatchObject({ tempo: 85, passes: 0, wraps: 2 });
+    expect(player.position).toBeCloseTo(1);
+    clock.currentTime = at + .5 + .1 / .85;
+    expect(player.position).toBeCloseTo(1.5);
+    expect(sources[3].playbackRate.value).toBe(sources[0].playbackRate.value);
+    player.dispose();
+  });
+
+  it("uses edits during sample loading and never credits unscheduled repeats after throttling", async () => {
+    const { player, clock, sources } = setup();
+    const ready = player.start(track, 1, 2, 1, plan());
+    player.setRamp(plan(50).ramp);
+    await ready;
+    expect(sources[1].at - sources[0].at).toBeCloseTo(.4);
+    expect(player.ramp?.wraps).toBe(0);
+    // A 1.5 s scheduling window contains only three completed passes.
+    clock.currentTime = 50;
+    expect(player.ramp).toMatchObject({ wraps: 3, eligible: false, tempo: 55 });
+    const paused = player.stop();
+    expect(paused.position).toBeGreaterThanOrEqual(1);
+    expect(paused.position).toBeLessThan(2);
+    expect(paused.ramp?.wraps).toBe(3);
+    expect(vi.getTimerCount()).toBe(0);
+    player.dispose();
+  });
+
+  it("cancels a queued increase and all scheduled repeats when switching to a tab example", async () => {
+    const { player, clock, sources } = setup();
+    await player.start(track, 1, 2, 1, plan());
+    clock.currentTime = sources[0].at + .125;
+    player.setRamp({ ...player.ramp!, queued: "advance" });
+    const frozen = player.stop();
+    expect(frozen).toMatchObject({ position: 1.5, ramp: { tempo: 80, wraps: 0 } });
+    expect(sources.every(n => n.stop.mock.calls.at(-1)!.length === 0)).toBe(true);
+    await player.start(track, 0, 3);
+    clock.currentTime += 2;
+    expect(player.ramp).toBeUndefined();
+    expect(player.position).toBeGreaterThan(3);
+    player.dispose();
+  });
+
+  it("freezes progress on pause and resumes the same complete pass, while a partial seek earns no credit", async () => {
+    const { player, clock, sources } = setup();
+    const p = plan();
+    await player.start(track, 1, 2, 1, p);
+    clock.currentTime = sources[0].at + .375;
+    const paused = player.ramp!;
+    player.stop();
+    clock.currentTime += 20;
+    expect(player.position).toBeCloseTo(1.5);
+    await player.start(track, player.position, 2, 1, { ...p, ramp: paused });
+    expect(player.ramp).toMatchObject({ tempo: 80, passes: 1 });
+    clock.currentTime += .04 + .125;
+    expect(player.ramp).toMatchObject({ tempo: 85, passes: 0 });
+    await player.start(track, 1.5, 2, 1, { ...p, ramp: { ...paused, eligible: false } });
+    clock.currentTime += .04 + .125;
+    expect(player.ramp).toMatchObject({ tempo: 80, passes: 1, eligible: true });
+    clock.currentTime += .25;
+    expect(player.ramp).toMatchObject({ tempo: 85, passes: 0 });
+    player.dispose();
+  });
+
+  it("replaces queued speeds on Hold, Again, Got it, and a mid-pass manual change", async () => {
+    const { player, clock, sources } = setup();
+    await player.start(track, 1, 2, 1, plan(97));
+    const at = sources[0].at;
+    clock.currentTime = at + .01;
+    player.setRamp({ ...player.ramp!, hold: true });
+    clock.currentTime += 3 * .2 / .97;
+    expect(player.ramp).toMatchObject({ tempo: 97, hold: true, passes: 0 });
+    player.setRamp({ ...player.ramp!, hold: false, queued: "advance" });
+    expect(player.ramp?.tempo).toBe(97);
+    clock.currentTime += .2 / .97;
+    expect(player.ramp).toMatchObject({ tempo: 100, previous: 97, queued: undefined });
+    player.setRamp({ ...player.ramp!, queued: "again" });
+    clock.currentTime += .2;
+    expect(player.ramp).toMatchObject({ tempo: 97, queued: undefined });
+    const position = player.position;
+    player.setRamp(manualTempo(player.ramp!, 50, false));
+    expect(player.position).toBeCloseTo(position);
+    clock.currentTime += .4;
+    expect(player.ramp).toMatchObject({ tempo: 50, passes: 0 });
+    player.dispose();
+  });
+
+  it("starts and removes the extra bars only at a repeat with the original selection intact", async () => {
+    const { player, clock, sources } = setup();
+    await player.start(track, 1, 2, 1, plan(100));
+    const at = sources[0].at;
+    clock.currentTime = at + .05;
+    player.setRamp({ ...player.ramp!, expansionPending: true });
+    expect(player.position).toBeCloseTo(1.25);
+    clock.currentTime = at + .2;
+    expect(player.position).toBeCloseTo(0);
+    expect(player.ramp).toMatchObject({ expanded: true, expansionPending: false });
+    clock.currentTime += .3;
+    player.setRamp({ ...player.ramp!, expansionPending: true });
+    clock.currentTime = at + .8;
+    expect(player.ramp).toMatchObject({ expanded: false, expansionPending: false });
+    expect(player.position).toBeCloseTo(1);
     player.dispose();
   });
 });

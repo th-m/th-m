@@ -45,3 +45,15 @@ export function loopRange(a: Point, b: Point): LoopRange {
   const [first, last] = a.time <= b.time ? [a, b] : [b, a];
   return { phase: "active", first, last, start: first.time, end: last.until };
 }
+
+// At a barline the left extension uses the preceding bar and the right
+// extension uses the following bar. Pickups and short endings can differ.
+export function expandLoop(chart: Arrangement, range: LoopRange): LoopRange {
+  const left = atTime(chart.bars, range.start - 1e-8);
+  const right = atTime(chart.bars, range.end + 1e-8);
+  return {
+    ...range,
+    start: Math.max(0, range.start - (left?.duration ?? 0)),
+    end: Math.min(chart.duration, range.end + (right?.duration ?? 0)),
+  };
+}

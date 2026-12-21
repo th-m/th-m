@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import type { LessonControls } from "./GuidedPractice";
 import type { Practice } from "./usePractice";
 import type { Song } from "./types";
 
@@ -39,29 +40,65 @@ export function PlayPart({ player, mode }: { player: Practice; mode: "Melody" | 
 const clock = (seconds: number) => Math.floor(seconds/60) + ":" + String(Math.floor(seconds%60)).padStart(2,"0");
 const precise = (seconds: number) => clock(seconds) + "." + Math.floor(seconds * 10) % 10;
 
-function LoopGuide({ player }: { player: Practice }) {
+function LoopGuide({ player, lesson }: { player: Practice; lesson: LessonControls }) {
   const { loop, unit, clearLoop } = player;
   if (!loop) return null;
+  const { local, mask } = lesson;
   return <div className="sb-loop-guide">
     <div role="status">
       <b>A</b>
       {loop.phase === "start" ? "Pick a starting chord or lyric" : <>
-        <strong>{loop.first.label}</strong>
+        {!mask && <strong>{loop.first.label}</strong>}
         <time>{precise(loop.first.time * unit)}</time>
         <span aria-hidden="true">→</span>
         <b>B</b>
         {loop.phase === "end" ? "Pick the end to play" : <>
-          <strong>{loop.last.label}</strong>
+          {!mask && <strong>{loop.last.label}</strong>}
           <time>{precise(loop.last.until * unit)}</time>
         </>}
       </>}
     </div>
+    {local && loop.phase === "active" && player.auto && !lesson.tempoOpen && player.tempo < 100 &&
+      <small>{rampLabel(player)}</small>}
+    {local && player.canExpand && <button type="button" className="sb-expand-loop"
+      aria-pressed={player.expanded} onClick={player.toggleExpand}>
+      {player.expansionPending ? "Cancel change" : player.expanded ? "Original loop" : "Expand loop"}
+    </button>}
     <button type="button" onClick={clearLoop}>{loop.phase === "active" ? "Clear loop" : "Cancel"}</button>
   </div>;
 }
 
-function Tempo({ player, bpm }: { player: Practice; bpm: number }) {
-  const [open, setOpen] = useState(false);
+function rampLabel(p: Practice) {
+  if (p.againPending || p.advancePending) return "Next loop · " + (p.againPending ? p.previousTempo : p.nextTempo) + "%";
+  if (p.hold) return "Holding " + p.tempo + "%";
+  if (p.tempo === 100) return "Full speed";
+  return Math.min(p.passes + 1, p.repeats) + "/" + p.repeats + " → " + p.nextTempo + "%";
+}
+
+function AutoTempo({ player: p }: { player: Practice }) {
+  return <div className="sb-ramp">
+    <label><input type="checkbox" checked={p.auto} onChange={p.toggleAuto} />Auto tempo</label>
+    {p.auto ? <>
+      <label>Every
+        <select aria-label="Loops per tempo increase" value={p.repeats} onChange={e => p.setRepeats(Number(e.target.value))}>
+          {Array.from({length: 8}, (_,i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+        </select>
+        {p.repeats === 1 ? "loop" : "loops"}
+      </label>
+      <div className="sb-ramp-actions">
+        <span aria-live="polite">{rampLabel(p)}</span>
+        <button type="button" aria-pressed={p.hold} onClick={p.toggleHold}>{p.hold ? "Resume" : "Hold"}</button>
+        <button type="button" disabled={p.tempo <= 50 || p.againPending} onClick={p.again}>Again</button>
+        {p.tempo < 100
+          ? <button type="button" disabled={p.advancePending} onClick={p.gotIt}>Got it</button>
+          : <button type="button" onClick={() => p.changeTempo(60)}>Try 60%</button>}
+      </div>
+    </> : <span>Speed up by 5% after each set</span>}
+  </div>;
+}
+
+function Tempo({ player, bpm, lesson }: { player: Practice; bpm: number; lesson: LessonControls }) {
+  const { tempoOpen: open, setTempoOpen: setOpen } = lesson;
   const button = useRef<HTMLButtonElement>(null);
   const { tempo, changeTempo } = player;
   const speed = bpm * tempo / 100;
@@ -76,7 +113,8 @@ function Tempo({ player, bpm }: { player: Practice; bpm: number }) {
       aria-controls="sb-tempo-settings" data-slow={tempo < 100} onClick={() => setOpen(!open)}>
       Tempo <strong>{tempo}%</strong>
     </button>
-    <div id="sb-tempo-settings" className="sb-tempo-settings" role="group" aria-label="Practice tempo" hidden={!open}>
+    <div id="sb-tempo-settings" className="sb-speed-panel" role="group" aria-label="Practice tempo" hidden={!open}>
+      <div className="sb-tempo-settings">
       <span aria-live="polite">{speed} BPM</span>
       <button type="button" aria-label="Decrease tempo by 5 percentage points"
         disabled={tempo === 50} onClick={() => changeTempo(tempo - 5)}>−</button>
@@ -88,11 +126,14 @@ function Tempo({ player, bpm }: { player: Practice; bpm: number }) {
         disabled={tempo === 100} onClick={() => changeTempo(tempo + 5)}>+</button>
       <button type="button" aria-label="Reset to original tempo" title={"Original tempo · " + bpm + " BPM"}
         disabled={tempo === 100} onClick={() => changeTempo(100)}>Reset</button>
+      </div>
+      {lesson.local && lesson.looped && <AutoTempo player={player} />}
     </div>
   </div>;
 }
 
-export function Dock({ player, song, drawer, toggleDrawer }: {
+export function Dock({ player, song, drawer, toggleDrawer, lesson }: {
+  lesson: LessonControls;
   player: Practice; song: Song; drawer: boolean; toggleDrawer: () => void;
 }) {
   const { source, label, playing, duration, elapsed, loading } = player;
@@ -102,7 +143,7 @@ export function Dock({ player, song, drawer, toggleDrawer }: {
   const ready = source === "YouTube" ? player.video.ready : player.ready;
   return <div className="sb-dock" role="region" aria-label="Playback" data-source={source}>
     {player.error && <p role="alert">{player.error}</p>}
-    <LoopGuide player={player} />
+    <LoopGuide player={player} lesson={lesson} />
     <div className="sb-transport">
       <button type="button" className="sb-transport-play" disabled={!ready}
         aria-label={playing ? "Pause playback" : "Start playback"} onClick={player.toggle}>
@@ -120,7 +161,7 @@ export function Dock({ player, song, drawer, toggleDrawer }: {
           onChange={e => player.seek(Number(e.target.value))} />
         <time>{display(duration)}</time>
       </div>
-      {source !== "YouTube" && <Tempo player={player} bpm={song.bpm} />}
+      {source !== "YouTube" && <Tempo player={player} bpm={song.bpm} lesson={lesson} />}
       <button type="button" className="sb-loop-toggle" aria-label="Loop" disabled={!player.ready}
         aria-pressed={!!player.loop} title={player.loop ? "Exit loop" : "Loop a passage"}
         onClick={player.loop ? player.clearLoop : player.beginLoop}>

@@ -113,7 +113,7 @@ w:stars in the sky _ looked down where He lay, The
 w:lit-tle Lord Je-sus a-sleep on the hay.`,
     },
     {
-      name: "Verse 2 · after the C turnaround",
+      name: "Verse 2 · after the C turnaround", cueFreeName: "Verse 2",
       abc: `X:2
 M:3/4
 L:1/8

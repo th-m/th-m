@@ -76,7 +76,7 @@ function showLoop(page: Element, loop: Loop) {
     const edge = (point: typeof first) => kind === point.kind && times.includes(point.time);
     const start = edge(first);
     const end = last && edge(last);
-    const inside = last && times.some(t => t >= first.time && t < last.until);
+    const inside = loop.phase === "active" && times.some(t => t >= loop.start && t < loop.end);
     if (start || end || inside) el.setAttribute("data-loop", start && end ? "both" : start ? "start" : end ? "end" : "inside");
     else el.removeAttribute("data-loop");
   }
@@ -194,11 +194,13 @@ export function SheetActions({ root, jump, capo, loop }: {
 
   useEffect(() => {
     if (!anchor) return;
-    const refresh = new MutationObserver(() => { if (!anchor.isConnected) setAnchor(null); });
-    refresh.observe(root.current!, { childList: true, subtree: true });
+    const refresh = new MutationObserver(() => {
+      if (!anchor.isConnected || anchor.hasAttribute("data-masked")) setAnchor(null);
+    });
+    refresh.observe(root.current!, { childList: true, subtree: true, attributeFilter: ["data-masked"] });
     return () => refresh.disconnect();
   }, [anchor, root]);
 
-  const name = anchor?.getAttribute("data-shape");
+  const name = !anchor?.hasAttribute("data-masked") && anchor?.getAttribute("data-shape");
   return anchor && name ? <Diagram anchor={anchor} name={name} capo={capo} /> : null;
 }
