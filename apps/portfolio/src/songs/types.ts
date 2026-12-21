@@ -1,7 +1,10 @@
 import type { LineCue } from "./follow/types";
 
+export type SongLabel = "christmas";
+
 export interface Song {
   slug: string;
+  labels?: SongLabel[];
   title: string;
   credit: string;
   key: string; // sounding key

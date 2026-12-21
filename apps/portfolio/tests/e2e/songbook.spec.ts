@@ -69,6 +69,48 @@ test("songbook entries read down balanced columns without clipping or overlap", 
   }
 });
 
+test("Christmas labels and shareable filter preserve the original song numbers", async ({ page }) => {
+  const all = button(page, "All songs");
+  const christmas = button(page, "Christmas");
+  const entries = page.locator(".sb-catalog li");
+  const tracks = entries.locator("a .sb-track");
+  const count = page.locator(".sb-contents span");
+  const numbers = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0"));
+  const included = numbers.filter(number => !["02", "05", "09", "19"].includes(number));
+
+  await page.goto("/songs/");
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(tracks).toHaveText(numbers);
+  await expect(entries.locator(".sb-tag:visible")).toHaveText(included.map(() => "Christmas"));
+  await expect(entries.filter({ has: page.locator(".sb-tag") }).locator(".sb-track")).toHaveText(included);
+
+  await christmas.click();
+  await expect(page).toHaveURL(url => url.searchParams.get("filter") === "christmas");
+  await expect(count).toHaveText(/^16\b/);
+  await expect(tracks).toHaveText(included);
+  await page.reload();
+  await expect(christmas).toHaveAttribute("aria-pressed", "true");
+  await expect(tracks).toHaveText(included);
+
+  await all.click();
+  await expect(page).toHaveURL(url => !url.searchParams.has("filter"));
+  await expect(christmas).toHaveAttribute("aria-pressed", "false");
+  await expect(count).toHaveText("20 songs");
+  await expect(tracks).toHaveText(numbers);
+
+  await page.goto("/songs/?filter=christmas");
+  await expect(tracks).toHaveText(included);
+  await entries.first().getByRole("link").click();
+  const pager = page.getByRole("navigation", { name: "Songbook" });
+  await expect(pager).toContainText("01 / 16");
+  await pager.getByRole("link", { name: "Next song, Away in a Manger" }).click();
+  await expect(page).toHaveURL(/\/songs\/away-in-a-manger\/?\?filter=christmas$/);
+  await page.reload();
+  await expect(pager).toContainText("02 / 16");
+  await pager.getByRole("link", { name: "Christmas songs" }).click();
+  await expect(tracks).toHaveText(included);
+});
+
 test("all songs have compact chords, playable practice tools and printable sheets", async ({ page }, info) => {
   test.setTimeout(240_000);
   await page.goto("/songs");

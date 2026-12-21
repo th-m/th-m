@@ -2,6 +2,7 @@ import type { Song } from "../types";
 
 export default {
   slug: "silent-night",
+  labels: ["christmas"],
   title: "Silent Night",
   credit: "Franz Xaver Gruber · Joseph Mohr · John Freeman Young",
   key: "G",

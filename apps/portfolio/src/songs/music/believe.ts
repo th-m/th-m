@@ -23,6 +23,7 @@ const verseTail = [
 
 export default {
   slug: "believe",
+  labels: ["christmas"],
   title: "Believe",
   credit: "Glen Ballard & Alan Silvestri · The Polar Express",
   key: "E",

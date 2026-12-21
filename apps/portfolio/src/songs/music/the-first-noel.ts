@@ -24,6 +24,7 @@ const plan = [0, 2, 3, 4, 5, 6].flatMap((section, i): NonNullable<Song["plan"]> 
 
 export default {
   slug: "the-first-noel",
+  labels: ["christmas"],
   title: "The First Noel",
   credit: "Traditional English carol",
   key: "G",

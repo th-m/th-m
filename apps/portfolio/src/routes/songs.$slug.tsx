@@ -1,9 +1,10 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { songs } from "../songs/catalog";
+import { songs, songSearch } from "../songs/catalog";
 import { SongPage } from "../songs/SongPage";
 import "../songs/songbook.css";
 
 export const Route = createFileRoute("/songs/$slug")({
+  validateSearch: songSearch,
   loader: ({ params }) => {
     const index = songs.findIndex((song) => song.slug === params.slug);
     if (index < 0) throw notFound();

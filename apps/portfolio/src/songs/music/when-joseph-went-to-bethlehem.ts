@@ -11,6 +11,7 @@ const longVerse = (section: number): LineCue[] => [
 
 export default {
   slug: "when-joseph-went-to-bethlehem",
+  labels: ["christmas"],
   title: "When Joseph Went to Bethlehem",
   credit: "Bessie Saunders Spencer · I. Reed Payne · Children’s Songbook 38",
   key: "F",

@@ -11,6 +11,7 @@ const verse = (section: number): LineCue[] => [
 
 export default {
   slug: "marys-lullaby",
+  labels: ["christmas"],
   title: "Mary’s Lullaby",
   credit: "German folk tune · Jan Underwood Pinborough · Children’s Songbook 44",
   key: "E♭",

@@ -11,6 +11,7 @@ const returnCues: LineCue[] = [
 
 export default {
   slug: "c-h-r-i-s-t-m-a-s",
+  labels: ["christmas"],
   title: "C-H-R-I-S-T-M-A-S",
   credit: "Eddy Arnold · Jenny Lou Carson · Jim Reeves version",
   key: "G",

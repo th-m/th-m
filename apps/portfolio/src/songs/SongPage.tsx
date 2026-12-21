@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useHydrated, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Dock, PlayPart, PrintButton } from "./PlayerControls";
 import { useLyricCopy } from "./LyricEditor";
@@ -6,7 +6,7 @@ import { usePractice } from "./usePractice";
 import { Arrow, Star } from "./Artwork";
 import { ChordShapes } from "./ChordShapes";
 import { Guidance, PracticeSwitch, useLesson } from "./GuidedPractice";
-import { songs, trackNumber } from "./catalog";
+import { christmasSongs, songs, trackNumber } from "./catalog";
 import { resources } from "./resources";
 import { Chords, GuitarTab, Score } from "./Sheets";
 import { SheetActions } from "./SheetActions";
@@ -97,6 +97,28 @@ export function SongPage({ index }: { index: number }) {
   </>;
 }
 
+function SongPager({ index }: { index: number }) {
+  const { filter } = useSearch({ from: "/songs/$slug" });
+  const selected = useHydrated() && filter ? christmasSongs.indexOf(songs[index]) : -1;
+  const list = selected >= 0 ? christmasSongs : songs;
+  const position = selected >= 0 ? selected : index;
+  const search = selected >= 0 ? { filter } : {};
+
+  return (
+    <nav className="sb-pager" aria-label="Songbook">
+      <Link to="/songs" search={search}><Arrow /> {selected >= 0 ? "Christmas songs" : "All songs"}</Link>
+      <div>
+        {[-1, 1].map(step => {
+          const other = list[(position + step + list.length) % list.length];
+          return <Link key={step} to="/songs/$slug" params={{ slug: other.slug }} search={search} title={other.title}
+            aria-label={`${step < 0 ? "Previous" : "Next"} song, ${other.title}`}><Arrow /></Link>;
+        })}
+        <span>{trackNumber(position)} / {list.length}</span>
+      </div>
+    </nav>
+  );
+}
+
 function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics: ReactNode }) {
   const [tab, setTab] = useState<Tab>("Chords");
   const [open, setOpen] = useState({ Listen: false, Rhythm: false, Tabs: false, Shapes: false, Resources: false });
@@ -161,17 +183,7 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
         if (player.loop && player.loop.phase !== "active") player.clearLoop();
         else if (drawer) toggleDrawer();
       }}>
-      <nav className="sb-pager" aria-label="Songbook">
-        <Link to="/songs"><Arrow /> All songs</Link>
-        <div>
-          {[-1, 1].map((step) => {
-            const other = songs[(index + step + songs.length) % songs.length];
-            return <Link key={step} to="/songs/$slug" params={{ slug: other.slug }} title={other.title}
-              aria-label={`${step < 0 ? "Previous" : "Next"} song, ${other.title}`}><Arrow /></Link>;
-          })}
-          <span>{trackNumber(index)} / {songs.length}</span>
-        </div>
-      </nav>
+      <SongPager index={index} />
       <div className="sb-view">
         <article className="sb-paper" data-tab={tab} data-lyric-cues={links?.lyrics && song === songs[index] ? true : undefined}>
           <Heading song={song} lyrics={lyrics} />

@@ -2,6 +2,7 @@ import type { Song } from "../types";
 
 export default {
   slug: "i-stand-all-amazed",
+  labels: ["christmas"],
   title: "I Stand All Amazed",
   credit: "Charles H. Gabriel",
   key: "G",

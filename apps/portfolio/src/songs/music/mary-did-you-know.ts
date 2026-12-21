@@ -2,6 +2,7 @@ import type { Song } from "../types";
 
 export default {
   slug: "mary-did-you-know",
+  labels: ["christmas"],
   title: "Mary, Did You Know?",
   credit: "Mark Lowry & Buddy Greene",
   key: "Am",

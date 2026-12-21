@@ -7,6 +7,7 @@ const lift = [
 
 export default {
   slug: "oh-holy-night",
+  labels: ["christmas"],
   title: "Oh Holy Night",
   credit: "Adolphe Adam · John S. Dwight · HomeTown version",
   key: "E",

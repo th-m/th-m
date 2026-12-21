@@ -6,6 +6,7 @@ const lastLine = "The [D]little Lord [G]Jesus a[C]sleep on [D]the [G]hay.";
 
 export default {
   slug: "away-in-a-manger",
+  labels: ["christmas"],
   title: "Away in a Manger",
   credit: "James R. Murray · Cody Johnson version",
   key: "G",

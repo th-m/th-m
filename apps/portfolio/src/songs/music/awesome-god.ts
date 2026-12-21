@@ -2,6 +2,7 @@ import type { Song } from "../types";
 
 export default {
   slug: "awesome-god",
+  labels: ["christmas"],
   title: "Awesome God",
   credit: "Rich Mullins · Michael W. Smith chart",
   key: "Em",

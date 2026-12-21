@@ -2,6 +2,7 @@ import type { Song } from "../types";
 
 export default {
   slug: "o-come-all-ye-faithful",
+  labels: ["christmas"],
   title: "O Come, All Ye Faithful",
   credit: "John Francis Wade · Frederick Oakeley",
   key: "G",

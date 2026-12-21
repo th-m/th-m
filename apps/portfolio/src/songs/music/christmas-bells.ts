@@ -11,6 +11,7 @@ const strain = [
 
 export default {
   slug: "christmas-bells",
+  labels: ["christmas"],
   title: "Christmas Bells",
   credit: "A. Laurence Lyon · Children’s Songbook 54",
   key: "G",

@@ -2,6 +2,7 @@ import type { Song } from "../types";
 
 export default {
   slug: "o-come-all-you-unfaithful",
+  labels: ["christmas"],
   title: "O Come, All You Unfaithful",
   credit: "Lisa Clow & Bob Kauflin · Sovereign Grace Music",
   key: "D",

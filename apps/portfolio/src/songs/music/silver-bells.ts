@@ -5,6 +5,7 @@ const waltz = "C C F F G G C C C C F F G G C C";
 
 export default {
   slug: "silver-bells",
+  labels: ["christmas"],
   title: "Silver Bells",
   credit: "Jay Livingston & Ray Evans · Children’s voices",
   key: "C",

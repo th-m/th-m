@@ -25,6 +25,7 @@ const plan = [0, 2, 3].flatMap((section, i): NonNullable<Song["plan"]> => [
 
 export default {
   slug: "angels-we-have-heard-on-high",
+  labels: ["christmas"],
   title: "Angels We Have Heard on High",
   credit: "Traditional French carol · English words by James Chadwick",
   key: "D",

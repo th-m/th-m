@@ -28,13 +28,29 @@
 .sb-contents { display: flex; align-items: center; gap: 16px; margin-bottom: 9px; }
 .sb-contents::before { content: ""; flex: 1; border-top: 1px solid var(--sb-rule); }
 .sb-contents h2 { order: -1; color: var(--sb-gold); font: inherit; }
+.sb-filters {
+  display: flex; order: -1; padding: 3px; gap: 3px; background: var(--brand-surface);
+  border: 1px solid var(--sb-rule); border-radius: 9px;
+}
+.sb-filters button {
+  cursor: pointer; color: var(--sb-muted); border-radius: 6px; min-height: 36px;
+  padding-inline: clamp(10px,2vw,18px); font: 600 14px/1.2 var(--font-sans);
+  text-transform: none; letter-spacing: normal; white-space: nowrap;
+}
+.sb-filters button:hover { color: var(--brand-ivory); background: var(--brand-surface-raised); }
+.sb-filters button[aria-pressed=true] { background: var(--sb-gold); color: var(--color-foreground-inverse); }
+.sb-filters button:focus-visible { outline: 2px solid var(--brand-ivory); outline-offset: 2px; }
 .sb-catalog ol {
   list-style: none; display: grid; grid-auto-flow: column;
   grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 6%; margin: 0; padding: 0;
 }
 .sb-catalog li { border-bottom: 1px solid var(--sb-rule); }
 .sb-catalog a { display: flex; align-items: center; min-height: 77px; gap: clamp(12px,1.55vw,24px); padding: 12px 4px 12px 0; height: 100%; }
+.sb-name { display: grid; min-width: 0; gap: 4px; }
 .sb-title { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; font: 450 clamp(22px,2vw,28px)/1.12 var(--font-display); letter-spacing: -.02em; padding-top: .2em; }
+.sb-tag { font: 500 11px/1.3 var(--font-mono); color: var(--sb-muted); letter-spacing: .06em; }
+.sb-tag::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: var(--sb-gold);
+  clip-path: polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%); }
 .sb-track { color: var(--sb-gold); }
 .sb-signature { margin-left: auto; display: flex; flex: none; align-items: center; gap: 12px; }
 .sb-signature strong { color: var(--brand-ivory); font-weight: 500; }
@@ -56,6 +72,9 @@
   .sb-guitar { width: 82%; right: -41%; bottom: 35%; mask-image: linear-gradient(to top, transparent 0%, black 20%); }
   .sb-title { font-size: 21px; }
   .sb-label, .sb-track, .sb-signature { font-size: 11px; }
+  .sb-contents { gap: 8px; }
+  .sb-contents h2 { display: none; }
+  .sb-filters button { font-size: 13px; min-height: 38px; }
   .sb-signature span { display: none; }
 }
 
