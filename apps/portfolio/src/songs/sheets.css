@@ -16,9 +16,8 @@
   border-block: 1px solid var(--sb-line);
 }
 .sb-heading { display: flex; align-items: center; gap: 1.75cqw; padding-bottom: 2.4cqw; border-bottom: 1px solid var(--sb-rule); }
-.sb-paper[data-tab=Listen] .sb-heading { border: 0; padding: 0; }
 .sb-star { flex: none; width: 7cqw; color: var(--sb-chord); }
-.sb-heading h1 {
+.sb-heading :is(h1,h2) {
   color: var(--sb-accent); font: 530 5.45cqw/1.04 var(--font-display); letter-spacing: -.04em; text-wrap: balance; padding-top: .1em;
 }
 .sb-heading p { margin-top: .45cqw; color: var(--sb-quiet); font: 430 1.84cqw/1.35 var(--font-sans); }
@@ -98,7 +97,7 @@
   @container (max-width: 595px) {
     .sb-heading { flex-wrap: wrap; gap: 12px; padding-block: 9px 18px; }
     .sb-heading > div { flex: 1; }
-    .sb-heading h1 { font-size: clamp(27px,8cqw,40px); }
+    .sb-heading :is(h1,h2) { font-size: clamp(27px,8cqw,40px); }
     .sb-star { width: 40px; }
     .sb-heading p { font-size: 14px; }
     .sb-heading dl { width: 100%; margin-top: 6px; }
@@ -127,8 +126,12 @@
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
   }
   body:has(.sb-page)::before, body:has(.sb-page) :is(.site-header,.site-footer,.tool-drawer-tab,.skip-link),
-  .sb-pager, .sb-controls, .sb-player, .sb-paper footer { display: none !important; }
-  body:has(.sb-page) :is(.site-layout,.site-body), body .sb-page, body .sb-page.sb-mini, body .sb-page .sb-view {
+  .sb-pager, .sb-controls, .sb-paper footer, .sb-dock, .sb-action, .sb-practice, .sb-print,
+  .sb-tools-title, .sb-tool-toggle, .sb-credits, .sb-player-info, .sb-listen, .sb-tool-controls,
+  .sb-page:not([data-print=Rhythm],[data-print=Tabs]) .sb-tools,
+  .sb-page:is([data-print=Rhythm],[data-print=Tabs]) #sb-panel,
+  .sb-page[data-print=Rhythm] #sb-tool-Tabs, .sb-page[data-print=Tabs] #sb-tool-Rhythm { display: none !important; }
+  body:has(.sb-page) :is(.site-layout,.site-body), body .sb-page, body .sb-page .sb-view {
     display: block; width: 100%; min-height: 0; padding: 0; margin: 0;
   }
   .sb-page .sb-paper {
@@ -137,7 +140,7 @@
     padding: 0; margin: 0; border: 0; width: 100%; display: block; color-scheme: light;
     font-family: var(--sb-serif);
   }
-  .sb-heading h1 { font-weight: 670; }
+  .sb-heading :is(h1,h2) { font-weight: 670; }
   .sb-heading p, .sb-section em { font: italic 1.97cqw/1.2 var(--sb-serif); }
   .sb-section { font: 800 max(12px,1.78cqw)/1.25 var(--font-sans); }
   .sb-section[data-accent=true], .sb-star { color: #90601c; }

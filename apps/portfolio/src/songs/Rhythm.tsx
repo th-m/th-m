@@ -1,5 +1,7 @@
 import { SectionTitle } from "./Sheets";
 import type { Song } from "./types";
+import type { Bar } from "./practice";
+import { memo } from "react";
 
 const strokes: Record<string, string> = { D: "↓", U: "↑", B: "B", P: "P", X: "×", ".": "·", "-": "" };
 const names: Record<string, string> = { D: "down", U: "up", B: "bass", P: "pluck", X: "mute", ".": "rest" };
@@ -35,7 +37,7 @@ function Pattern({ pattern, meter }: { pattern: string; meter: string }) {
   );
 }
 
-export function Rhythm({ song }: { song: Song }) {
+export const Rhythm = memo(function Rhythm({ song, bar }: { song: Song; bar?: Bar }) {
   const patterns = [...new Set(song.rhythm.map(section => section.pattern))];
   const letters = Array.from(new Set(patterns.join("")));
   return (
@@ -56,8 +58,10 @@ export function Rhythm({ song }: { song: Song }) {
         <section key={i}>
           <SectionTitle name={part.name} cue={`Pattern ${patterns.indexOf(part.pattern)+1}`} />
           <div className="sb-bars">
-            {part.bars.trim().split(/\s+/).map((bar, j) =>
-              <div key={j}>{bar.split(",").map((chord, k) => <b key={k}>{chord}</b>)}</div>
+            {part.bars.trim().split(/\s+/).map((cell, j) =>
+              <div key={j} aria-current={bar?.rhythm === i && bar.cell === j ? "step" : undefined}>
+                {cell.split(",").map((chord, k) => <b key={k}>{chord}</b>)}
+              </div>
             )}
           </div>
           {part.note && <p>{part.note}</p>}
@@ -65,4 +69,4 @@ export function Rhythm({ song }: { song: Song }) {
       ))}
     </div>
   );
-}
+});

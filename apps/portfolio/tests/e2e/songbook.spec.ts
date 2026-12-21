@@ -1,73 +1,227 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("the songbook opens all five views and preserves one visible player", async ({ page }, testInfo) => {
-  test.setTimeout(120_000);
-  // The third-party player's availability is checked separately on the published site.
-  await page.route("https://www.youtube-nocookie.com/embed/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "<p>Reference recording</p>" }));
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+const position = (page: Page) => page.getByRole("slider", { name: "Playback position" });
+
+async function drawer(page: Page, open: boolean) {
+  const trigger = page.locator(".sb-drawer-trigger");
+  if (await trigger.isVisible() && await trigger.getAttribute("aria-expanded") !== String(open)) {
+    await trigger.click();
+  }
+}
+
+async function checkPrint(page: Page, name: "Chords" | "Rhythm") {
+  await page.evaluate(() => { window.print = () => {}; });
+  await button(page, "Print " + name).click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  const paper = page.locator(".sb-paper:visible");
+  await expect(paper).toHaveCount(1);
+  await expect(paper).toHaveAttribute("data-tab", name);
+  await expect(paper).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(paper.locator(".sb-heading")).toBeVisible();
+  await expect(page.locator(".sb-page :is(button,iframe,footer,.sb-practice,.sb-dock):visible")).toHaveCount(0);
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g), name).toHaveLength(1);
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+}
+
+test("all twelve songs have compact chords, playable practice tools and printable sheets", async ({ page }, info) => {
+  test.setTimeout(150_000);
   await page.goto("/songs");
   const catalog = page.locator(".sb-catalog li a");
   await expect(catalog).toHaveCount(12);
-  const paths = await catalog.evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+  const paths = await catalog.evaluateAll(links => links.map(link => link.getAttribute("href")!));
+  let examples = 0;
   for (const path of paths) {
     await test.step(path, async () => {
       await page.goto(path);
-      const tab = (name: string) => page.getByRole("tab", { name, exact: true });
       const panel = page.getByRole("tabpanel");
-      await expect(tab("Chords")).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("tab")).toHaveCount(2);
+      await expect(tab(page, "Chords")).toHaveAttribute("aria-selected", "true");
       await expect(panel.locator(".sb-line b").first()).toBeVisible();
-      await expect(panel.locator("iframe")).toHaveCount(0);
-      const gaps = await panel.locator(".sb-columns > div > section + section").evaluateAll((sections) =>
-        sections.map((section) => section.getBoundingClientRect().top - section.previousElementSibling!.getBoundingClientRect().bottom));
+      await expect(panel.locator(".sb-paper")).toHaveCSS("color-scheme", "dark");
+      await expect(page.locator(".sb-page iframe")).toHaveCount(0);
+      await expect(button(page, "Start playback")).toBeEnabled();
+      await page.evaluate(() => document.fonts.ready);
+      const gaps = await panel.locator(".sb-columns > div > section + section").evaluateAll(sections =>
+        sections.map(section => section.getBoundingClientRect().top - section.previousElementSibling!.getBoundingClientRect().bottom));
       expect(Math.max(...gaps)).toBeLessThan(32);
       expect(Math.min(...gaps)).toBeGreaterThan(0);
       expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
-      await tab("Listen").click();
-      const player = panel.locator("iframe");
-      await expect(player).toBeVisible();
-      const original = await player.elementHandle();
+      if (info.project.name === "desktop") await checkPrint(page, "Chords");
 
-      for (const name of ["Chords", "Rhythm", "Guitar Tab", "Sheet Music"]) {
-        await tab(name).click();
-        await expect(panel).toHaveAccessibleName(name);
-        await expect(panel.locator(".sb-paper")).toHaveCSS("color-scheme", "dark");
-        await expect(player).toHaveCount(1);
-        expect(await player.evaluate((node, initial) => node === initial, original)).toBe(true);
-        await expect(player).toBeInViewport();
-        await expect(page.getByRole("button", { name: "Print " + name })).toBeEnabled();
-        if (name === "Sheet Music") await expect(panel.locator(".sb-staff svg").first()).toBeVisible();
-        if (name === "Guitar Tab") await expect(panel.locator("pre").first()).toBeVisible();
-        if (name === "Rhythm") await expect(panel.locator(".sb-patterns svg").first()).toBeVisible();
-        await page.evaluate(() => document.fonts.ready);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        if (testInfo.project.name === "desktop" && (name === "Chords" || name === "Rhythm")) {
-          await page.emulateMedia({ media: "print" });
-          await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-          await expect(panel.locator(".sb-paper")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-          await expect(player).toBeHidden();
-          await expect(page.locator(".sb-controls")).toBeHidden();
-          await expect(page.locator(".sb-paper footer")).toBeHidden();
-          const pdf = await page.pdf({ preferCSSPageSize: true });
-          expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g), path + " " + name).toHaveLength(1);
-          await page.emulateMedia({ media: "screen" });
-        }
+      await tab(page, "Sheet Music").click();
+      await expect(panel).toHaveAccessibleName("Sheet Music");
+      await expect(panel.locator(".sb-staff g.abcjs-note").first()).toBeVisible();
+      await expect(button(page, "Print Sheet Music")).toBeEnabled();
+      await button(page, "Play melody").click();
+      await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.05);
+      await drawer(page, true);
+      await button(page, "Rhythm").click();
+      await expect(page.locator(".sb-patterns svg").first()).toBeVisible();
+      await button(page, "Play rhythm").click();
+      await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Rhythm");
+      await expect(button(page, "Pause rhythm")).toBeVisible();
+      await button(page, "Pause playback").click();
+      await button(page, "Tabs").click();
+      await expect(page.locator(".sb-parts pre").first()).toBeVisible();
+      await expect(button(page, "Print Guitar Tab")).toBeEnabled();
+      if (info.project.name === "desktop") await checkPrint(page, "Rhythm");
+      for (const example of await page.locator("#sb-tool-Tabs .sb-action").all()) {
+        await example.click();
+        await expect(example).toHaveText("Pause");
+        await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Tabs");
+        await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.05);
+        examples++;
       }
-      await page.getByRole("button", { name: "Close player and stop playback" }).click();
-      await expect(player).toHaveCount(0);
+      await drawer(page, false);
+      await expect(button(page, "Pause playback")).toBeInViewport();
+      await button(page, "Pause playback").click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(page.locator(".sb-page [role=alert]")).toHaveCount(0);
     });
   }
+  expect(examples).toBe(34);
 });
 
-test("tab keys and changing songs reset the player correctly", async ({ page }) => {
-  await page.route("https://www.youtube-nocookie.com/embed/**", (route) => route.fulfill({ body: "" }));
-  await page.goto("/songs/hallelujah");
-  await page.getByRole("tab", { name: "Chords" }).press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Listen" })).toBeFocused();
-  await expect(page.locator(".sb-player iframe")).toBeVisible();
-  await page.getByRole("tab", { name: "Listen" }).press("End");
-  await expect(page.getByRole("tab", { name: "Sheet Music" })).toBeFocused();
+test("note highlighting, shared position, independent tabs and keyboard navigation", async ({ page }) => {
+  await page.goto("/songs/away-in-a-manger");
+  await tab(page, "Chords").press("ArrowRight");
+  await expect(tab(page, "Sheet Music")).toBeFocused();
+  await page.getByLabel("Melody section").selectOption({label:"Verse 1"});
+  await page.getByLabel("Guitar during vocals").uncheck();
+  await button(page, "Play melody").click();
+  const head = page.locator("g.sb-playing-note");
+  await expect(head).toHaveCount(1);
+  await expect(head).toBeInViewport();
+  await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.7);
+  await button(page, "Pause playback").click();
+  const paused = await position(page).inputValue();
+  await button(page, "Switch to Rhythm").click();
+  await expect(head).toHaveCount(0);
+  await expect(button(page, "Start playback")).toBeVisible();
+  await expect(position(page)).toHaveValue(paused);
+  await button(page, "Start playback").click();
+  await button(page, "Switch to Melody").click();
+  await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(Number(paused));
+  await expect(head).toHaveCount(1);
+  await page.getByLabel("Guitar during vocals").check();
+  await tab(page, "Sheet Music").press("Home");
+  await expect(button(page, "Pause playback")).toBeVisible();
+  await tab(page, "Chords").press("End");
+  await expect(head).toHaveCount(1);
+  await drawer(page, true);
+  await button(page, "Tabs").click();
+  const example = page.locator("#sb-tool-Tabs .sb-action").first();
+  await example.click();
+  await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.3);
+  await button(page, "Pause playback").click();
+  const saved = await position(page).inputValue();
+  await drawer(page, false);
+  await button(page, "Play melody").click();
+  expect(Number(await position(page).inputValue())).toBeGreaterThanOrEqual(Number(paused));
+  await drawer(page, true);
+  await example.click();
+  expect(Number(await position(page).inputValue())).toBeGreaterThanOrEqual(Number(saved));
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: /^Next song/ }).click();
-  await expect(page).toHaveURL(/\/songs\/i-stand-all-amazed\/?$/);
-  await expect(page.getByRole("tab", { name: "Chords" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".sb-player iframe")).toHaveCount(0);
+  await expect(tab(page, "Chords")).toHaveAttribute("aria-selected", "true");
+  await expect(button(page, "Start playback")).toBeEnabled();
+  await expect(position(page)).toHaveValue("0");
+  await expect(page.locator(".sb-page iframe")).toHaveCount(0);
+});
+
+test("a pending melody cannot take playback back from a tab example", async ({ page }) => {
+  let release!: () => void;
+  const holdPiano = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/songbook/piano-*.mp3", async route => {
+    await holdPiano;
+    await route.continue();
+  });
+  await page.goto("/songs/away-in-a-manger");
+  await button(page, "Start playback").click();
+  await expect(page.locator(".sb-now")).toContainText("Loading");
+  await drawer(page, true);
+  await button(page, "Tabs").click();
+  await page.locator("#sb-tool-Tabs .sb-action").first().click();
+  await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.1);
+  await button(page, "Pause playback").click();
+  const saved = await position(page).inputValue();
+  const finished = page.waitForResponse("**/songbook/piano-*.mp3");
+  release();
+  await finished;
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Tabs");
+  await expect(button(page, "Start playback")).toBeVisible();
+  await expect(position(page)).toHaveValue(saved);
+});
+
+// Reproduce iframe events without relying on network, ads or cookie prompts.
+// Run the same transitions with the actual YouTube player on the release preview.
+test("a native video start silences practice and keeps the same visible embed", async ({ page }) => {
+  await page.route("https://www.youtube-nocookie.com/embed/**", route => route.fulfill({
+    contentType: "text/html", body: '<button onclick="parent.postMessage(1, \'*\')">Play video</button>',
+  }));
+  await page.route("https://www.youtube.com/iframe_api", route => route.fulfill({
+    contentType: "application/javascript", body: `
+      window.YT = { Player: class {
+        constructor(frame, {events}) {
+          this.state = -1;
+          this.time = 12;
+          this.change = data => {this.state = data; events.onStateChange({data})};
+          this.native = e => {if (e.source === frame.contentWindow) this.change(e.data)};
+          addEventListener("message", this.native);
+          queueMicrotask(() => events.onReady({target:this}));
+        }
+        getCurrentTime(){return this.time}
+        getDuration(){return 140}
+        getPlayerState(){return this.state}
+        playVideo(){this.change(1)}
+        pauseVideo(){this.change(2)}
+        seekTo(seconds){this.time = seconds}
+        destroy(){removeEventListener("message", this.native)}
+      }};
+      window.onYouTubeIframeAPIReady();`,
+  }));
+  await page.goto("/songs/away-in-a-manger");
+  await button(page, "Start playback").click();
+  await drawer(page, true);
+  await button(page, "Listen").click();
+  const frame = page.locator(".sb-listen iframe");
+  const original = await frame.elementHandle();
+  await frame.contentFrame().getByText("Play video").click();
+  await expect(page.locator(".sb-dock")).toHaveAttribute("data-source","YouTube");
+  await expect(position(page)).toHaveValue("12");
+  await button(page, "Listen").click();
+  await drawer(page, false);
+  await tab(page,"Sheet Music").click();
+  await expect(frame).toBeInViewport({ratio:1});
+  const bounds = await frame.boundingBox();
+  expect(Math.min(bounds!.width, bounds!.height)).toBeGreaterThanOrEqual(200);
+  await page.evaluate(() => window.scrollTo({top: document.body.scrollHeight, behavior: "instant"}));
+  await expect(frame).toBeInViewport({ratio:1});
+  if (await page.locator(".sb-drawer-trigger").isVisible()) {
+    for (const [width, height] of [[320,568], [568,320], [390,844]]) {
+      await page.setViewportSize({ width, height });
+      await drawer(page, true);
+      await expect(frame).toBeInViewport({ ratio: 1 });
+      const size = await frame.boundingBox();
+      expect(Math.min(size!.width, size!.height)).toBeGreaterThanOrEqual(200);
+      await drawer(page, false);
+      await expect(frame).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await button(page, "Pause playback").click();
+  await button(page, "Start playback").click();
+  await expect(frame).toBeInViewport();
+  await page.evaluate(() => window.scrollTo({top: 0, behavior:"instant"}));
+  await button(page, "Play melody").click();
+  await expect(page.locator(".sb-dock")).toHaveAttribute("data-source","Melody");
+  await expect(frame).toBeHidden();
+  await drawer(page, true);
+  await button(page, "Listen").click();
+  expect(await frame.evaluate((node, first) => node === first, original)).toBe(true);
 });

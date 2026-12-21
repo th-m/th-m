@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Practice } from "./usePractice";
+import type { Vocal } from "./practice";
+import { PlayIcon } from "./PlayerControls";
 import type { Song } from "./types";
 
 export function SectionTitle({ name, cue }: { name: string; cue?: string }) {
@@ -40,7 +43,7 @@ function columns(sections: Song["sections"]) {
   return { height, groups: [sections.slice(0, split), sections.slice(split)].filter((group) => group.length) };
 }
 
-export function Chords({ song }: { song: Song }) {
+export const Chords = memo(function Chords({ song }: { song: Song }) {
   const { groups, height } = columns(song.sections);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -74,22 +77,50 @@ export function Chords({ song }: { song: Song }) {
       ))}
     </div>
   );
-}
+});
 
-export function GuitarTab({ song }: { song: Song }) {
+export function GuitarTab({ song, player }: { song: Song; player: Practice }) {
   return <div className="sb-parts">
     <p className="sb-tuning">Standard tuning · E A D G B E{song.capo ? ` · Frets relative to capo ${song.capo}` : ""}</p>
-    {song.tab.map((part, i) => <section key={i}>
-      <SectionTitle name={part.name} />
-      <p>{part.note}</p>
-      <pre tabIndex={0} aria-label={part.name}>{part.text}</pre>
-    </section>)}
+    {song.tab.map((part, i) => {
+      const active = player.playing && player.source === "Tabs" && player.tab === i;
+      return <section key={i}>
+        <button className="sb-action" type="button" disabled={!player.ready}
+          aria-label={(active ? "Pause " : "Play ") + part.name} onClick={() => player.play("Tabs", i)}>
+          <PlayIcon pause={active}/>{active ? "Pause" : "Play"}
+        </button>
+        <SectionTitle name={part.name} />
+        <p>{part.note}</p>
+        <pre tabIndex={0} aria-label={part.name}>{part.text}</pre>
+      </section>;
+    })}
   </div>;
 }
 
-export function Score({ song, onReady }: { song: Song; onReady: (ready: boolean) => void }) {
+export const Score = memo(function Score({ song, onReady, note, playing }: {
+  song: Song; onReady: (ready: boolean) => void; note?: Vocal; playing: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
+  const [heads, setHeads] = useState<NodeListOf<SVGGElement>[]>([]);
+  const previousSystem = useRef<SVGSVGElement | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const group = heads[note.part]?.[note.note];
+    if (!group) return;
+    group.classList.add("sb-playing-note");
+    const system = group.ownerSVGElement;
+    if (playing && system && previousSystem.current !== system) {
+      previousSystem.current = system;
+      const top = document.querySelector(".sb-controls")?.getBoundingClientRect().bottom ?? 0;
+      const bottom = document.querySelector(".sb-dock")?.getBoundingClientRect().top ?? innerHeight;
+      const rect = system.getBoundingClientRect();
+      if (rect.top < top || rect.bottom > bottom) {
+        window.scrollBy({ top: rect.top - top - 20, behavior: "instant" });
+      }
+    }
+    return () => group.classList.remove("sb-playing-note");
+  }, [note, heads, playing]);
   useEffect(() => {
     const root = ref.current!;
     let cancelled = false;
@@ -114,6 +145,7 @@ export function Score({ song, onReady }: { song: Song; onReady: (ready: boolean)
             svg.setAttribute("aria-label", `${name}, line ${line + 1}`);
           });
         });
+        setHeads(Array.from(systems, staff => staff.querySelectorAll<SVGGElement>("g.abcjs-note")));
       }
       const fit = () => engrave(small.matches);
       const print = () => engrave(false);
@@ -140,4 +172,4 @@ export function Score({ song, onReady }: { song: Song; onReady: (ready: boolean)
       <div className="sb-scroll" tabIndex={0} aria-label={part.name}><div className="sb-staff" /></div>
     </section>)}
   </div>;
-}
+});
