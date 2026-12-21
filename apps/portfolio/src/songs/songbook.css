@@ -282,3 +282,30 @@
   .sb-page[data-drawer=false][data-video=true] .sb-view { padding-right: 212px; }
 }
 @media (prefers-reduced-motion: reduce) { .sb-tools { transition: none; } }
+
+@media screen {
+  .sb-page [data-seek] {
+    cursor: pointer; touch-action: manipulation;
+    scroll-margin-block: 85px calc(var(--sb-dock-h) + 20px);
+  }
+  .sb-page [data-shape] { -webkit-touch-callout: none; user-select: none; }
+  .sb-page [data-seek]:focus-visible, .sb-live-chord:focus-visible {
+    outline: 2px solid var(--color-info); outline-offset: 1px; border-radius: 2px;
+  }
+  .sb-diagram {
+    position: fixed; z-index: 65; pointer-events: none; width: min(188px,55dvh);
+    padding: 8px; background: var(--brand-surface-raised); border-radius: 10px;
+    border: 1px solid var(--brand-construction); box-shadow: 0 7px 28px #0009;
+  }
+  .sb-diagram svg { display: block; width: 100%; }
+}
+@media screen and (hover: hover) {
+  .sb-line [data-seek]:hover, .sb-changes [data-seek]:hover, .sb-bars [data-seek]:hover {
+    text-decoration: underline; text-underline-offset: .12em; text-decoration-color: var(--color-info);
+  }
+  .sb-staff :is(.abcjs-lyric tspan, .abcjs-chord)[data-seek]:hover {
+    fill: var(--color-info); text-decoration: underline;
+  }
+  .sb-staff g[data-seek]:hover .abcjs-notehead { fill: var(--color-info); }
+}
+@media print { .sb-diagram { display: none !important; } }

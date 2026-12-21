@@ -286,3 +286,76 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
   await expect(current).toHaveCount(0);
   await expect(chord).toHaveCount(0);
 });
+
+test("chord previews do not seek, and chord and split-word clicks keep the play state", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/songs/mary-did-you-know");
+  const chord = page.locator(".sb-line b[data-shape=G][data-seek]").first();
+  const tip = page.getByRole("tooltip");
+  await chord.scrollIntoViewIfNeeded();
+  if (info.project.name === "mobile") {
+    const client = await page.context().newCDPSession(page);
+    const rect = (await chord.boundingBox())!;
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x: rect.x + rect.width/2, y: rect.y + rect.height/2 }],
+    });
+    await expect(tip).toBeVisible();
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await client.detach();
+  } else {
+    await chord.hover();
+  }
+  await expect(tip.getByRole("img")).toHaveAccessibleName(/G chord.*low E fret 3.*high E fret 3/);
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await expect(position(page)).toHaveValue("0");
+  if (info.project.name === "mobile") await chord.tap();
+  else await chord.click();
+  await expect(position(page)).toHaveValue("4.24");
+  await expect(button(page, "Start playback")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+
+  const baby = page.locator(".sb-line").nth(4).locator('[aria-label="Jump to baby"]');
+  await expect(baby).toHaveCount(2);
+  await baby.last().click();
+  await expect(position(page)).toHaveValue("26.82");
+  await chord.press("Enter");
+  await expect(position(page)).toHaveValue("4.24");
+  await baby.first().press("Space");
+  await expect(position(page)).toHaveValue("26.82");
+
+  await button(page, "Switch to Rhythm").click();
+  await button(page, "Start playback").click();
+  await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(26.9);
+  await chord.click();
+  await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Rhythm");
+  await expect(button(page, "Pause playback")).toBeVisible();
+  await expect.poll(async () => Number(await position(page).inputValue())).toBeLessThan(8);
+  await button(page, "Pause playback").click();
+  await tab(page, "Sheet Music").click();
+  const lyric = page.locator(".abcjs-lyric tspan[data-seek]").nth(15);
+  await lyric.click();
+  await expect(position(page)).toHaveValue("3.53");
+  await expect(lyric).toHaveClass(/sb-current-lyric/);
+});
+
+test("capo diagrams and section jumps use the written arrangement", async ({ page }) => {
+  await page.goto("/songs/hallelujah");
+  await tab(page, "Sheet Music").click();
+  await page.getByLabel("Melody section").selectOption({ label: "Verse 3" });
+  const chord = page.locator(".abcjs-chord[data-shape=C]").first();
+  await chord.focus();
+  await expect(page.getByRole("tooltip").getByRole("img")).toHaveAccessibleName(/C chord.*capo at fret 1/i);
+  await chord.press("Enter");
+  await expect(page.getByLabel("Melody section").locator("option:checked")).toHaveText("Verse 3");
+  await expect(position(page)).toHaveValue("0.87");
+  await tab(page, "Chords").click();
+  await page.locator(".sb-changes b").nth(1).click();
+  await expect(position(page)).toHaveValue("1.74");
+  await tab(page, "Sheet Music").click();
+  await expect(page.getByLabel("Melody section").locator("option:checked")).toHaveText("Full song");
+  await drawer(page, true);
+  await button(page, "Rhythm").click();
+  await page.locator(".sb-bars b").nth(3).click();
+  await expect(position(page)).toHaveValue("5.22");
+});

@@ -1,19 +1,9 @@
 import type { Bar, Tone } from "./practice";
+import { shapes } from "./shapes";
 import type { Song } from "./types";
 
 // Low E to high E. Both the shapes and the printed tab count from the capo.
 const tuning = [40, 45, 50, 55, 59, 64];
-const shapes: Record<string, string> = {
-  A: "x02220", A7: "x02020", Am: "x02210", Asus: "x02230",
-  B7: "x21202", Bm: "x24432", Bm7: "x24232",
-  C: "x32010", C6: "x32210", "C#m7b5": "x42000", Cmaj7: "x32000", Cmmaj7: "x3100x",
-  D: "xx0232", D7: "xx0212", Dm: "xx0231", Dm7: "xx0211", Dsus: "xx0233",
-  "D/A": "x00232", "D/C": "x30232", "D/F#": "2x0232", "D/G": "3x0232",
-  E: "022100", E7: "020130", "E7/G#": "4x2430", E7sus: "022230",
-  Em: "022000", "Em/D#": "xx1000", Em7: "022030", Esus: "022200",
-  F: "133211", "F#m": "244222",
-  G: "320003", G2: "3x0233", G7: "320001", Gmaj7: "3x0002", "G/B": "x20003", "G/D": "xx0003",
-};
 
 // Fingerpicked notes on different strings can overlap. Reusing the same
 // string, changing chords or damping the guitar stops the previous sound.

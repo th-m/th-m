@@ -1,7 +1,9 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Change, Row, Word } from "./follow";
 import type { Practice } from "./usePractice";
-import type { Vocal } from "./practice";
+import type { Arrangement, Vocal } from "./practice";
+import type { LineTargets } from "./seek";
+import { markScore } from "./scoreTargets";
 import { PlayIcon } from "./PlayerControls";
 import type { Song } from "./types";
 
@@ -33,24 +35,41 @@ function followLine(line: Element | null | undefined) {
 
 // Offsets omit bracketed chords. A word like "com[E7]posing" can cross
 // two grid cells and still light up as a single word.
-function phrase(text: string, offset: number, word?: Word) {
-  if (!word || word.to <= offset || word.from >= offset + text.length) return text;
-  const start = Math.max(0, word.from - offset);
-  const end = word.to - offset;
-  return <>{text.slice(0, start)}<mark>{text.slice(start, end)}</mark>{text.slice(end)}</>;
+function phrase(text: string, offset: number, lyric: string, targets?: LineTargets, word?: Word) {
+  if (!targets) return text;
+  const pieces = [];
+  let cursor = 0;
+  for (const { from, to, times } of targets.words) {
+    if (to <= offset || from >= offset + text.length) continue;
+    const start = Math.max(0, from - offset);
+    const end = to - offset;
+    const part = text.slice(start, end);
+    pieces.push(text.slice(cursor, start),
+      <span key={from} role="button" tabIndex={from < offset ? -1 : 0} data-seek={times.join(",")}
+        aria-label={"Jump to " + lyric.slice(from, to)}>
+        {from === word?.from ? <mark>{part}</mark> : part}
+      </span>);
+    cursor = end;
+  }
+  return <>{pieces}{text.slice(cursor)}</>;
 }
 
-const Lyric = memo(function Lyric({ text, active, word, chord, alternate }: {
-  text: string; active: boolean; word?: Word; chord?: number; alternate?: string;
+const Lyric = memo(function Lyric({ text, active, word, chord, alternate, targets }: {
+  text: string; active: boolean; word?: Word; chord?: number; alternate?: string; targets?: LineTargets;
 }) {
   const parts = text.split(/\[([^\]]+)\]/g);
-  const words = parts.filter((_, i) => i % 2 === 0).join("").trim();
+  const words = parts.filter((_, i) => i % 2 === 0).join("");
   const symbol = (i: number) => {
-    const current = chord === (i - 1) / 2;
+    const index = (i - 1) / 2;
+    const current = chord === index;
+    const name = current && alternate ? alternate : parts[i];
+    const times = targets?.chords[index];
     return <b key={i} className={current ? "sb-current-chord" : undefined}
+      data-seek={times?.join(",")} data-shape={name} role="button" tabIndex={times ? 0 : -1}
+      aria-label={"Jump to " + name + " chord"}
       data-variation={current ? alternate : undefined}>{parts[i]}</b>;
   };
-  if (!words && parts.length > 1) return (
+  if (!words.trim() && parts.length > 1) return (
     <div className="sb-changes" aria-current={active ? "step" : undefined}>
       {parts.map((_, i) => i % 2 === 1 && symbol(i))}
     </div>
@@ -60,7 +79,7 @@ const Lyric = memo(function Lyric({ text, active, word, chord, alternate }: {
     <p className="sb-line" aria-current={active ? "step" : undefined}>
       {parts.map((part, i) => {
         if (i % 2) return null;
-        const content = phrase(part, offset, word);
+        const content = phrase(part, offset, words, targets, word);
         offset += part.length;
         return <span key={i}>{i > 0 && symbol(i - 1)}<span>{content}</span></span>;
       })}
@@ -86,8 +105,9 @@ function columns(sections: Song["sections"]) {
   return { height, groups: [sections.slice(0, split), sections.slice(split)].filter((group) => group.length) };
 }
 
-export const Chords = memo(function Chords({ song, row, word, change, shape, playing }: {
+export const Chords = memo(function Chords({ song, row, word, change, shape, playing, targets }: {
   song: Song; row?: Row; word?: Word; change?: Change; shape?: string; playing: boolean;
+  targets?: LineTargets[][];
 }) {
   const { groups, height } = columns(song.sections);
   const ref = useRef<HTMLDivElement>(null);
@@ -124,7 +144,7 @@ export const Chords = memo(function Chords({ song, row, word, change, shape, pla
                 const chord = change?.section === section && change.line === k ? change.index : undefined;
                 const alternate = chord !== undefined && shape !== change?.name ? shape : undefined;
                 return <Lyric key={k} text={line} active={active} word={active ? word : undefined}
-                  chord={chord} alternate={alternate} />;
+                  targets={targets?.[section][k]} chord={chord} alternate={alternate} />;
               })}
             </section>
           ))}
@@ -152,12 +172,15 @@ export function GuitarTab({ song, player }: { song: Song; player: Practice }) {
   </div>;
 }
 
-export const Score = memo(function Score({ song, onReady, note, playing, melody }: {
-  song: Song; onReady: (ready: boolean) => void; note?: Vocal; playing: boolean; melody: boolean;
+export const Score = memo(function Score({ song, onReady, note, playing, melody, chart }: {
+  song: Song; onReady: (ready: boolean) => void; note?: Vocal; playing: boolean; melody: boolean; chart?: Arrangement;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
   const [heads, setHeads] = useState<NodeListOf<SVGGElement>[]>([]);
+  useEffect(() => {
+    if (chart && heads.length && ref.current) markScore(ref.current.querySelectorAll<HTMLDivElement>(".sb-staff"), song, chart);
+  }, [chart, heads, song]);
   const group = note && heads[note.part]?.[note.note];
   const system = group?.ownerSVGElement;
   useEffect(() => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { exampleTrack, Instruments, secondsPerEighth, songTrack, type Mode, type Track } from "./instruments";
 import type { Arrangement, Passage } from "./practice";
 import { atTime, buildFollow } from "./follow";
+import { pickTime, seekTargets } from "./seek";
 import type { Song } from "./types";
 import { useYouTube } from "./youtube";
 
@@ -10,6 +11,7 @@ type Status = "idle" | "loading" | "playing" | "paused";
 interface Music {
   chart: Arrangement;
   follow: ReturnType<typeof buildFollow>;
+  targets: ReturnType<typeof seekTargets>;
   song: Track;
   tabs: Track[];
 }
@@ -17,9 +19,11 @@ interface Music {
 async function prepare(song: Song): Promise<Music> {
   const [{ buildArrangement }, { guitarEvents, tabTrack }] = await Promise.all([import("./arrangement"), import("./guitar")]);
   const chart = buildArrangement(song);
+  const follow = buildFollow(song, chart);
   return {
     chart,
-    follow: buildFollow(song, chart),
+    follow,
+    targets: seekTargets(song, follow, chart),
     song: songTrack(chart, guitarEvents(song, chart.bars)),
     tabs: song.tab.map((_, index) => exampleTrack(tabTrack(song, index))),
   };
@@ -177,6 +181,27 @@ export function usePractice(song: Song, mounted: boolean) {
     }
   }
 
+  function jump(times: number[], rhythm: boolean) {
+    if (!chart) return;
+    const cursor = inSong(source) ? position : saved.current.get(-1) ?? range.start;
+    const target = pickTime(times, cursor, chart.sections, section);
+    if (!target) return;
+    const running = isVideo ? video.playing : active;
+    const mode = source === "Rhythm" || (rhythm && (!inSong(source) || status === "idle")) ? "Rhythm" : "Melody";
+    if (source === "Tabs" && active) pauseLocal();
+    setSection(target.section);
+    if (running) {
+      start(mode, target.section, target.time, chart.sections[target.section]?.end ?? chart.duration);
+    } else {
+      if (mounted) video.pause();
+      setSource(mode);
+      setError("");
+      setPosition(target.time);
+      saved.current.set(-1, target.time);
+      setStatus("paused");
+    }
+  }
+
   const current = chart?.sections.find(s => s.start <= position && s.end > position);
   const cursor = inSong(source) && status !== "idle" && status !== "loading";
   const bar = cursor && chart ? atTime(chart.bars, position) : undefined;
@@ -186,17 +211,19 @@ export function usePractice(song: Song, mounted: boolean) {
   const word = note && row?.words.get(note);
   const change = cursor && music ? atTime(music.follow.changes, position) : undefined;
   const shapes = bar?.chord.split(",");
-  const chord = bar && shapes && shapes[Math.floor((position - bar.start) * shapes.length / bar.duration)];
+  const slot = bar && shapes ? Math.floor((position - bar.start) * shapes.length / bar.duration) : 0;
+  const chord = shapes?.[slot];
+  const chordStart = bar && shapes && bar.start + slot * bar.duration / shapes.length;
 
   return {
     ready: !!music, source, section, tab, accompany, video, bar, note, error, row, word, chord,
-    change: chord === "N.C." ? undefined : change,
+    change: chord === "N.C." ? undefined : change, chordStart,
     sections: chart?.sections ?? [], playing: isVideo ? video.playing : active,
     loading: !isVideo && status === "loading",
     elapsed: isVideo ? video.position : (position - selected.start) * unit,
     duration: isVideo ? video.duration : (selected.end - selected.start) * unit,
     label: isVideo ? song.reference.artist : source === "Tabs" || status === "idle" ? selected.name : current?.name ?? selected.name,
-    play, chooseSection, toggleGuitar, changeMode, seek,
+    play, chooseSection, toggleGuitar, changeMode, seek, jump, chart, targets: music?.targets,
     toggle: () => isVideo ? (video.playing ? video.pause() : video.play()) : play(source),
   };
 }

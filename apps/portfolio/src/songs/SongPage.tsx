@@ -5,6 +5,7 @@ import { usePractice } from "./usePractice";
 import { Arrow, Star } from "./Artwork";
 import { songs, trackNumber } from "./catalog";
 import { Chords, GuitarTab, Score } from "./Sheets";
+import { SheetActions } from "./SheetActions";
 import { Rhythm } from "./Rhythm";
 import type { Song } from "./types";
 
@@ -122,7 +123,8 @@ export function SongPage({ index }: { index: number }) {
             </button>
           ))}
         </div>
-        {player.chord && <span className="sb-live-chord" aria-label={"Guitar chord " + player.chord}>
+        {player.chord && <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
+          data-seek={player.chordStart} role="button" aria-label={"Jump to current chord " + player.chord}>
           {player.chord}
         </span>}
         <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />
@@ -132,10 +134,10 @@ export function SongPage({ index }: { index: number }) {
           <article className="sb-paper" data-tab={tab}>
             <Heading song={song} />
             {tab === "Chords" ? <Chords song={song} row={player.row} word={player.word} change={player.change}
-              shape={player.chord} playing={player.playing} /> : <>
+              targets={player.targets?.lines} shape={player.chord} playing={player.playing} /> : <>
               <PlayPart player={player} mode="Melody"/>
               <Score song={song} onReady={setReady} note={player.note} playing={player.playing}
-                melody={player.source === "Melody"} />
+                melody={player.source === "Melody"} chart={player.chart} />
             </>}
             <footer><span>th-m.dev/songs/{song.slug}</span><span>{tab}</span></footer>
           </article>
@@ -166,7 +168,8 @@ export function SongPage({ index }: { index: number }) {
                 </div>
                 <div className="sb-paper" data-tab="Rhythm">
                   <Heading song={song} printOnly />
-                  <Rhythm song={song} bar={player.source === "Rhythm" ? player.bar : undefined} />
+                  <Rhythm song={song} bar={player.source === "Rhythm" ? player.bar : undefined}
+                    targets={player.targets?.rhythm} />
                 </div>
               </>}
             </div>
@@ -183,6 +186,7 @@ export function SongPage({ index }: { index: number }) {
         </aside>
       </div>
       <Dock player={player} song={song} drawer={drawer} toggleDrawer={toggleDrawer} />
+      <SheetActions root={root} jump={player.jump} capo={song.capo} />
     </div>
   );
 }

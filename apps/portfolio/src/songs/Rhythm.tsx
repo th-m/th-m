@@ -37,7 +37,7 @@ function Pattern({ pattern, meter }: { pattern: string; meter: string }) {
   );
 }
 
-export const Rhythm = memo(function Rhythm({ song, bar }: { song: Song; bar?: Bar }) {
+export const Rhythm = memo(function Rhythm({ song, bar, targets }: { song: Song; bar?: Bar; targets?: number[][][][] }) {
   const patterns = [...new Set(song.rhythm.map(section => section.pattern))];
   const letters = Array.from(new Set(patterns.join("")));
   return (
@@ -60,7 +60,10 @@ export const Rhythm = memo(function Rhythm({ song, bar }: { song: Song; bar?: Ba
           <div className="sb-bars">
             {part.bars.trim().split(/\s+/).map((cell, j) =>
               <div key={j} aria-current={bar?.rhythm === i && bar.cell === j ? "step" : undefined}>
-                {cell.split(",").map((chord, k) => <b key={k}>{chord}</b>)}
+                {cell.split(",").map((chord, k) =>
+                  <b key={k} role="button" tabIndex={targets ? 0 : -1} data-shape={chord}
+                    aria-label={"Jump to " + chord + " chord"}
+                    data-seek={targets?.[i][j][k].join(",")}>{chord}</b>)}
               </div>
             )}
           </div>
