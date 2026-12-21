@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Dock, PlayPart, PrintButton } from "./PlayerControls";
+import { useLyricCopy } from "./LyricEditor";
 import { usePractice } from "./usePractice";
 import { Arrow, Star } from "./Artwork";
 import { ChordShapes } from "./ChordShapes";
@@ -26,7 +27,7 @@ function SongDetails({ song }: { song: Song }) {
   );
 }
 
-function Heading({ song, printOnly }: { song: Song; printOnly?: boolean }) {
+function Heading({ song, printOnly, lyrics }: { song: Song; printOnly?: boolean; lyrics?: ReactNode }) {
   const links = resources[song.slug];
   return (
     <header className="sb-heading">
@@ -35,7 +36,7 @@ function Heading({ song, printOnly }: { song: Song; printOnly?: boolean }) {
         {printOnly ? <h2>{song.title}</h2> : <h1>{song.title}</h1>}
         <p>{song.credit}</p>
         {!printOnly && links?.lyrics && <div className="sb-song-links">
-          <span>Lyric cues</span>
+          {lyrics}
           <a href={links.lyrics} target="_blank" rel="noopener">Full lyrics ↗</a>
           {links.bells && <a href={links.bells} target="_blank" rel="noopener">Handbell guide ↗</a>}
         </div>}
@@ -66,7 +67,15 @@ function ToolButton({ name, open, toggle }: { name: Tool; open: boolean; toggle:
 }
 
 export function SongPage({ index }: { index: number }) {
-  const song = songs[index];
+  const { song, action, editor, revision } = useLyricCopy(songs[index]);
+  return <>
+    <SongReader index={index} song={song} key={revision}
+      lyrics={action} />
+    {editor}
+  </>;
+}
+
+function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics: ReactNode }) {
   const [tab, setTab] = useState<Tab>("Chords");
   const [open, setOpen] = useState({ Listen: false, Rhythm: false, Tabs: false, Shapes: false, Resources: false });
   const links = resources[song.slug];
@@ -142,8 +151,8 @@ export function SongPage({ index }: { index: number }) {
         </div>
       </nav>
       <div className="sb-view">
-        <article className="sb-paper" data-tab={tab} data-lyric-cues={links?.lyrics ? true : undefined}>
-          <Heading song={song} />
+        <article className="sb-paper" data-tab={tab} data-lyric-cues={links?.lyrics && song === songs[index] ? true : undefined}>
+          <Heading song={song} lyrics={lyrics} />
           <div className="sb-controls">
             <div role="tablist" aria-label="Song views" className="sb-tabs">
               {tabs.map((name, i) => (

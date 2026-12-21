@@ -15,7 +15,7 @@ function readPart(score: Song["score"][number], part: number) {
   let start = 0;
   let note = 0;
   let tuplet = 1;
-  for (const line of tune.lines) {
+  for (const [system, line] of tune.lines.entries()) {
     for (const item of line.staff?.[0].voices?.[0] ?? []) {
       if (item.el_type !== "note") continue;
       const element = item as AbcElem;
@@ -34,7 +34,7 @@ function readPart(score: Song["score"][number], part: number) {
           notes.push({ start, duration, midi: grace.pitch, part, note, chordNote });
           start += duration;
         }
-        notes.push({ start, duration: end - start, midi, part, note, chordNote, continuation });
+        notes.push({ start, duration: end - start, midi, part, system, note, chordNote, continuation });
         note++;
       }
       start = end;

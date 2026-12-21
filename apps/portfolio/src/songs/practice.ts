@@ -20,6 +20,8 @@ export interface Tone {
 export interface Vocal extends Tone {
   part: number;
   note: number;
+  /** Source staff line before abcjs wraps the music to the viewport. */
+  system?: number;
   // The ABC staff may carry a different line of text for each pass.
   verse?: number;
   syllable?: string;

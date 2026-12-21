@@ -38,6 +38,10 @@ function matchWords(text: string, notes: Vocal[]) {
       while (boundary <= found && token < tokens.length - 1) boundary += tokens[++token].text.length;
       word = tokens[token];
       offset = found + syllable.length;
+    } else if (word && lyric[word.to - 1] === "…" && note.syllable === undefined && !note.continuation) {
+      // Stop at the first unwritten attack after a cue. abcjs emits an
+      // empty string for an explicit * or _ under the previous word.
+      word = undefined;
     }
     if (word) mapping.set(note, word);
   }

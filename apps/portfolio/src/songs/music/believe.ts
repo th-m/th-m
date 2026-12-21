@@ -10,7 +10,7 @@ const verse = (s: number): LineCue[] => [
 // The first syllable lands one eighth before the first D shape.
 const chorus: LineCue[] = [
   [2, 0, 0, 1, 5, 9, 13], [2, 1, 17, 17, 21, 25, 29, 31],
-  [2, 2, 33, 33, 37, 41, 45], [2, 3, 49, 49, 57, 65, 73],
+  [2, 2, 32, 33, 37, 41, 45], [2, 3, 49, 49, 57, 65, 73],
 ];
 
 const verseTail = [
@@ -56,7 +56,7 @@ export default {
     },
     {
       name: "Tag", cue: "After the second chorus",
-      lines: ["[F#m] [G] [D] [A]", "[Em] [A] [D] [Em]", "[F#m] [G] [D] [A]", "[Em] [A] [D] [Em]", "[G]Just be[D]lieve…"],
+      lines: ["[F#m] [G] [D] [A]", "[Em] [A] [D] [Em]", "[F#m] [G] [D] [A]", "[Em] [A] [D] [Em]", "[G] Just [D]believe…"],
     },
   ],
   rhythm: [

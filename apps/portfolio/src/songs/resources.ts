@@ -56,11 +56,11 @@ export const resources: Partial<Record<string, Resources>> = {
     ],
   },
   believe: {
-    lyrics: believe.href,
+    lyrics: "https://www.karafun.com/karaoke/josh-groban/believe/",
     links: [believe, { label: "Musicnotes · Vocal score in E", href: "https://www.musicnotes.com/sheetmusic/josh-groban/believe/MN0047961" }],
   },
   "c-h-r-i-s-t-m-a-s": {
-    lyrics: christmas.href,
+    lyrics: "https://www.karafun.com/karaoke/jim-reeves/c-h-r-i-s-t-m-a-s/",
     links: [christmas, { label: "Jim Reeves · Apple Music", href: "https://music.apple.com/us/album/c-h-r-i-s-t-m-a-s/1491360028?i=1491360118", media: true }],
   },
   "christmas-bells": {
@@ -69,7 +69,8 @@ export const resources: Partial<Record<string, Resources>> = {
   },
   "marys-lullaby": { lyrics: mary[0].href, links: mary },
   "silver-bells": {
-    lyrics: silver.href, bells: "/songbook/silver-bells-handbells.html",
+    lyrics: "https://www.karafun.com/karaoke/perry-como/silver-bells/",
+    bells: "/songbook/silver-bells-handbells.html",
     links: [silver, { label: "Musicnotes · Lead sheet in B♭", href: "https://www.musicnotes.com/sheetmusic/jay-livingston/silver-bells/MN0040142" }],
   },
   "the-first-noel": {

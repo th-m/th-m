@@ -47,8 +47,63 @@ describe("songbook playback highlighting", () => {
   function track(slug: string) {
     const song = songs.find(s => s.slug === slug)!;
     const chart = buildArrangement(song);
-    return { ...chart, ...buildFollow(song, chart) };
+    const follow = buildFollow(song, chart);
+    function wordAt(time: number) {
+      const row = atTime(follow.rows, time)!;
+      const note = atTime(chart.melody, time)!;
+      const word = row.words.get(note);
+      if (word) return lyrics(song.sections[row.section].lines[row.line]).slice(word.from, word.to);
+    }
+    return { ...chart, ...follow, song, wordAt };
   }
+
+  it("turns to the incoming line on its pickup while the previous chord still sounds", () => {
+    // Absolute eighths include any introduction and each repeated passage.
+    const pickups = [
+      ["marys-lullaby", [16, 112, 144, 240], 2],
+      ["christmas-bells", [58, 118], 2],
+      ["silver-bells", [34, 82, 238, 286], 2],
+      ["believe", [191 + 32, 447 + 32], 1],
+    ] as const;
+    for (const [slug, times, lead] of pickups) {
+      const { rows, changes } = track(slug);
+      for (const time of times) {
+        const row = atTime(rows, time)!;
+        expect(row.start, slug).toBe(time);
+        expect(atTime(changes, time)?.start).toBeLessThan(time);
+        expect(atTime(changes, time + lead)).toMatchObject({
+          section: row.section, line: row.line, index: 0, start: time + lead,
+        });
+      }
+    }
+  });
+
+  it("places changes on their sung words, including a note held over a bar line", () => {
+    const spelling = track("c-h-r-i-s-t-m-a-s");
+    expect(spelling.song.sections[1].lines[3]).toContain("[G]so");
+    expect(atTime(spelling.changes, 144)).toMatchObject({ name: "G", start: 144 });
+    expect(spelling.wordAt(144)).toBe("so");
+
+    const tag = track("believe");
+    expect(tag.song.sections[5].lines[4]).toContain("Just [D]believe");
+    expect(atTime(tag.changes, 600)).toMatchObject({ name: "D", start: 600 });
+    expect(tag.wordAt(600)).toBe("Just");
+    expect(tag.wordAt(601)).toMatch(/^believe/);
+  });
+
+  it("holds a cue through ties and explicit extensions, then releases it on unwritten notes", () => {
+    const silver = track("silver-bells");
+    expect(silver.wordAt(14)).toBe("sidewalks…");
+    expect(silver.wordAt(16)).toBeUndefined();
+    expect(silver.wordAt(114)).toBe("bells…"); // tied note
+    expect(silver.wordAt(120)).toBeUndefined();
+    const mary = track("marys-lullaby");
+    expect(mary.wordAt(136)).toBe("head…"); // explicit * after the cue
+    expect(mary.wordAt(100)).toBeUndefined();
+    const spelling = track("c-h-r-i-s-t-m-a-s");
+    expect(spelling.wordAt(176)).toBeUndefined();
+    expect(spelling.wordAt(240)).toBe("S…");
+  });
 
   it("follows a vocal pickup independently from the chord and the next turnaround", () => {
     const { rows, changes } = track("away-in-a-manger");

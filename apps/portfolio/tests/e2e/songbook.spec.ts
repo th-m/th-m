@@ -721,3 +721,33 @@ test("song details share the view switch and the tools header prints the selecte
     await drawer(page, false);
   }
 });
+
+test("personal lyrics print, survive reload and can be removed without changing other songs", async ({ page }, info) => {
+  await page.goto("/songs/christmas-bells");
+  const lyrics = Array(14).fill("music").join(" ") + " gardenias on balconies";
+  await button(page, "Add lyrics").click();
+  const box = page.getByRole("textbox", { name: "Lyrics" });
+  await box.fill("incomplete");
+  await button(page, "Align chords").click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("word counts");
+  await box.fill(lyrics);
+  await button(page, "Align chords").click();
+  await expect(button(page, "Edit lyrics")).toBeVisible();
+  const split = page.locator('.sb-line [data-word="gardenias"]');
+  await expect(split).toHaveCount(2);
+  await expect(split.first()).toHaveAttribute("data-seek", "48,108");
+  if (info.project.name === "desktop") await checkPrint(page, "Chords");
+  await tab(page, "Sheet Music").click();
+  await expect(page.locator(".abcjs-lyric tspan").filter({ hasText: "gardenias" })).toBeVisible();
+  await page.reload();
+  await expect(split.first()).toBeVisible();
+  await page.goto("/songs/silver-bells");
+  await expect(button(page, "Add lyrics")).toBeVisible();
+  await page.goto("/songs/christmas-bells");
+  await button(page, "Edit lyrics").click();
+  await expect(box).toHaveValue(lyrics);
+  await button(page, "Remove lyrics").click();
+  await page.reload();
+  await expect(button(page, "Add lyrics")).toBeVisible();
+  await expect(split).toHaveCount(0);
+});

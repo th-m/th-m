@@ -4,7 +4,7 @@ import type { LineCue } from "../follow/types";
 // The pickup occupies the last beat of the preceding bar on each return.
 const verse = (section: number): LineCue[] => [
   [section, 0, 0, 2, 10],
-  [section, 1, 18, 18, 26],
+  [section, 1, 16, 18, 26],
   [section, 2, 32, 34, 42, 50, 58],
   [section, 3, 64, 66, 74, 82, 90],
 ];
@@ -100,8 +100,8 @@ w:Lul-la-by…`,
   ],
   plan: [
     { name: "Verse 1", score: 0, rhythm: [0, 1], cues: verse(0) },
-    { name: "Refrain 1", score: 1, rhythm: [2], cues: [[1, 0, 0, 2, 10], [1, 1, 18, 18, 26]] },
+    { name: "Refrain 1", score: 1, rhythm: [2], cues: [[1, 0, 0, 2, 10], [1, 1, 16, 18, 26]] },
     { name: "Verse 2", score: 0, rhythm: [0, 1], cues: verse(2) },
-    { name: "Refrain 2", score: 1, rhythm: [2], cues: [[1, 0, 0, 2, 10], [1, 1, 18, 18, 26]] },
+    { name: "Refrain 2", score: 1, rhythm: [2], cues: [[1, 0, 0, 2, 10], [1, 1, 16, 18, 26]] },
   ],
 } satisfies Song;

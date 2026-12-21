@@ -30,15 +30,15 @@ export default {
         "[G]C is for the Christ Child, [C]born upon this day,",
         "[G]H for herald angels [D7]in the night.",
         "[G]R’s for our Redeemer, [C]I means Israel,",
-        "[D7]S is for the star that shone so [G]bright.",
+        "[D7]S is for the star that shone [G]so bright.",
       ],
     },
     {
       name: "T · M · A · S", cue: "Play twice",
       lines: [
-        "[D7]T is for three wise men  [G]  [D]  [G]",
-        "[A]M   [A7]   [D7]",
-        "[G]A   [C]S",
+        "[D7]T is for three wise men…  [G]  [D]  [G]",
+        "[A]M…   [A7]   [D7]",
+        "[G]A…   [C]S…",
         "[D7]  [G]Day.",
       ],
     },
@@ -101,11 +101,11 @@ M:4/4
 L:1/8
 K:G
 "D7"A,4 ^G,2 A,2 | B,2 C2 E4 | "G"D4 "D"D2 G,2 | "G"A,2 B,6 |
-w:T is for three wise men
+w:T is for three wise men…
 "A"A,4 A,2 A,2 | "A7"A,2 G2 G4 | "D7"F2 E2 D4- | D6 z2 |
-w:M
+w:M…
 "G"D4 D2 D2 | C2 C2 B,4 | "C"G4 G2 G2 | F2 E6 |
-w:A * * * * * S
+w:A… * * * * * S…
 "D7"E2 F2 E2 D2 | ^C2 =C2 F,4 | "G"G,8- | G,6 z2 |]
 w:* * * * * * * Day. _`,
     },

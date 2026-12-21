@@ -172,11 +172,11 @@
   .sb-tools .sb-parts .sb-section::after { display: none; }
   .sb-credits { display: block; color: var(--sb-muted); border-top: 1px solid var(--sb-rule); padding: 13px 18px; font-size: 12px; }
   .sb-song-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 4px; }
-  .sb-song-links span { color: var(--sb-quiet); font: 500 12px/1.4 var(--font-sans); }
+  .sb-song-links button { color: var(--brand-ivory); font: 600 13px/1.45 var(--font-sans); padding-block: 6px; border-bottom: 1px dotted var(--color-border-strong); }
   .sb-song-links a, #sb-tool-Resources a {
     display: block; color: var(--sb-gold); font: 550 13px/1.45 var(--font-sans); padding-block: 6px;
   }
-  .sb-song-links a:hover, #sb-tool-Resources a:hover { color: var(--brand-highlight); text-decoration: underline; }
+  .sb-song-links :is(a,button):hover, #sb-tool-Resources a:hover { color: var(--brand-highlight); text-decoration: underline; }
   #sb-tool-Resources { padding: 4px 18px 12px; }
   #sb-tool-Resources a { padding-block: 11px; }
   #sb-tool-Resources a + a { border-top: 1px solid var(--sb-rule); }
@@ -438,3 +438,23 @@
   .sb-staff g[data-seek]:hover .abcjs-notehead { fill: var(--color-info); }
 }
 @media print { .sb-diagram { display: none !important; } }
+
+.sb-lyrics {
+  margin: auto; width: min(92vw, 32rem); max-height: 90dvh; padding: clamp(16px, 4vw, 28px);
+  color-scheme: dark; color: var(--brand-ivory); background: var(--brand-surface);
+  border: 1px solid var(--color-border-strong); border-radius: 12px; font: 14px/1.5 var(--font-sans);
+}
+.sb-lyrics::backdrop { background: #000b; }
+.sb-lyrics h2 { font: 520 26px/1.1 var(--font-display); }
+.sb-lyrics p { margin-block: 12px; color: var(--brand-muted); }
+.sb-lyrics .sb-lyrics-order { color: var(--brand-gold); }
+.sb-lyrics p[role=alert] { color: var(--brand-highlight); }
+.sb-lyrics textarea {
+  display: block; margin-block: 6px 18px; width: 100%; max-height: 36dvh; padding: 10px; resize: vertical;
+  background: #0004; border: 1px solid var(--color-border-strong); border-radius: 5px; font: 16px/1.4 var(--font-sans);
+}
+.sb-lyrics form > div { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 8px 14px; }
+.sb-lyrics button { padding-block: 10px; cursor: pointer; font-weight: 550; }
+.sb-lyrics .sb-lyrics-clear { margin-right: auto; color: var(--brand-muted); }
+.sb-lyrics button[type=submit] { padding-inline: 16px; border-radius: 6px; background: var(--brand-gold); color: var(--color-foreground-inverse); }
+@media print { .sb-lyrics { display: none; } }
