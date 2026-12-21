@@ -29,12 +29,12 @@
 .sb-contents::before { content: ""; flex: 1; border-top: 1px solid var(--sb-rule); }
 .sb-contents h2 { order: -1; color: var(--sb-gold); font: inherit; }
 .sb-catalog ol {
-  list-style: none; display: grid; grid-template-rows: repeat(6,auto); grid-auto-flow: column;
+  list-style: none; display: grid; grid-auto-flow: column;
   grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 6%; margin: 0; padding: 0;
 }
 .sb-catalog li { border-bottom: 1px solid var(--sb-rule); }
 .sb-catalog a { display: flex; align-items: center; min-height: 77px; gap: clamp(12px,1.55vw,24px); padding: 12px 4px 12px 0; height: 100%; }
-.sb-title { font: 450 clamp(22px,2vw,28px)/1.12 var(--font-display); letter-spacing: -.02em; padding-top: .2em; }
+.sb-title { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; font: 450 clamp(22px,2vw,28px)/1.12 var(--font-display); letter-spacing: -.02em; padding-top: .2em; }
 .sb-track { color: var(--sb-gold); }
 .sb-signature { margin-left: auto; display: flex; flex: none; align-items: center; gap: 12px; }
 .sb-signature strong { color: var(--brand-ivory); font-weight: 500; }

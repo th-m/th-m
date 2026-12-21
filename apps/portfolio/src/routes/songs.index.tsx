@@ -26,7 +26,7 @@ function Songbook() {
       <div className="sb-contents sb-label">
         <h2>Contents</h2><span>{songs.length} songs</span>
       </div>
-      <ol>
+      <ol style={{ gridTemplateRows: `repeat(${Math.ceil(songs.length / 2)}, auto)` }}>
         {songs.map((song, index) => (
           <li key={song.slug}>
             <Link to="/songs/$slug" params={{ slug: song.slug }}>

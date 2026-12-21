@@ -29,6 +29,46 @@ async function checkPrint(page: Page, name: "Chords" | "Rhythm") {
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 }
 
+test("songbook entries read down balanced columns without clipping or overlap", async ({ page }, info) => {
+  const desktop = info.project.name === "desktop";
+  await page.goto("/songs");
+  const links = page.locator(".sb-catalog li a");
+  const count = parseInt(await page.locator(".sb-contents span").innerText(), 10);
+  await expect(links).toHaveCount(count);
+
+  for (const width of desktop ? [1998, 921] : [390, 320]) {
+    await page.setViewportSize({ width, height: desktop ? 1303 : 844 });
+    await page.evaluate(() => document.fonts.ready);
+    const entries = await links.evaluateAll(items => items.map(link => {
+      const { left, right, top, bottom } = link.getBoundingClientRect();
+      const list = link.closest("ol")!.getBoundingClientRect();
+      const labels = Array.from(link.querySelectorAll(".sb-track, .sb-title, .sb-signature"));
+      const fits = labels.length === 3 && labels.every((label, i) => {
+        const box = label.getBoundingClientRect();
+        const previous = i ? labels[i - 1].getBoundingClientRect().right : left;
+        return box.width > 0 && box.height > 0 && box.left >= previous && box.right <= right &&
+          box.top >= top && box.bottom <= bottom && label.scrollWidth <= label.clientWidth + 1 &&
+          label.scrollHeight <= label.clientHeight + 1;
+      });
+      const contained = left >= Math.max(0, list.left) && right <= Math.min(innerWidth, list.right) + 1 &&
+        link.scrollWidth <= link.clientWidth + 1;
+      return { left, right, top, bottom, fits, contained, number: Number(labels[0]?.textContent), title: labels[1]?.textContent };
+    }));
+
+    const rows = desktop ? Math.ceil(count / 2) : count;
+    for (const [index, entry] of entries.entries()) {
+      const context = width + "px " + entry.title;
+      expect(entry.number, context).toBe(index + 1);
+      expect(entry.contained, context).toBe(true);
+      expect(entry.fits, context).toBe(true);
+      const first = index < rows ? 0 : rows;
+      expect(entry.left, context).toBe(entries[first].left);
+      if (index > first) expect(entry.top, context).toBeGreaterThanOrEqual(entries[index - 1].bottom);
+      if (index >= rows) expect(entry.left, context).toBeGreaterThanOrEqual(entries[0].right);
+    }
+  }
+});
+
 test("all songs have compact chords, playable practice tools and printable sheets", async ({ page }, info) => {
   test.setTimeout(240_000);
   await page.goto("/songs");
