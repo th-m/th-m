@@ -93,7 +93,12 @@ export function SongPage({ index }: { index: number }) {
 
   return (
     <div ref={root} className="sb-page" data-song={song.slug} data-drawer={drawer} data-video={keepVideo}
-      onKeyDown={event => { if (event.key === "Escape" && drawer) toggleDrawer(); }}>
+      data-loop-state={player.loop?.phase}
+      onKeyDown={event => {
+        if (event.key !== "Escape") return;
+        if (player.loop && player.loop.phase !== "active") player.clearLoop();
+        else if (drawer) toggleDrawer();
+      }}>
       <nav className="sb-pager" aria-label="Songbook">
         <Link to="/songs"><Arrow /> All songs</Link>
         <div>
@@ -186,7 +191,7 @@ export function SongPage({ index }: { index: number }) {
         </aside>
       </div>
       <Dock player={player} song={song} drawer={drawer} toggleDrawer={toggleDrawer} />
-      <SheetActions root={root} jump={player.jump} capo={song.capo} />
+      <SheetActions root={root} jump={player.jump} capo={song.capo} loop={player.loop} />
     </div>
   );
 }

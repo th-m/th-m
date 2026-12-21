@@ -359,3 +359,87 @@ test("capo diagrams and section jumps use the written arrangement", async ({ pag
   await page.locator(".sb-bars b").nth(3).click();
   await expect(position(page)).toHaveValue("5.22");
 });
+
+test("a mixed loop wraps, stays in time across modes and clears without stopping", async ({ page }, info) => {
+  await page.goto("/songs/mary-did-you-know");
+  const line = page.locator(".sb-line").first();
+  const first = line.locator("b[data-shape=Am]");
+  const end = line.locator("[data-word=know]");
+  const loop = button(page, "Loop");
+  const progress = position(page);
+  await expect(progress).toBeEnabled();
+  const original = await progress.getAttribute("max");
+  await loop.click();
+  await expect(page.getByRole("status")).toContainText("Pick a starting");
+  if (info.project.name === "mobile") {
+    await first.tap();
+    await end.tap();
+  } else {
+    await first.press("Enter");
+    await expect(first).toHaveAttribute("data-loop", "start");
+    await end.press("Space");
+  }
+  await expect(button(page, "Pause playback")).toBeVisible();
+  await expect(loop).toHaveAttribute("aria-pressed", "true");
+  await expect(end).toHaveAttribute("data-loop", "end");
+  // Both marks start on the same beat. Include "know" for six eighths.
+  expect(Number(await progress.getAttribute("max"))).toBeCloseTo(6 * 30 / 85);
+  await expect.poll(async () => Number(await progress.inputValue())).toBeGreaterThan(.2);
+  await button(page, "Pause playback").click();
+  const paused = await progress.inputValue();
+  await button(page, "Switch to Rhythm").click();
+  await expect(progress).toHaveValue(paused);
+  await button(page, "Start playback").click();
+  await expect.poll(async () => Number(await progress.inputValue())).toBeGreaterThan(1.4);
+  await expect.poll(async () => Number(await progress.inputValue())).toBeLessThan(.8);
+  await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Rhythm");
+  await expect(line.locator("mark")).toHaveText("know");
+  await button(page, "Clear loop").click();
+  await expect(page.locator("[data-loop]")).toHaveCount(0);
+  await expect(progress).toHaveAttribute("max", original!);
+  await expect(button(page, "Pause playback")).toBeVisible();
+  await button(page, "Pause playback").click();
+  await loop.click();
+  await first.click();
+  await page.keyboard.press("Escape");
+  await expect(loop).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("[data-loop]")).toHaveCount(0);
+});
+
+test("single words, score notes and rhythm cells can be selected for practice", async ({ page }) => {
+  await page.goto("/songs/mary-did-you-know");
+  const loop = button(page, "Loop");
+  const length = async () => Number(await position(page).getAttribute("max"));
+  await loop.click();
+  const baby = page.locator(".sb-line").nth(4).locator("[data-word=baby]");
+  await baby.first().dblclick();
+  await expect(page.locator("[data-loop=both]")).toHaveCount(2);
+  await expect(button(page, "Pause playback")).toBeVisible();
+  await tab(page, "Sheet Music").click();
+  await expect(page.locator(".abcjs-note[data-loop]").first()).toBeAttached();
+  const sections = page.getByLabel("Melody section");
+  await expect(sections).toHaveValue("loop");
+  await sections.selectOption({ label: "Full song" });
+  await expect(loop).toHaveAttribute("aria-pressed", "false");
+  await loop.click();
+  // Every note has multiple verse rows. Select the first verse on both notes.
+  const notes = page.locator(".abcjs-note");
+  await notes.first().locator(".abcjs-lyric tspan[data-seek]").first().press("Enter");
+  await notes.nth(3).locator(".abcjs-lyric tspan[data-seek]").first().press("Enter");
+  await expect(button(page, "Clear loop")).toBeVisible();
+  expect(await length()).toBeCloseTo(4 * 30 / 85);
+  await button(page, "Clear loop").click();
+  await drawer(page, true);
+  await button(page, "Rhythm").click();
+  await button(page, "Play rhythm").click();
+  await loop.click();
+  const bars = page.locator(".sb-bars b");
+  await bars.nth(1).click();
+  await bars.first().click();
+  await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Rhythm");
+  await expect(button(page, "Pause playback")).toBeVisible();
+  expect(await length()).toBeCloseTo(16 * 30 / 85);
+  await expect(bars.first()).toHaveAttribute("data-loop", "start");
+  await expect(bars.nth(1)).toHaveAttribute("data-loop", "end");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Fretboard } from "./Fretboard";
+import type { Loop, SheetTarget } from "./loop";
 
 function nearest(target: EventTarget | null, selector: string) {
   return target instanceof Element ? target.closest(selector) : null;
@@ -50,16 +51,69 @@ function Diagram({ anchor, name, capo }: { anchor: Element; name: string; capo: 
   );
 }
 
+function sheetTarget(target: Element): SheetTarget {
+  const times = target.getAttribute("data-seek")!.split(",").map(Number);
+  const shape = target.getAttribute("data-shape");
+  if (shape) {
+    const kind = target.closest(".sb-bars, .sb-live-chord") ? "rhythm"
+      : target.closest(".sb-staff") ? "scoreChord" : "chord";
+    return { times, kind, label: shape };
+  }
+  const word = target.getAttribute("data-word");
+  if (word) return { times, kind: "word", label: word };
+  const lyric = target.matches("tspan") ? target : target.querySelector(".abcjs-lyric tspan");
+  return { times, kind: "note", label: lyric?.textContent?.trim() || "Note" };
+}
+
+// The printed sheet can change while a loop is running. Mark new targets
+// when a tool opens or a score is engraved, independently of the playhead.
+function showLoop(page: Element, loop: Loop) {
+  if (loop.phase === "start") return;
+  const first = loop.first;
+  const last = loop.phase === "active" ? loop.last : undefined;
+  function decorate(el: Element) {
+    const { times, kind } = sheetTarget(el);
+    const edge = (point: typeof first) => kind === point.kind && times.includes(point.time);
+    const start = edge(first);
+    const end = last && edge(last);
+    const inside = last && times.some(t => t >= first.time && t < last.until);
+    if (start || end || inside) el.setAttribute("data-loop", start && end ? "both" : start ? "start" : end ? "end" : "inside");
+    else el.removeAttribute("data-loop");
+  }
+  page.querySelectorAll(".sb-paper [data-seek]").forEach(decorate);
+  const observer = new MutationObserver(changes => {
+    for (const change of changes) {
+      if (change.type === "attributes") {
+        const target = change.target as Element;
+        if (target.matches(".sb-paper [data-seek]")) decorate(target);
+      }
+      for (const el of change.addedNodes) {
+        if (!(el instanceof Element)) continue;
+        if (el.matches(".sb-paper [data-seek]")) decorate(el);
+        el.querySelectorAll(".sb-paper [data-seek]").forEach(decorate);
+      }
+    }
+  });
+  observer.observe(page, { childList: true, subtree: true, attributeFilter: ["data-seek"] });
+  return () => {
+    observer.disconnect();
+    page.querySelectorAll("[data-loop]").forEach(el => el.removeAttribute("data-loop"));
+  };
+}
+
 // Delegate from the page so re-engraving the SVG, opening the rhythm chart
 // and switching views never require attaching listeners to individual notes.
-export function SheetActions({ root, jump, capo }: {
-  root: RefObject<HTMLDivElement | null>; jump: (times: number[], rhythm: boolean) => void; capo: number;
+export function SheetActions({ root, jump, capo, loop }: {
+  root: RefObject<HTMLDivElement | null>; jump: (hit: SheetTarget) => void; capo: number; loop?: Loop;
 }) {
   const [anchor, setAnchor] = useState<Element | null>(null);
   const activate = useEffectEvent((target: Element) => {
-    const data = target.getAttribute("data-seek");
-    if (data) jump(data.split(",").map(Number), !!target.closest(".sb-bars"));
+    if (loop) setAnchor(null);
+    jump(sheetTarget(target));
   });
+  useEffect(() => {
+    if (loop && root.current) return showLoop(root.current, loop);
+  }, [root, loop]);
 
   useEffect(() => {
     const page = root.current!;
@@ -115,7 +169,13 @@ export function SheetActions({ root, jump, capo }: {
     document.addEventListener("pointercancel", () => { close(); pressed = false; }, { signal });
     page.addEventListener("click", e => {
       const target = nearest(e.target, "[data-seek]");
-      if (target && !preview && !window.getSelection()?.toString()) activate(target);
+      // A second click can select the word in the browser. Let it finish
+      // a single-word loop without changing ordinary text selection.
+      const double = e.detail === 2 && page.dataset.loopState === "end";
+      if (target && !preview && (double || !window.getSelection()?.toString())) {
+        if (double) window.getSelection()?.removeAllRanges();
+        activate(target);
+      }
       preview = false;
     }, { signal });
     page.addEventListener("keydown", e => {

@@ -22,8 +22,9 @@ export function PlayPart({ player, mode }: { player: Practice; mode: "Melody" | 
     <button className="sb-action" type="button" disabled={!player.ready} onClick={() => player.play(mode)}>
       <PlayIcon pause={active} />{active ? "Pause" : "Play"} {mode.toLowerCase()}
     </button>
-    <select aria-label={mode + " section"} disabled={!player.ready} value={player.section}
+    <select aria-label={mode + " section"} disabled={!player.ready} value={player.loop?.phase === "active" ? "loop" : player.section}
       onChange={e => player.chooseSection(Number(e.target.value), mode)}>
+      {player.loop?.phase === "active" && <option value="loop" disabled>Practice loop</option>}
       <option value="-1">Full song</option>
       {player.sections.map((s,i) => <option key={i} value={i}>{s.name}</option>)}
     </select>
@@ -35,16 +36,40 @@ export function PlayPart({ player, mode }: { player: Practice; mode: "Melody" | 
 }
 
 const clock = (seconds: number) => Math.floor(seconds/60) + ":" + String(Math.floor(seconds%60)).padStart(2,"0");
+const precise = (seconds: number) => clock(seconds) + "." + Math.floor(seconds * 10) % 10;
+
+function LoopGuide({ player }: { player: Practice }) {
+  const { loop, unit, clearLoop } = player;
+  if (!loop) return null;
+  return <div className="sb-loop-guide">
+    <div role="status">
+      <b>A</b>
+      {loop.phase === "start" ? "Pick a starting chord or lyric" : <>
+        <strong>{loop.first.label}</strong>
+        <time>{precise(loop.first.time * unit)}</time>
+        <span aria-hidden="true">→</span>
+        <b>B</b>
+        {loop.phase === "end" ? "Pick the end to play" : <>
+          <strong>{loop.last.label}</strong>
+          <time>{precise(loop.last.until * unit)}</time>
+        </>}
+      </>}
+    </div>
+    <button type="button" onClick={clearLoop}>{loop.phase === "active" ? "Clear loop" : "Cancel"}</button>
+  </div>;
+}
 
 export function Dock({ player, song, drawer, toggleDrawer }: {
   player: Practice; song: Song; drawer: boolean; toggleDrawer: () => void;
 }) {
   const { source, label, playing, duration, elapsed, loading } = player;
-  const time = clock(elapsed) + " of " + clock(duration);
+  const display = player.loop?.phase === "active" ? precise : clock;
+  const time = display(elapsed) + " of " + display(duration);
   const other = source === "Melody" ? "Rhythm" : "Melody";
   const ready = source === "YouTube" ? player.video.ready : player.ready;
   return <div className="sb-dock" role="region" aria-label="Playback" data-source={source}>
     {player.error && <p role="alert">{player.error}</p>}
+    <LoopGuide player={player} />
     <div className="sb-transport">
       <button type="button" className="sb-transport-play" disabled={!ready}
         aria-label={playing ? "Pause playback" : "Start playback"} onClick={player.toggle}>
@@ -55,13 +80,21 @@ export function Dock({ player, song, drawer, toggleDrawer }: {
         <strong>{song.title}</strong>
       </div>
       <div className="sb-progress">
-        <time>{clock(elapsed)}</time>
+        <time>{display(elapsed)}</time>
         <input type="range" aria-label="Playback position" aria-valuetext={time} min="0"
           max={duration || 1} step=".01" value={Math.min(duration,elapsed)} disabled={!ready || !duration}
           style={{ backgroundSize: (duration ? Math.min(100, elapsed / duration * 100) : 0) + "% 3px, 100% 100%" }}
           onChange={e => player.seek(Number(e.target.value))} />
-        <time>{clock(duration)}</time>
+        <time>{display(duration)}</time>
       </div>
+      <button type="button" className="sb-loop-toggle" aria-label="Loop" disabled={!player.ready}
+        aria-pressed={!!player.loop} title={player.loop ? "Exit loop" : "Loop a passage"}
+        onClick={player.loop ? player.clearLoop : player.beginLoop}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 10V8a3 3 0 0 1 3-3h12m-3-3 3 3-3 3m4 2v2a3 3 0 0 1-3 3H3m3-3-3 3 3 3"/>
+        </svg>
+        <span>Loop</span>
+      </button>
       {(source === "Melody" || source === "Rhythm") && <button className="sb-swap" type="button" onClick={player.changeMode}
         aria-label={"Switch to " + other} title={"Switch to " + other + " at this beat"}>
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

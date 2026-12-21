@@ -56,6 +56,7 @@ export class Instruments {
   private origin = 0;
   private offset = 0;
   private running = false;
+  private loop?: { start: number; length: number };
 
   constructor(private unit: number) {
     const output = this.context.createDynamicsCompressor();
@@ -65,8 +66,18 @@ export class Instruments {
     for (const bus of Object.values(this.buses)) bus.connect(output);
   }
 
-  get position() {
+  // The scheduler uses a continuous beat count even across repeats. Only the
+  // visible cursor wraps, so a late timer never shifts the next downbeat.
+  private get beat() {
     return this.offset + (this.running ? Math.max(0, this.context.currentTime - this.origin) / this.unit : 0);
+  }
+
+  get position() {
+    if (!this.loop) return this.beat;
+    const { start, length } = this.loop;
+    const phase = (this.beat - start) % length;
+    // Converting seconds to beats can land just short of the boundary.
+    return start + (length - phase < 1e-9 ? 0 : phase);
   }
 
   mix(mode: Mode, accompaniment: boolean) {
@@ -91,11 +102,12 @@ export class Instruments {
     return decoded;
   }
 
-  private sound(event: Event, buffer: AudioBuffer, end: number) {
+  private sound(event: Event, buffer: AudioBuffer, first: number, end: number, shift: number) {
     const ctx = this.context;
-    const at = this.origin + (event.start - this.offset) * this.unit;
-    const start = Math.max(at, this.origin, ctx.currentTime);
-    const stop = this.origin + (Math.min(end, event.start + event.duration) - this.offset) * this.unit;
+    const time = (beat: number) => this.origin + (beat - this.offset + shift) * this.unit;
+    const at = time(event.start);
+    const start = Math.max(at, time(first), this.origin, ctx.currentTime);
+    const stop = time(Math.min(end, event.start + event.duration));
     if (stop <= start) return;
     const source = ctx.createBufferSource();
     const envelope = ctx.createGain();
@@ -112,35 +124,58 @@ export class Instruments {
       source.loopEnd = 1.25 + Math.round(hz * .45) / hz;
     }
     const release = event.muted ? .02 : .075;
-    const sustain = Math.min(stop, event.muted ? start + .045 : stop);
+    const held = event.muted ? Math.min(stop, start + .045) : stop;
+    // Fade the last note just inside the boundary to avoid a click or a
+    // release tail from the previous chord bleeding into the next pass.
+    const finish = this.loop ? Math.min(time(end), held + release) : held + release;
+    const sustain = Math.min(held, finish - Math.min(.008, (finish - start) / 2));
     envelope.gain.setValueAtTime(0, start);
     envelope.gain.linearRampToValueAtTime(volume, Math.min(start + .004, sustain));
     envelope.gain.setValueAtTime(volume, sustain);
-    envelope.gain.exponentialRampToValueAtTime(.0001, sustain + release);
+    envelope.gain.exponentialRampToValueAtTime(.0001, finish);
     source.connect(envelope).connect(this.buses[event.voice]);
     source.onended = () => this.playing.delete(source);
     this.playing.add(source);
     source.start(start, (start - at) * rate);
-    source.stop(sustain + release);
+    source.stop(finish);
   }
 
-  async start(track: Track, from: number, end: number) {
+  async start(track: Track, from: number, end: number, loopStart?: number) {
     this.stop();
+    const first = loopStart ?? from;
+    const length = loopStart === undefined ? 0 : end - first;
+    // Near-identical tuplet boundaries must not turn one scheduling window
+    // into thousands of repeats.
+    if (loopStart !== undefined && !(first <= from && from < end && length * this.unit >= .001)) {
+      throw new RangeError("Expected a playable loop containing the start position");
+    }
     const version = this.version;
     this.offset = from;
     // Resume synchronously with the user gesture, before any sample fetch.
     const resumed = this.context.resume();
-    const events = track.events.filter(e => e.start < end && e.start + e.duration > from);
+    const events = track.events.filter(e => e.start < end && e.start + e.duration > first);
     const [, buffers] = await Promise.all([resumed, Promise.all(events.map(e => this.sample(sampleKey(e).name)))]);
     if (version !== this.version) return;
     this.origin = this.context.currentTime + .04;
     this.running = true;
+    if (length) this.loop = { start: first, length };
     let i = 0;
+    let pass = 0;
     const fill = () => {
-      const horizon = this.position + 1.5 / this.unit;
-      while (i < events.length && events[i].start <= horizon) {
-        this.sound(events[i], buffers[i], end);
+      const now = this.beat;
+      const horizon = now + 1.5 / this.unit;
+      // Skip missed passes after a background tab was throttled.
+      if (length && now >= first + (pass + 1) * length) {
+        pass = Math.floor((now - first) / length);
+        i = 0;
+      }
+      while (i < events.length && Math.max(first, events[i].start) + pass * length <= horizon) {
+        this.sound(events[i], buffers[i], first, end, pass * length);
         i++;
+        if (i === events.length && length) {
+          pass++;
+          i = 0;
+        }
       }
       if (i < events.length) this.timer = window.setTimeout(fill, 125);
     };
@@ -150,6 +185,7 @@ export class Instruments {
   stop() {
     this.version++;
     this.offset = this.position;
+    this.loop = undefined;
     this.running = false;
     window.clearTimeout(this.timer);
     for (const source of this.playing) source.stop();

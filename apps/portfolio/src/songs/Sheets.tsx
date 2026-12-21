@@ -46,7 +46,7 @@ function phrase(text: string, offset: number, lyric: string, targets?: LineTarge
     const part = text.slice(start, end);
     pieces.push(text.slice(cursor, start),
       <span key={from} role="button" tabIndex={from < offset ? -1 : 0} data-seek={times.join(",")}
-        aria-label={"Jump to " + lyric.slice(from, to)}>
+        data-word={lyric.slice(from, to)} aria-label={"Jump to " + lyric.slice(from, to)}>
         {from === word?.from ? <mark>{part}</mark> : part}
       </span>);
     cursor = end;
