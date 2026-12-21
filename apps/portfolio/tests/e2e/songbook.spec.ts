@@ -762,6 +762,42 @@ test("song details share the view switch and the tools header prints the selecte
   }
 });
 
+test("public lyrics open without editing or saving a personal copy", async ({ page }, info) => {
+  const desktop = info.project.name === "desktop";
+  await page.addInitScript(enabled => {
+    Object.defineProperty(navigator, "pdfViewerEnabled", { value: enabled });
+  }, desktop);
+  await page.route("https://binary-lookup.churchofjesuschrist.org/**", route => route.abort());
+  for (const slug of ["christmas-bells", "marys-lullaby", "when-joseph-went-to-bethlehem"]) {
+    await page.goto("/songs/" + slug);
+    await expect(button(page, "Start playback")).toBeEnabled();
+    const text = "https://www.churchofjesuschrist.org/study/manual/childrens-songbook/" + slug + "?lang=eng";
+    const reader = page.locator("#sb-lyric-score");
+    await expect(reader.locator("object")).toHaveCount(0);
+    if (!desktop) {
+      await expect(page.getByRole("link", { name: "Full lyrics ↗" })).toHaveAttribute("href", text);
+      continue;
+    }
+    await button(page, "Full lyrics").click();
+    await expect(reader).toBeVisible();
+    await expect(reader.locator("object")).toHaveAttribute("data", /\/mobile_optimized\.pdf#view=FitH$/);
+    await expect(reader.getByText("Text only ↗")).toHaveAttribute("href", text);
+    const pdf = await reader.getByText("Open PDF ↗").getAttribute("href");
+    await expect(reader.locator("object")).toHaveAttribute("data", pdf + "#view=FitH");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    if (slug === "christmas-bells") await checkPrint(page, "Chords");
+    await button(page, "Hide lyrics").click();
+    await expect(reader).toBeHidden();
+    await expect(reader.locator("object")).toHaveCount(0);
+  }
+  for (const [slug, path] of [["believe", "josh-groban/believe"], ["silver-bells", "perry-como/silver-bells"],
+    ["c-h-r-i-s-t-m-a-s", "jim-reeves/c-h-r-i-s-t-m-a-s"]]) {
+    await page.goto("/songs/" + slug);
+    await expect(page.getByRole("link", { name: "Full lyrics ↗" })).toHaveAttribute("href",
+      "https://www.karafun.com/karaoke/" + path + "/#:~:text=Lyrics");
+  }
+});
+
 test("personal lyrics print, survive reload and can be removed without changing other songs", async ({ page }, info) => {
   await page.goto("/songs/christmas-bells");
   const lyrics = Array(14).fill("music").join(" ") + " gardenias on balconies";

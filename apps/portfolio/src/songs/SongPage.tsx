@@ -29,21 +29,43 @@ function SongDetails({ song }: { song: Song }) {
 
 function Heading({ song, printOnly, lyrics }: { song: Song; printOnly?: boolean; lyrics?: ReactNode }) {
   const links = resources[song.slug];
-  return (
+  const [viewer, setViewer] = useState<"external" | "closed" | "open">("external");
+  const reading = viewer === "open";
+  useEffect(() => {
+    if (!printOnly && links?.lyricScore && navigator.pdfViewerEnabled) setViewer("closed");
+  }, [printOnly, links]);
+  return <>
     <header className="sb-heading">
       <Star />
       <div>
         {printOnly ? <h2>{song.title}</h2> : <h1>{song.title}</h1>}
         <p>{song.credit}</p>
         {!printOnly && links?.lyrics && <div className="sb-song-links">
-          {lyrics}
-          <a href={links.lyrics} target="_blank" rel="noopener">Full lyrics ↗</a>
+          {viewer !== "external"
+            ? <button type="button" aria-expanded={reading} aria-controls="sb-lyric-score"
+                onClick={() => setViewer(reading ? "closed" : "open")}>{reading ? "Hide lyrics" : "Full lyrics"}</button>
+            : <a href={links.lyrics} target="_blank" rel="noopener">Full lyrics ↗</a>}
           {links.bells && <a href={links.bells} target="_blank" rel="noopener">Handbell guide ↗</a>}
+          {lyrics}
         </div>}
       </div>
       <SongDetails song={song} />
     </header>
-  );
+    {viewer !== "external" && links?.lyricScore && <section id="sb-lyric-score" hidden={!reading}
+      aria-label="Children’s Songbook score">
+      {reading && <>
+        <div className="sb-song-links">
+          <span>Children’s Songbook</span>
+          <a href={links.lyrics} target="_blank" rel="noopener">Text only ↗</a>
+          <a href={links.lyricScore} target="_blank" rel="noopener">Open PDF ↗</a>
+        </div>
+        <object type="application/pdf" data={links.lyricScore + "#view=FitH"}
+          aria-label={song.title + " — lyrics, chords and music"}>
+          <a href={links.lyrics} target="_blank" rel="noopener">Read the full lyrics on the Church website ↗</a>
+        </object>
+      </>}
+    </section>}
+  </>;
 }
 
 type Tool = "Listen" | "Rhythm" | "Tabs" | "Shapes" | "Resources";

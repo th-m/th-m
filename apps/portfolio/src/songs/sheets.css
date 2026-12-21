@@ -130,7 +130,7 @@
   body:has(.sb-page)::before, body:has(.sb-page) :is(.site-header,.site-footer,.tool-drawer-tab,.skip-link),
   .sb-pager, .sb-controls, .sb-paper footer, .sb-dock, .sb-action, .sb-practice, .sb-print,
   .sb-tools-title, .sb-tool-toggle, .sb-credits, .sb-player-info, .sb-listen, .sb-tool-controls,
-  .sb-song-links, #sb-tool-Resources,
+  .sb-song-links, #sb-lyric-score, #sb-tool-Resources,
   .sb-page:not([data-print=Rhythm],[data-print=Tabs]) .sb-tools,
   .sb-page:is([data-print=Rhythm],[data-print=Tabs]) article.sb-paper,
   .sb-page[data-print=Rhythm] #sb-tool-Tabs, .sb-page[data-print=Tabs] #sb-tool-Rhythm { display: none !important; }

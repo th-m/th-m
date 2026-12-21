@@ -2,6 +2,7 @@ type SongLink = { label: string; href: string; media?: boolean };
 type Resources = {
   // A direct route to the words for arrangements printed with entry cues.
   lyrics?: string;
+  lyricScore?: string;
   bells?: string;
   links: SongLink[];
 };
@@ -45,6 +46,12 @@ const mary = churchMusic("marys-lullaby", "childrens-songbook",
   "d522ed989fbc7e567180f0839dd75f7319de24a1/192000/default.mp3",
   "9572be5852ee11ec81e4eeeeac1e6f4d5e8783c8");
 
+// The first two Church resources are the accessible text and the original
+// score, which includes the chord changes above the sung words.
+function songbookLyrics([text, score]: SongLink[]) {
+  return { lyrics: text.href, lyricScore: score.href };
+}
+
 export const resources: Partial<Record<string, Resources>> = {
   "angels-we-have-heard-on-high": {
     links: [
@@ -56,20 +63,20 @@ export const resources: Partial<Record<string, Resources>> = {
     ],
   },
   believe: {
-    lyrics: "https://www.karafun.com/karaoke/josh-groban/believe/",
+    lyrics: "https://www.karafun.com/karaoke/josh-groban/believe/#:~:text=Lyrics",
     links: [believe, { label: "Musicnotes · Vocal score in E", href: "https://www.musicnotes.com/sheetmusic/josh-groban/believe/MN0047961" }],
   },
   "c-h-r-i-s-t-m-a-s": {
-    lyrics: "https://www.karafun.com/karaoke/jim-reeves/c-h-r-i-s-t-m-a-s/",
+    lyrics: "https://www.karafun.com/karaoke/jim-reeves/c-h-r-i-s-t-m-a-s/#:~:text=Lyrics",
     links: [christmas, { label: "Jim Reeves · Apple Music", href: "https://music.apple.com/us/album/c-h-r-i-s-t-m-a-s/1491360028?i=1491360118", media: true }],
   },
   "christmas-bells": {
-    lyrics: bells[0].href, bells: "/songbook/christmas-bells-handbells.html",
+    ...songbookLyrics(bells), bells: "/songbook/christmas-bells-handbells.html",
     links: [chart("misc-christmas/christmas-bells-chords-5060461", 1), ...bells],
   },
-  "marys-lullaby": { lyrics: mary[0].href, links: mary },
+  "marys-lullaby": { ...songbookLyrics(mary), links: mary },
   "silver-bells": {
-    lyrics: "https://www.karafun.com/karaoke/perry-como/silver-bells/",
+    lyrics: "https://www.karafun.com/karaoke/perry-como/silver-bells/#:~:text=Lyrics",
     bells: "/songbook/silver-bells-handbells.html",
     links: [silver, { label: "Musicnotes · Lead sheet in B♭", href: "https://www.musicnotes.com/sheetmusic/jay-livingston/silver-bells/MN0040142" }],
   },
@@ -83,7 +90,7 @@ export const resources: Partial<Record<string, Resources>> = {
     ],
   },
   "when-joseph-went-to-bethlehem": {
-    lyrics: joseph[0].href,
+    ...songbookLyrics(joseph),
     links: [
       chart("misc-christmas/when-joseph-went-to-bethlehem-chords-3969271", 1),
       chart("misc-christmas/when-joseph-went-to-bethlehem-chords-3976999", 2),

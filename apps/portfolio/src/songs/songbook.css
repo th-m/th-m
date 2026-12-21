@@ -173,6 +173,11 @@
   .sb-credits { display: block; color: var(--sb-muted); border-top: 1px solid var(--sb-rule); padding: 13px 18px; font-size: 12px; }
   .sb-song-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 4px; }
   .sb-song-links button { color: var(--brand-ivory); font: 600 13px/1.45 var(--font-sans); padding-block: 6px; border-bottom: 1px dotted var(--color-border-strong); }
+  .sb-song-links > :first-child { color: var(--sb-gold); }
+  #sb-lyric-score .sb-song-links { margin-block: 10px; }
+  #sb-lyric-score span { margin-right: auto; color: var(--sb-muted); font: 500 13px/1.5 var(--font-sans); }
+  #sb-lyric-score object { display: block; width: 100%; height: min(132cqw,72dvh); border: 0; }
+  #sb-lyric-score object a { color: var(--sb-gold); font: 500 15px/1.5 var(--font-sans); }
   .sb-song-links a, #sb-tool-Resources a {
     display: block; color: var(--sb-gold); font: 550 13px/1.45 var(--font-sans); padding-block: 6px;
   }
