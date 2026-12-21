@@ -101,7 +101,8 @@ const Lyric = memo(function Lyric({ text, active, word, chord, alternate, target
   );
   let offset = 0;
   return (
-    <p className="sb-line" aria-current={active ? "step" : undefined}>
+    <p className="sb-line" aria-current={active ? "step" : undefined}
+      data-uncued-chords={parts.some((part, i) => i > 0 && i % 2 === 0 && !part.trim()) || undefined}>
       {parts.map((part, i) => {
         if (i % 2) return null;
         const content = phrase(part, offset, words, visibleUntil, targets, word);

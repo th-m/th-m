@@ -29,11 +29,11 @@ async function checkPrint(page: Page, name: "Chords" | "Rhythm") {
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 }
 
-test("all twelve songs have compact chords, playable practice tools and printable sheets", async ({ page }, info) => {
-  test.setTimeout(150_000);
+test("all songs have compact chords, playable practice tools and printable sheets", async ({ page }, info) => {
+  test.setTimeout(240_000);
   await page.goto("/songs");
   const catalog = page.locator(".sb-catalog li a");
-  await expect(catalog).toHaveCount(12);
+  await expect(catalog).toHaveCount(20);
   const paths = await catalog.evaluateAll(links => links.map(link => link.getAttribute("href")!));
   let examples = 0;
   for (const path of paths) {
@@ -85,7 +85,43 @@ test("all twelve songs have compact chords, playable practice tools and printabl
       await expect(page.locator(".sb-page [role=alert]")).toHaveCount(0);
     });
   }
-  expect(examples).toBe(34);
+  expect(examples).toBe(55);
+});
+
+test("Christmas resources open the correct arrangements and printable bell parts", async ({ page }) => {
+  for (const slug of ["christmas-bells", "silver-bells"]) {
+    await page.goto("/songs/" + slug);
+    const guide = page.locator(".sb-heading").getByRole("link", { name: /Handbell guide/ });
+    const href = "/songbook/" + slug + "-handbells.html";
+    await expect(guide).toHaveAttribute("href", href);
+    await drawer(page, true);
+    await button(page, "Song resources").click();
+    const links = page.locator("#sb-tool-Resources");
+    await expect(links.getByRole("link", { name: /Ultimate Guitar/ })).toBeVisible();
+    await expect(links.getByRole("link", { name: /handbell guide/ })).toHaveAttribute("href", href);
+    await page.goto(href);
+    const bell = page.getByRole("checkbox", { name: "G4" });
+    await bell.check();
+    await expect(page.locator("td .selected").first()).toHaveText("G4");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g), slug).toHaveLength(1);
+  }
+  await page.goto("/songs/marys-lullaby");
+  await drawer(page, true);
+  await button(page, "Song resources").click();
+  const links = page.locator("#sb-tool-Resources");
+  await expect(links.getByRole("link", { name: /Lyrics/ })).toHaveAttribute("href", /childrens-songbook\/marys-lullaby/);
+  await expect(links.getByRole("link", { name: /Ultimate Guitar/ })).toHaveCount(0);
+  await page.goto("/songs/when-joseph-went-to-bethlehem");
+  await tab(page, "Sheet Music").click();
+  // At capo 3 the printed A7 sounds from an F#7 shape. The chart also
+  // uses an A7 shape elsewhere for concert C7.
+  const dominant = page.locator(".abcjs-chord").filter({ hasText: /^A7$/ }).first();
+  await expect(dominant).toHaveAttribute("data-shape", "F#7");
+  const tiedChange = page.locator('.abcjs-chord[data-seek="286"]');
+  await expect(tiedChange).toHaveText("C7");
+  await expect(tiedChange).toHaveAttribute("data-shape", "A7");
 });
 
 test("note highlighting, shared position, independent tabs and keyboard navigation", async ({ page }) => {

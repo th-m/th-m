@@ -50,7 +50,8 @@ function matchWords(text: string, notes: Vocal[]) {
 export function buildFollow(song: Song, chart: Arrangement) {
   const rows: Row[] = [];
   const changes: Change[] = [];
-  for (const [i, cues] of timings[song.slug].entries()) {
+  const passages = song.plan?.map(part => part.cues) ?? timings[song.slug];
+  for (const [i, cues] of passages.entries()) {
     const base = chart.sections[i].start;
     for (const [section, line, start, ...beats] of cues) {
       const text = song.sections[section].lines[line];

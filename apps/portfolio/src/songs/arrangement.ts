@@ -288,7 +288,12 @@ export function buildArrangement(song: Song): Arrangement {
       }
       break;
     default:
-      throw new Error(`No arrangement for ${song.slug}`);
+      if (!song.plan?.length) throw new Error(`No arrangement for ${song.slug}`);
+      for (const { name, score, rhythm } of song.plan) {
+        if (score === undefined) section(name);
+        else sing(score, name);
+        for (const pattern of rhythm) backing(pattern, score === undefined);
+      }
   }
   sections.at(-1)!.end = time;
   return { bars, melody, sections, duration: time };

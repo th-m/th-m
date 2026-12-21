@@ -15,7 +15,7 @@ const chart = buildArrangement(caves);
 describe("guitar fingerings", () => {
   it("reproduces every fretted string with four fingers, including explicit barres", () => {
     expect(Object.keys(fingerings).sort()).toEqual(Object.keys(shapes).sort());
-    expect(Object.keys(shapes)).toHaveLength(37);
+    expect(Object.keys(shapes)).toHaveLength(39);
     for (const [name, frets] of Object.entries(shapes)) {
       const fingers = hand(name);
       expect(fingerings[name].fingers, name).toMatch(/^[-1234]{6}$/);

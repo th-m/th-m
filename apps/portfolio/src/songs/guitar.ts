@@ -103,7 +103,9 @@ export function guitarPlan(song: Song, bars: Bar[]) {
         const finger = i === 7 && bar.pattern === "BPPPBPPP" && chords.length > 1
           ? 5 : plucks[bar.pattern.length]?.[i];
         const pinch = !bar.pattern.includes("PP") || !finger;
-        const selected = pinch ? sounding.slice(-3) : [finger];
+        // A shape such as x4342x omits the top E. Keep the roll on the
+        // highest sounding string instead of trying to play a muted fret.
+        const selected = pinch ? sounding.slice(-3) : [sounding.includes(finger) ? finger : sounding.at(-1)!];
         cue(pinch || change ? "pinch" : "pluck", change ? [bass, ...selected] : selected);
         for (const string of selected) guitar.pick(string, Number(shape[string]), start, end, pinch ? 0.52 : 0.76);
       } else {

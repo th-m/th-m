@@ -31,7 +31,7 @@ export function markScore(staffs: NodeListOf<HTMLDivElement>, song: Song, chart:
   const changes = chart.bars.flatMap(bar => bar.chord.split(",").map((shape, i, shapes) => ({
     start: bar.start + bar.duration * i / shapes.length, shape,
   })));
-  const shapes = new Set(changes.map(change => change.shape));
+  const shapeAt = new Map(changes.map(change => [change.start, change.shape]));
 
   staffs.forEach((staff, part) => {
     // abcjs labels each SVG as a single image, which masks its controls.
@@ -79,11 +79,10 @@ export function markScore(staffs: NodeListOf<HTMLDivElement>, song: Song, chart:
         mark(text, times, `${syllable} in ${song.score[part].cueFreeName ?? song.score[part].name}, row ${row + 1}`);
       });
       if (chord) {
-        // Some capo scores already show guitar shapes. For a concert symbol
-        // absent from the chart, read the shape at this exact chord change.
+        // A concert symbol can also appear as a different guitar shape in
+        // the same song. Match the change in time before falling back to text.
         const name = (chord.textContent ?? "").trim().replaceAll("♯", "#").replaceAll("♭", "b");
-        const shape = song.capo && !shapes.has(name)
-          ? changes.find(c => c.start === starts[0])?.shape ?? name : name;
+        const shape = song.capo ? shapeAt.get(starts[0]) ?? name : name;
         markChord(chord, starts, shape);
       }
       mark(group, starts, `note ${index} in ${song.score[part].cueFreeName ?? song.score[part].name}`, false);

@@ -25,8 +25,13 @@ describe("rhythm guitar", () => {
         const cells = bars.split(/\s+/).map((chord, i) => cell(chord, pattern, i * pattern.length));
         const notes = guitarEvents(s, cells);
         checkTrack(notes, cells.length * pattern.length);
-        const expected = cells.flatMap(bar => bar.chord === "N.C." ? [] :
-          Array.from(pattern, (stroke, i) => "-.".includes(stroke) ? [] : [bar.start + i]).flat());
+        const expected = cells.flatMap(bar => {
+          const chords = bar.chord.split(",");
+          return [...pattern].flatMap((stroke, i) => {
+            const chord = chords[Math.floor(i * chords.length / pattern.length)];
+            return chord === "N.C." || "-.".includes(stroke) ? [] : [bar.start + i];
+          });
+        });
         expect([...new Set(notes.map(n => Math.floor(n.start)))], s.title).toEqual(expected);
       }
     }

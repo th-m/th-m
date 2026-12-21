@@ -58,6 +58,9 @@
 }
 .sb-changes { display: flex; justify-content: space-around; border-right: 1px solid var(--sb-line); }
 .sb-changes b { border-left: 1px solid var(--sb-line); flex: 1; text-align: center; padding: 0 .15em; }
+.sb-paper[data-lyric-cues] .sb-line[data-uncued-chords] > span:not(:first-child) { flex-grow: 1; }
+.sb-paper[data-lyric-cues] :is(.sb-line,.sb-changes) + .sb-changes,
+.sb-paper[data-lyric-cues] .sb-changes + .sb-line { margin-top: .68em; }
 .sb-parts { padding: 3cqw 0; font-size: max(16px,2.23cqw); line-height: 1.4; }
 .sb-tuning { color: var(--sb-quiet); font-style: italic; }
 .sb-parts section { margin: 3cqw 0; break-inside: avoid; }
@@ -127,6 +130,7 @@
   body:has(.sb-page)::before, body:has(.sb-page) :is(.site-header,.site-footer,.tool-drawer-tab,.skip-link),
   .sb-pager, .sb-controls, .sb-paper footer, .sb-dock, .sb-action, .sb-practice, .sb-print,
   .sb-tools-title, .sb-tool-toggle, .sb-credits, .sb-player-info, .sb-listen, .sb-tool-controls,
+  .sb-song-links, #sb-tool-Resources,
   .sb-page:not([data-print=Rhythm],[data-print=Tabs]) .sb-tools,
   .sb-page:is([data-print=Rhythm],[data-print=Tabs]) article.sb-paper,
   .sb-page[data-print=Rhythm] #sb-tool-Tabs, .sb-page[data-print=Tabs] #sb-tool-Rhythm { display: none !important; }
