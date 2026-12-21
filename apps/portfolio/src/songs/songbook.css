@@ -380,12 +380,11 @@
   .sb-page[data-video=true] .sb-tools { margin-right: 0; }
   .sb-tools:has(.sb-listen[data-expanded=true] iframe),
   .sb-page[data-video=true][data-drawer=true] .sb-tools {
-    display: grid; grid-template-columns: 42% 58%; grid-template-rows: auto 1fr;
+    display: grid; grid-template-columns: 42% 58%; grid-template-rows: repeat(3, auto) minmax(0, 1fr);
   }
   .sb-tools .sb-listen:not([data-expanded=false]) iframe, .sb-page[data-video=true] .sb-listen iframe { width: 100%; height: 200px; }
-  .sb-tools:has(.sb-listen iframe) .sb-tool-head { grid-column: 2; grid-row: 1; }
-  .sb-tools:has(.sb-listen iframe) .sb-tool-body { grid-column: 2; grid-row: 2; }
-  .sb-tools .sb-listen { grid-column: 1; }
+  .sb-tools .sb-listen { grid-column: 1; grid-row: 1 / -1; align-self: safe center; overflow-y: auto; }
+  .sb-tools .sb-listen p { padding-block: 6px; }
   .sb-tool-controls select { min-width: 0; }
   .sb-page[data-drawer=false][data-video=true] .sb-tools { display: block; width: 210px; }
   .sb-page[data-drawer=false][data-video=true] .sb-view { padding-right: 212px; }

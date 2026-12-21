@@ -102,7 +102,7 @@ export function SongPage({ index }: { index: number }) {
   function toggleDrawer() {
     setDrawer(previous => !previous);
     requestAnimationFrame(() => {
-      const button = drawer ? ".sb-drawer-trigger" : ".sb-tool-toggle";
+      const button = drawer ? ".sb-drawer-trigger" : ".sb-tool-toggle:enabled";
       root.current?.querySelector<HTMLButtonElement>(button)?.focus({ preventScroll: true });
     });
   }
@@ -176,6 +176,8 @@ export function SongPage({ index }: { index: number }) {
             <h2 className="sb-tools-title">Practice tools</h2>
             <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />
           </div>
+          <PracticeSwitch label="Guided practice" checked={!!lesson.step} toggle={lesson.guide}
+            disabled={!player.ready} icon="M10 5Q6 3 2 4v12q4-1 8 1 4-2 8-1V4q-4-1-8 1v12" />
           <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
           <div id="sb-tool-Listen" className="sb-listen" data-expanded={open.Listen} data-ready={video.ready}>
             {mounted && !video.ready && !video.error && <p role="status">Loading video…</p>}
@@ -218,8 +220,6 @@ export function SongPage({ index }: { index: number }) {
               <ChordShapes song={song} player={player} animate={lesson.animate}
                 setAnimate={lesson.setAnimate} masked={!!mask} />
             </div>
-            <PracticeSwitch label="Guided practice" checked={!!lesson.step} toggle={lesson.guide}
-              disabled={!player.ready} icon="M10 5Q6 3 2 4v12q4-1 8 1 4-2 8-1V4q-4-1-8 1v12" />
             <PracticeSwitch label="Sing & Strum" checked={lesson.coordinate} toggle={lesson.toggleCoordination}
               icon="M2 8v4m4-8v12m4-14v16m4-12v8m4-6v4" />
             <PracticeSwitch label="Play from memory" checked={lesson.memory} toggle={lesson.toggleMemory}

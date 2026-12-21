@@ -210,6 +210,9 @@ test("a native video start silences practice and keeps the same visible embed", 
       await page.setViewportSize({ width, height });
       await drawer(page, true);
       await expect(frame).toBeInViewport({ ratio: 1 });
+      const guide = (await button(page, "Guided practice").boundingBox())!;
+      const listen = (await button(page, "Listen").boundingBox())!;
+      expect(guide.y + guide.height).toBeLessThanOrEqual(listen.y);
       const size = await frame.boundingBox();
       expect(Math.min(size!.width, size!.height)).toBeGreaterThanOrEqual(200);
       await drawer(page, false);
@@ -548,8 +551,10 @@ test("guided practice reuses one loop for shapes, voice, automatic tempo and rec
   const stage = page.locator(".sb-lesson-name");
   await expect(position(page)).toBeEnabled();
   await drawer(page, true);
-  const guide = page.locator(".sb-tool-body").getByRole("button", { name: "Guided practice" });
-  await expect(guide).toHaveText("Guided practice");
+  const tools = page.locator("#sb-tools .sb-tool-toggle");
+  const guide = tools.first();
+  await expect(guide).toHaveAccessibleName("Guided practice");
+  await expect(tools.nth(1)).toHaveAccessibleName("Listen");
   await expect(guide).toHaveAttribute("aria-pressed", "false");
   await guide.click();
   await expect(stage).toContainText("Choose a passage");
