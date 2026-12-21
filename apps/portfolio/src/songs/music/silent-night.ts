@@ -11,7 +11,7 @@ export default {
   reference: {
     id: "9md-uogYlRM",
     artist: "Andy Tallent",
-    note: "Piano accompaniment in G. Sing all three verses, following the piano through the pauses.",
+    note: "Instrumental piano in G. Sing the first verse after the four-bar intro, around 0:11. The piano moves at about 85 BPM. Follow its pauses between verses.",
   },
   sections: [
     {
@@ -91,14 +91,15 @@ A|------------|------------|------------|
 E|------------|-3----------|-3----------|`,
     },
   ],
+  scoreNote: "Piano only. Sing the traditional melody in G and follow the piano for the pauses between verses.",
   score: [
     {
-      name: "Verses 1–3",
+      name: "Verses 1–3 · traditional melody over piano",
       abc: `X:1
 M:3/4
 L:1/8
 K:G
-"G"D3 E D2 | B,6 | D3 E D2 | B,6 |
+"G"(D3 E) D2 | B,6 | (D3 E) D2 | B,6 |
 w:1.~Si-*lent night, ho-*ly night,
 w:2.~Si-*lent night, ho-*ly night,
 w:3.~Si-*lent night, ho-*ly night,
@@ -114,11 +115,11 @@ w:Ra-di-ant beams from Thy ho-ly face,
 w:Ho-ly in-fant so ten-der and mild,
 w:Heav-en-ly hosts sing Al-le-lu-ia!
 w:With the dawn * of re-deem-ing grace,
-"D7"A4 A2 | c3 A F2 | "G"G6 | B4 z2 |
+"D7"A4 A2 | c3 A F2 | "G"(G6 | B6) |
 w:Sleep in heav-en-ly peace, _
 w:Christ the Sav-ior is born, _
 w:Je-sus Lord, at Thy birth, _
-"G"G2 D2 B,2 | "D7"D3 C A,2 | "G"G,6- | G,4 z2 |]
+"G"(G2 D2) B,2 | "D7"D3 C A,2 | "G"G,6- | G,6 |]
 w:Sleep _ in heav-en-ly peace. _
 w:Christ _ the Sav-ior is born. _
 w:Je- _ sus Lord, at Thy birth. _`,

@@ -11,7 +11,7 @@ export default {
   reference: {
     id: "SqDjQPoJxiw",
     artist: "Sarah Cothran",
-    note: "Enter on G after the pickup. Follow the bass down by semitones into each chorus.",
+    note: "Start singing just before the first G. Listen for the climb into the chorus at 0:43. Hold Cmaj7 for two beats before verse 2 at about 1:20. The last chorus follows the first, with a suggested held ending.",
   },
   sections: [
     {
@@ -90,7 +90,7 @@ export default {
       name: "Both choruses",
       bars: "C#m7b5 Cmaj7 Cmmaj7 G B7 Cmaj7 Cmmaj7 G B7 Cmaj7",
       pattern: "D-DDD-DD",
-      note: "Keep the B string open through the first three bars. Strike the final Cmaj7 once and sustain.",
+      note: "Keep the B string open through the first three bars. Give the last Cmaj7 two beats before verse 2 and let it ring at the end.",
     },
   ],
   tab: [
@@ -131,49 +131,61 @@ A |3-------3-------|3-------3-------|
 E |----------------|----------------|`,
     },
   ],
+  scoreNote: "Take the pickup into verse 2 on the last eighth of the short bar. For the final chorus, repeat the first melody and hold “in.”",
   score: [
     {
-      name: "Verses 1 and 2 · melody",
+      name: "Verse 1 · eighth-note pickup",
       abc: `X:1
 M:4/4
 L:1/8
 K:G
-D | "G"D D2 D D2 B,D | "C"DC C/B,/ C3 A,B, |
-w: 1.~My feet are ach-ing _ _ And your back is pret-ty tired
-w: 2.~You put your fin-est suit on I paint my fin-ger-nails _
-"G"(3B,A,B, A,B, A,B,B, B, | "C6"B,A, G, A,3 B,B, |
-w: And we’ve drunk a cou-ple bot-tles, babe And set our grief a-side
-w: Oh we’re go-ing out in style babe _ And ev-ery-thing’s on sale
-"G"B,D D2 B, E D2 | "C"DC C2 B, C B,A, |
-w: The pa-pers say it’s dooms-day The but-ton has been pressed
-w: We creep up on ex-tinc-tion I pull your arms right in
-"G"B,/D/D DD B,D B,D | "C6"C B, A, B, A, B, A,2 |]
-w: We’re gon-na nuke each oth-er up boys ’Til old Sa-tan stands im-pressed
-w: I weep and say good-night love _ _ While my or-gans pack it in`,
+C | "G"D2 B, D B,2 B,D | "C"C2 C C B, C z B,/B,/ |
+w: My feet are ach-ing And your back is pret-ty tired And we’ve
+"G"B, A,/B,/ B, B, B, B,2 B, | "C6"A, A, A, A, A,2 z B, |
+w: drunk a cou-ple bot-tles, babe And set our grief a-side The
+"G"D2 B,D E D D B, | "C"D C C B, C2 B, A,/B,/ |
+w: pa-pers say it’s dooms-day The but-ton has been pressed We’re gon-na
+"G"B,A, B,A, B,B, A,B, | "C6"B,A, G,A, A,3 z |]
+w: nuke each oth-er up boys ’Til old Sa-tan stands im-pressed`,
     },
     {
-      name: "Pre-chorus · melody",
+      name: "Pre-chorus · both verses",
       abc: `X:2
 M:4/4
 L:1/8
 K:G
-"Am"C E E D E3 F | "B7"F A G F ^D2 B,C |
-w: And here it is, our fi-nal night a-live And as the
-"Em"E2 EG "Em/D#"F2 "G/D"G A |
-w: earth burns to the ground _`,
+"Am"z B, C B, C3 B, | "B7"B, ^D B,/A,/ B, A,2 B, A,/B,/ |
+w: And here it is, our fi-nal night a-live _ And as the
+"Em"B,2 E2 "Em/D#"F G "G/D"G2 |]
+w: earth burns to the ground`,
     },
     {
-      name: "Chorus · melody",
+      name: "Chorus · after both verses",
       abc: `X:3
 M:4/4
 L:1/8
 K:G
-"C#m7b5"E4 F2 GA | "Cmaj7"B6 cB | "Cmmaj7"G2 B2 A3 G |
-w: Oh girl it’s you that I lie with _ As the
-"G"B6 GA | "B7"B3 A A2 GB | "Cmaj7"G4-G cBA |
-w: at-om bomb locks in _ Oh, girl it’s you I watch _
-"Cmmaj7"B3 A3 GA | "G"B6 GA | "B7"B3 A2 GF E- | "Cmaj7"!fermata!E8 |]
-w: T-V with As the world, as the world caves in _ _`,
+"C#m7b5"B,2 E2 (F2 G2) | "Cmaj7"B6 G2 | "Cmmaj7"B2 A3 G A A |
+w: Oh girl it’s _ you that I lie with As the
+"G"B6 GG | "B7"B2 A2 B A B2 | "Cmaj7"G4-G A c B |
+w: at-om bomb locks in Oh girl it’s you _ _ I watch
+"Cmmaj7"B2 A3 c d B | "G"B6 BB | "B7"B4 A3 B | [M:2/4]"Cmaj7"G3 |]
+w: T-V with As the world, as the world caves _ in`,
+    },
+    {
+      name: "Verse 2 · repeat pre-chorus and chorus",
+      abc: `X:4
+M:4/4
+L:1/8
+K:G
+B, | "G"D2 B,D E D B,D | "C"C2 B, C C C2 B,/B,/ |
+w: You put your fin-est suit on I paint my fin-ger-nails Oh we’re
+"G"B,A, B,B, B, B,2 B, | "C6"A,A, A,A, A,2 z B, |
+w: go-ing out in style babe And ev-ery-thing’s on sale We
+"G"D2 B,D E D D B, | "C"C2 C C B, C2 B, |
+w: creep up on ex-tinc-tion I pull your arms right in I
+"G"B,A, B,A, B,B, A,B, | "C6"B,A, G,A, A,3 z |]
+w: weep and say good-night love While my or-gans pack it in`,
     },
   ],
 } satisfies Song;

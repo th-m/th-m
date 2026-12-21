@@ -156,20 +156,21 @@ A |----------------|----------------|
 E |----------------|----------------|`,
     },
   ],
+  scoreNote: "The recording starts on F♯2, an octave below the tenor part. Move up to the tenor line as the song builds. The final break and ending are suggested.",
   score: [
     {
       name: "Every verse · opening eight bars",
       abc: `X:1
 M:4/4
 L:1/8
-K:F#m
-"F#m"FF AA cc B2 | "E"B6 z2 | EE GG BB A2 | "F#m"A6 z2 |
+K:F#m clef=treble-8
+"F#m"F F2 A2 A ce | "E"B B4 z3 | EE G G2 G BB | "F#m"A6 z2 |
 w: 1.~Hel-lo dark-ness, my old friend _ I’ve come to talk with you a-gain
 w: 2.~In rest-less dreams I walked a-lone Nar-row streets of cob-ble-stone _
 w: 3.~And in the na-ked light I saw Ten thou-sand peo-ple, may-be more
 w: 4.~Fools said I, you do not know _ Si-lence like a can-cer grows _
 w: 5.~And the peo-ple bowed and prayed _ To the ne-on God they made _
-AA cc ee f2 | "D"f3 f "A"e3 z | "A"AA cc ee f2 | "D"f3 f "A"e3 z |
+AA Ac c2 ee | "D"f3 f "A"e3 z | "A"AA Ac c2 ee | "D"f3 f "A"e3 z |
 w: Be-cause a vi-sion _ soft-ly creep-ing Left its seeds _ while I _ was sleep-ing
 w: ’Neath the ha-lo of a _ street _ lamp I turned my col-lar to the cold and damp
 w: Peo-ple talk-ing _ with _ out speak-ing Peo-ple hear-ing _ with-out lis-ten-ing
@@ -181,24 +182,24 @@ w: And the sign _ flashed out _ its warn-ing And the words _ that it _ was form-
       abc: `X:2
 M:4/4
 L:1/8
-K:F#m
-"D"AA f2 f2 f2 | f2 g2 a2 aa | "A"g2 f2 e4 | e6 z2 |
+K:F#m clef=treble-8
+"D"A2 A2 f2 ff | f2 g a3 aa | "A"g f3 e4- | e4 z4 |
 w: And the vi-sion that was plant-ed in my brain _ _ _
 w: When my eyes were stabbed by the flash of a ne-on light _
 w: Peo-ple writ-ing songs that voi-ces nev-er share _ _ _
 w: But my words like si-lent rain-drops fell _ _ _ _ _
-"F#m"f2 e2 c4 | "^A in 2 and 4""F#m"c4 A2 AA | "E"e4 G2 A2 | "F#m"F6 z2 |]
+"F#m"f3 e c4 | "^A in 2 and 4""F#m"z2 A2 A2 AA | "E"e4 G2 A2 | "F#m"F6 z2 |]
 w: Still re-mains with-in the sound of si-lence _
 w: That split the night And touched the sound of si-lence
 w: And no one dare Dis-turb the sound of si-lence
 w: * * And ech-oed in the wells of si-lence`,
     },
     {
-      name: "Verse 5 · break and final cadence",
+      name: "Verse 5 · suggested break and ending",
       abc: `X:3
 M:4/4
 L:1/8
-K:F#m
+K:F#m clef=treble-8
 "N.C."A2 A2 c2 !fermata!e2 | "D"AA ff ff ff | f2 g2 a2 aa |
 w: And the sign said The words of the proph-ets are writ-ten on the sub-way
 "A"a2 g2 f2 e2 | e6 z2 | "F#m"AA f2 e2 c2 |

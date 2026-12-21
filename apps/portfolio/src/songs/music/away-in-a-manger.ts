@@ -15,7 +15,7 @@ export default {
   reference: {
     id: "xyumF7WijPI",
     artist: "Cody Johnson",
-    note: "From A Cody Johnson Christmas. Count in three. Listen for the fiddle and dobro after verse two, then sing the first verse again.",
+    note: "Count in three and sing the pickup around 0:10. The small 8 under the treble clef means the voice sounds one octave lower. After the fiddle and dobro solos, sing the first verse again.",
   },
   sections: [
     { name: "Intro", lines: ["[D] [G] [A] [D] [G]"] },
@@ -95,37 +95,49 @@ A|-0----------|------------|
 E|------------|-3----------|`,
     },
   ],
+  scoreNote: "Sing an octave below the written notes. The final verse follows the opening melody with a suggested ending after the solos.",
   score: [
     {
-      name: "Verses 1 and 2",
+      name: "Verse 1 · tenor",
       abc: `X:1
 M:3/4
 L:1/8
-K:G
-"G"d2 | d3 c B2 | B3 A G2 | "C"G2 F2 E2 | "G"D4 D2 |
-w:1.~A-way in a man-ger, no crib for a bed, The
-w:2.~The cat-tle are low-ing, the ba-by a-wakes, But
-"D"D3 E D2 | D2 A2 F2 | "G"E2 D2 G2 | B4 d2 |
-w:lit-tle Lord Je-sus laid down His sweet head. The
-w:lit-tle Lord Je-sus no cry-ing He makes. I
-"G"d3 c B2 | B3 A G2 | "C"G2 F2 E2 | "G"D4 D2 |
+K:G clef=treble-8
+"G"{c}d2 | d3 c B2 | B2 A2 G2 | "C"G2 F2 E2 | "G"D2 z2 D2 |
+w:A-way in a man-ger, no crib for a bed, The
+"D"D3 E D2 | D2 {G}A2 F2 | "G"E2 D2 G2 | (A B3) {c}d2 |
+w:lit-tle Lord Je-sus laid down His sweet head. _ The
+"G"d3 c B2 | (A2 G2) G2 | "C"G2 F2 E2 | "G"D4 D2 |
 w:stars in the sky _ looked down where He lay, The
+"D"c3 B A2 | "G"B2 A2 G2 | "C"A2 E2 "D"F2 | "G"G6 | "C"z4 |]
+w:lit-tle Lord Je-sus a-sleep on the hay.`,
+    },
+    {
+      name: "Verse 2 · after the C turnaround",
+      abc: `X:2
+M:3/4
+L:1/8
+K:G clef=treble-8
+"G"{c}d2 | d3 c B2 | B2 A2 G2 | "C"G2 F2 E2 | "G"D4 D2 |
+w:The cat-tle are low-ing, the ba-by a-wakes, But
+"D"D3 E D2 | D2 {G}A2 F2 | "G"E2 D2 G2 | (A B3) d2 |
+w:lit-tle Lord Je-sus no cry-ing He makes. _ I
+"G"d3 c B2 | B2 A2 G2 | "C"G2 F2 E2 | "G"D4 D2 |
 w:love Thee, Lord Je-sus, look down from the sky, And
 "D"c3 B A2 | "G"B2 A2 G2 | "C"A2 E2 "D"F2 | "G"G4 |]
-w:lit-tle Lord Je-sus a-sleep on the hay.
 w:stay by my cra-dle ’til morn-ing is nigh.`,
     },
     {
       name: "Verse 3 · after both solos",
-      abc: `X:2
+      abc: `X:3
 M:3/4
 L:1/8
-K:G
-"G"d2 | d3 c B2 | B3 A G2 | "C"G2 F2 E2 | "G"D4 D2 |
+K:G clef=treble-8
+"G"{c}d2 | d3 c B2 | B2 A2 G2 | "C"G2 F2 E2 | "G"D2 z2 D2 |
 w:A-way in a man-ger, no crib for a bed, The
-"D"D3 E D2 | D2 A2 F2 | "G"E2 D2 G2 | B4 "D"d2 |
-w:lit-tle Lord Je-sus laid down His sweet head. The
-"G"d3 c B2 | B3 A G2 | "C"G2 F2 E2 | "G"D4 D2 |
+"D"D3 E D2 | D2 {G}A2 F2 | "G"E2 D2 G2 | (A B3) "D"{c}d2 |
+w:lit-tle Lord Je-sus laid down His sweet head. _ The
+"G"d3 c B2 | (A2 G2) G2 | "C"G2 F2 E2 | "G"D4 D2 |
 w:stars in the sky _ looked down where He lay, The
 "D"c3 B A2 | "G"B2 A2 G2 | "C"A2 E2 "D"F2 | "G"G4 D2 |
 w:lit-tle Lord Je-sus a-sleep on the hay. The

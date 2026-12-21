@@ -1,4 +1,4 @@
-import abc from "abcjs";
+import abc, { type AbcElem } from "abcjs";
 import { describe, expect, it } from "vitest";
 import { songs } from "../src/songs/catalog";
 
@@ -36,6 +36,7 @@ describe("songbook", () => {
       });
 
       it("engraves each vocal part with lyrics, concert key and matching meter", () => {
+        expect(song.scoreNote.trim()).not.toBe("");
         expect(song.score.length).toBeGreaterThan(0);
         for (const part of song.score) {
           expect(part.abc).toContain("M:" + song.meter);
@@ -44,6 +45,21 @@ describe("songbook", () => {
           const tunes = abc.parseOnly(part.abc);
           expect(tunes).toHaveLength(1);
           expect(tunes[0].warnings ?? [], part.name).toEqual([]);
+
+          // abcjs silently drops excess syllables when a phrase has too few notes.
+          const words = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "");
+          const written = [...part.abc.matchAll(/^w:(.*)$/gm)].map(([, line]) => words(line));
+          const engraved = tunes[0].lines.flatMap(({ staff }) => {
+            const verses: string[] = [];
+            for (const note of staff?.[0].voices?.[0] ?? []) {
+              if (note.el_type !== "note") continue;
+              (note as AbcElem).lyric?.forEach(({ syllable }, verse) => {
+                verses[verse] = (verses[verse] ?? "") + words(syllable);
+              });
+            }
+            return verses;
+          });
+          expect(engraved, part.name).toEqual(written);
         }
       });
     });

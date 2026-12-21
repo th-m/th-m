@@ -12,7 +12,7 @@ function Pattern({ pattern, meter }: { pattern: string; meter: string }) {
   const eighth = (i: number) => i >= 0 && i < pattern.length && !"-.".includes(pattern[i]) && duration(i) === 1;
   return (
     <svg viewBox={`0 0 ${width} 91`} role="img" aria-label={Array.from(pattern, c => names[c] ?? "hold").join(", ")}>
-      <path d={`M0 31H${width} M0 21V41 M${width} 21V41`} stroke="#899ca6" fill="none"/>
+      <path d={`M0 31H${width} M0 21V41 M${width} 21V41`} stroke="var(--sb-rule)" fill="none"/>
       {Array.from(pattern, (stroke, i) => {
         const length = duration(i);
         const next = (i + 1) % group !== 0 && eighth(i+1);
@@ -21,14 +21,14 @@ function Pattern({ pattern, meter }: { pattern: string; meter: string }) {
         return <g key={i} transform={`translate(${i*36+18} 0)`} fill="currentColor">
           {stroke === "." ? <path d="M-4 27Q-5 33 4 27L0 39" fill="none" stroke="currentColor" strokeWidth="2.5"/> :
             stroke !== "-" && <>
-              <path d="M-6 37 2 25H6L-2 37Z" stroke="currentColor" strokeWidth="1.7" fill={length >= 4 ? "white" : "currentColor"} />
+              <path d="M-6 37 2 25H6L-2 37Z" stroke="currentColor" strokeWidth="1.7" fill={length >= 4 ? "var(--sb-bg)" : "currentColor"} />
               {length < 8 && <path d="M5 26V3" stroke="currentColor" strokeWidth="1.7" />}
               {(length === 3 || length === 6) && <circle cx="9" cy="35" r="1.8" />}
               {length === 1 && next && <path d="M4 3h38v4H4z"/>}
               {length === 1 && !previous && !next && <path d="M4 3q14 10 7 19Q14 14 4 10Z"/>}
             </>}
           <text textAnchor="middle" y="58" fontWeight={i%group ? 400 : 700} fontSize="13">{count}</text>
-          <text textAnchor="middle" y="82" fontSize="18" fill="#125779" fontWeight="700">{strokes[stroke]}</text>
+          <text textAnchor="middle" y="82" fontSize="18" fill="var(--sb-chord)" fontWeight="700">{strokes[stroke]}</text>
         </g>;
       })}
     </svg>

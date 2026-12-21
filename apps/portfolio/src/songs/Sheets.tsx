@@ -103,7 +103,7 @@ export function Score({ song, onReady }: { song: Song; onReady: (ready: boolean)
           abc.renderAbc(systems[i], music, {
             responsive: "resize", staffwidth: compact ? 420 : 800, oneSvgPerLine: true, add_classes: true,
             wrap: { preferredMeasuresPerLine: compact ? 2 : 4, minSpacing: 1.45, maxSpacing: 2.75 },
-            foregroundColor: "#152635", paddingtop: 4, paddingbottom: 6, paddingleft: 4, paddingright: 4,
+            foregroundColor: "currentColor", paddingtop: 4, paddingbottom: 6, paddingleft: 4, paddingright: 4,
             ariaLabel: name, format: { stretchlast: true, vocalfont: "Times-Roman 15" },
           });
           // Leave a little space between adjacent syllables in tightly beamed passages.
@@ -132,7 +132,7 @@ export function Score({ song, onReady }: { song: Song; onReady: (ready: boolean)
     return () => { cancelled = true; cleanup?.(); };
   }, [song, onReady]);
   return <div ref={ref} className="sb-parts sb-score">
-    <p className="sb-tuning">Simplified vocal arrangement · Melody in concert pitch</p>
+    <p className="sb-tuning">{song.scoreNote}</p>
     {status === "loading" && <p role="status">Setting the music…</p>}
     {status === "error" && <p role="alert">The score couldn’t load. Refresh to try again.</p>}
     {song.score.map((part, i) => <section key={i}>

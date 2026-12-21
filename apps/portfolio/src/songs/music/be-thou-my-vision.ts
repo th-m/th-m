@@ -11,7 +11,7 @@ export default {
   reference: {
     id: "DORM8ttY1ws",
     artist: "Robin Mark · Chet Valley Hymns and Songs",
-    note: "Five verses of SLANE in D. Follow the recording’s slower pulse and use the extra final line on the chart for a live ending.",
+    note: "Robin Mark sings in D, an octave below the staff. Enter around 0:12 at about 78 bpm. The chart adds a repeat of the last line for a live ending.",
   },
   sections: [
     {
@@ -90,6 +90,7 @@ A|------------|--------0---|------------|
 E|------------|3-----------|------------|`,
     },
   ],
+  scoreNote: "Robin Mark sings an octave below this traditional melody. The repeat of the final line is optional.",
   score: [
     {
       name: "SLANE · all five verses",
@@ -97,18 +98,18 @@ E|------------|3-----------|------------|`,
 M:3/4
 L:1/8
 K:D
-"D"D2 D2 (ED) | "Bm"B,2 A,2 B,2 | "G"D2 D2-D E | "D"F6 |
-w: Be Thou my _ vi-sion, O Lord of _ my heart
-w: Be Thou my _ wis-dom, and Thou my _ true word
-w: Be Thou my _ bat-tle shield, sword for _ the fight
-w: Rich-es I _ heed not, nor man’s emp- _ ty praise
-w: High King of _ heav-en, my vic- _ _ t’ry won,
-"A"E2 (DE) E2 | E2 F2 A2 | "G"B2 A2 F2 | "A"A6 |
-w: Naught be _ all else to me, save that Thou art
-w: I ev- _ er with Thee, and Thou with me, Lord
-w: Be Thou _ my dig-ni-ty, Thou my de-light
-w: Thou mine _ in-her-it-ance now and al-ways
-w: May I _ reach heav-en’s joys, O bright heav’n’s Sun!
+"D"D2 D2 (ED) | "Bm"B,2 A,2 B,2 | "G"D2 D2 E2 | "D"F6 |
+w: 1.~Be Thou my _ vi-sion, O Lord of my heart
+w: 2.~Be Thou my _ wis-dom, and Thou my true word
+w: 3.~Be Thou my _ bat-tle shield, sword for the fight
+w: 4.~Rich-es I _ heed not, nor man’s emp-ty praise
+w: 5.~High King of _ heav-en, my vic- _ t’ry won,
+"A"E2 E2 E2 | E2 F2 A2 | "G"B2 A2 F2 | "A"A6 |
+w: Naught be all else to me, save that Thou art
+w: I ev-er with Thee, and Thou with me, Lord
+w: Be Thou my dig-ni-ty, Thou my de-light
+w: Thou mine in-her-it-ance now and al-ways
+w: May I reach heav-en’s joys, O bright heaven’s Sun!
 "Bm"B2 (Bc) (dc) | "G"B2 A2 F2 | "D"A2 D2 C2 | "G"B,4 "A"A,2 |
 w: Thou my _ best _ thought _ by day or by night _
 w: Thou my _ great _ Fa-ther, and I Thy true son _

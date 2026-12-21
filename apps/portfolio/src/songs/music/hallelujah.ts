@@ -12,7 +12,7 @@ export default {
   reference: {
     id: "y8AWFf7EAc4",
     artist: "Jeff Buckley",
-    note: "Live at Bearsville. Use capo 1 for the video. For the studio take, play the same shapes without a capo. Allow the pace to stretch at the ends of phrases.",
+    note: "Live at Bearsville. Capo 1 sounds in D♭. The recording has a long guitar opening. Enter around 1:21 or use the short intro on the chart. The studio take uses open C shapes.",
   },
   sections: [
     {
@@ -158,57 +158,58 @@ A |------------------------|0-----------------------|
 E |3-----------0-----------|------------------------|`,
     },
   ],
+  scoreNote: "Sing an octave below the written notes. Verses 2–5 share the opening melody. The live phrasing varies, and the outro is suggested.",
   score: [
     {
-      name: "Verses 1–5 · concert pitch",
+      name: "Verses 1–5 · sing one line of text per verse",
       abc: `X:1
 M:12/8
 L:1/8
-K:Db
-A A A | "Db"A2 A A2 A "Bbm"B2 B B3 | "Db"F A A A A A "Bbm"B B B B2 A |
-w: * * 1.~I heard there was a se-cret chord That Da-vid played and it pleased the Lord _ _
-w: 2.~Well, your faith was strong but you need-ed proof You saw her bath-ing on the roof _ _ _
-w: * * * 3.~Ba-by, I’ve been here be-fore I’ve seen this room and I’ve walked this floor, you know
-w: 4.~Well, there was a time when you let me know What’s real-ly go-ing on be-low _ _ _
-w: * * 5.~Well, may-be there’s a God a-bove But all I’ve ev-er learned from love _ _ _
-"Gb"B2 B B2 B "Ab"B2 A A2 G | "Db"A3 A3 "Ab"A4 z2 |
-w: But you don’t real-ly care for mu-sic, do you?
-w: Her beau-ty and the moon-light o-ver-threw you
-w: I used to live a-lone be-fore I knew you
-w: But now you nev-er show that to me do you
-w: Was how to shoot some-bod-y who out-drew you
-"Db"A A AA A A "Gb"B2 B "Ab"c2 A | "Bbm"d2 d d2 B "Gb"d2 d e d d |
-w: Well it goes like this the fourth, the fifth _ The mi-nor fall and the ma-jor lift
-w: She tied you to her kitch-en chair _ _ She broke your throne and she cut your hair
-w: I’ve seen your flag on the mar-ble arch _ And love is not a vic-to-ry march
-w: But re-mem-ber when I moved in you _ And the ho-ly dove was mov-ing too
-w: And it’s not a cry that you hear at night It’s not some-bod-y who’s seen the light
-"Ab"e2 e e2 d "F7"e2 e f2 e | "Bbm"d d2 d3 d3 |]
-w: The baf-fled king com-pos-ing hal-le-lu-jah _
-w: And from your lips she drew the hal-le-lu-jah _
-w: It’s a cold and it’s a bro-ken hal-le-lu-jah
-w: And ev-ery breath we drew was hal-le-lu-jah _
-w: It’s a cold and it’s a bro-ken hal-le-lu-jah`,
+K:Db clef=treble-8
+A2 A | "Db"A2 A A AA "Bbm"B2 B B2 F | "Db"A2 A A AA "Bbm"B B B B2 A |
+w: * 1.~I heard there was _ a se-cret chord That Da-vid played _ and it pleased the Lord _
+w: 2.~Well, your faith was strong but you need-ed proof You saw her bath- _ ing on the roof _ _
+w: * * 3.~Ba-by, I’ve _ been here be-fore I’ve seen this room and I’ve walked this floor, you know
+w: 4.~Well, there was a time when you let me know What’s real-ly go- _ ing on be-low _ _
+w: * 5.~Well, may-be there’s _ a God a-bove But all I’ve ev- _ er learned from love _ _
+"Gb"B B B B B B "Ab"B2 A A2 A | "Db"A3 A3- "Ab"A3 A2 A |
+w: But you don’t real-ly care for _ mu-sic, do you? _ Well it
+w: Her beau-ty and the moon-light _ o-ver-threw you _ * She
+w: I used to live a-lone be-fore _ I knew you _ * I’ve
+w: But now you nev-er show that _ to me do you _ But re-
+w: Was how to shoot some-bod-y _ who out-drew you _ And it’s
+"Db"A2 A A AA "Gb"B2 B "Ab"c c A | "Bbm"d2 d d B B "Gb"d d d2 e e |
+w: goes like this _ the fourth, the fifth _ The mi-nor fall and the ma-jor lift * The
+w: tied you to _ her kitch-en chair _ She broke your throne and she cut your hair * And
+w: seen your flag on the mar-ble arch _ And love is not a vic-to-ry march It’s a
+w: mem-ber when _ I moved in you And the ho-ly dove _ was mov-ing too * And
+w: not a cry that you hear at night _ It’s not some-bod-y who’s seen the light It’s a
+"Ab"e2 e e2 d "F7"e2 e f2 e | "Bbm"d3 d6 |]
+w: baf-fled king com-pos-ing hal-le-lu-jah
+w: from your lips she drew the hal-le-lu-jah
+w: cold and it’s a bro-ken hal-le-lu-jah
+w: ev-ery breath we drew was hal-le-lu-jah
+w: cold and it’s a bro-ken hal-le-lu-jah`,
     },
     {
       name: "Chorus · return to the next verse",
       abc: `X:2
 M:12/8
 L:1/8
-K:Db
+K:Db clef=treble-8
 F2 A | "Gb"B3 B6 B2 A | "Bbm"F3 F6 F2 A |
 w: Hal-le-lu-jah, hal-le-lu-jah, hal-le-
-"Gb"B3 B6 B2 A | "Db"F4 G F "Ab"E4 E2 |
+"Gb"B3 B6 B2 A | "Db"F3 d3 "Ab"e3 (f2 e) |
 w: lu-jah, hal-le-lu _ _ _ _
-"Db"D6 "Bbm"z6 | "Db"z6 "Bbm"z3 |]
+"Db"d6 "Bbm"z6 | "Db"z6 "Bbm"z3 |]
 w: jah.`,
     },
     {
-      name: "Outro · three calls and a held ending",
+      name: "Suggested outro · three calls and a held ending",
       abc: `X:3
 M:12/8
 L:1/8
-K:Db
+K:Db clef=treble-8
 F2 A |: "^3 times""Gb"B3 B6 B2 A | "Bbm"F3 F6 F2 A |
 w: Hal-le-lu-jah, hal-le-lu-jah, hal-le-
 "Gb"B3 B6 B2 A | "Db"F4 G F "Ab"E3 F2 A :|

@@ -11,7 +11,7 @@ export default {
   reference: {
     id: "b7gxe01BkSA",
     artist: "LDS Hymns Channel",
-    note: "Piano with lyrics, hymn 193. Use a capo at fret 1 to play the G shapes in the hymnal’s A♭. Sing the first word before the downbeat.",
+    note: "Piano only, hymn 193. Enter on beat 3 around 0:20. The staff is in G. To match the piano in A♭, sing a semitone higher and play the G shapes with capo 1.",
   },
   sections: [
     {
@@ -95,6 +95,7 @@ A|3---0-------|----0-------|2-----------|
 E|------------|3-----------|3-----------|`,
     },
   ],
+  scoreNote: "Piano only. The hymn melody is written in G. Sing a semitone higher and use capo 1 to match the recording in A♭.",
   score: [
     {
       name: "Verses 1–3 · sing the chorus after each",
@@ -103,9 +104,9 @@ M:3/4
 L:1/8
 K:G
 D2 | "G"D2 G2 E2 | D2 B,2 C2 | D2 G2 E2 | "D7"F>E D3 D |
-w: I stand all a-mazed at the love Je-sus of-fers me, Con-
-w: I mar-vel that He would de-scend from His throne di-vine, To
-w: I think of His hands pierced and bleed-ing to pay the debt. Such
+w: 1.~I stand all a-mazed at the love Je-sus of-fers me, Con-
+w: 2.~I mar-vel that He would de-scend from His throne di-vine, To
+w: 3.~I think of His hands pierced and bleed-ing to pay the debt. Such
 "D7"D2 A2 G2 | F2 E2 C2 | F2 E2 F2 | "G"E>_E D3 D |
 w: fused at the grace that so ful-ly he prof-fers me. I
 w: res-cue a soul so re-bel-lious and proud as mine, That
@@ -120,14 +121,14 @@ w: fi-cient to own, to re-deem, and to jus-ti-fy.
 w: til at the glo-ri-fied throne, I kneel at His feet.`,
     },
     {
-      name: "Chorus",
+      name: "Chorus · next verse on beat 3, hold the last time",
       abc: `X:2
 M:3/4
 L:1/8
 K:G
 "G"B2 B2 A2 | A>G GB AG | "D7"G>F FA GF | "G"E>D D4 |
 w: Oh, it is won-der-ful that he should care for me, e-nough to die for me!
-"G"d2 c2 B2 | "C"A>B "Am"c4 | "G"B>A "Am"G2 "D7"F2 | "G"G6 |]
+"G"d2 c2 B2 | "C"A>B "Am"c4 | "G"B>A "Am"G2 "D7"F2 | "G"G4 |]
 w: Oh, it is won-der-ful, won-der-ful to me.`,
     },
   ],

@@ -2,8 +2,8 @@
 /* Songbook index */
 .sb-catalog, .sb-page {
   --sb-gold: var(--brand-gold);
-  --sb-muted: #b3aa9c;
-  --sb-rule: #ffffff30;
+  --sb-muted: var(--brand-muted);
+  --sb-rule: var(--color-border);
   margin-inline: auto;
   font-family: var(--font-sans);
 }
@@ -69,7 +69,7 @@
 .sb-pager a { min-height: 40px; gap: 10px; padding-inline: 6px; }
 .sb-pager svg { color: var(--sb-gold); }
 .sb-pager a:first-child svg { transform: rotate(180deg); }
-.sb-pager a:hover, .sb-player a:hover { color: white; }
+.sb-pager a:hover, .sb-player a:hover { color: var(--brand-highlight); }
 .sb-pager div span { order: 1; margin-inline: 12px; }
 .sb-pager div a:last-of-type { order: 2; }
 .sb-controls {
@@ -83,7 +83,7 @@
 .sb-tabs button[aria-selected=true] { color: var(--sb-gold); border-color: currentColor; }
 .sb-tabs button:hover { color: var(--brand-ivory); }
 .sb-tabs button:focus-visible { outline: 1px solid var(--sb-gold); outline-offset: -4px; }
-.sb-print { font-weight: 650; font-size: 13px; gap: 9px; padding: 11px 17px; border-radius: 6px; background: var(--brand-ivory); color: #151310; }
+.sb-print { font-weight: 650; font-size: 13px; gap: 9px; padding: 11px 17px; border-radius: 6px; background: var(--brand-ivory); color: var(--color-foreground-inverse); }
 .sb-print:hover { background: var(--sb-gold); }
 .sb-print:disabled { opacity: .5; }
 .sb-view { display: flex; flex-direction: column; }
@@ -95,7 +95,7 @@
 .sb-player-info { font-size: 15px; line-height: 1.6; max-width: 66ch; padding: 24px 0; color: var(--sb-muted); }
 .sb-player-info h2 { font: 480 30px/1.2 var(--font-display); margin-bottom: 8px; color: var(--brand-ivory); }
 .sb-player-info a { display: inline-block; margin-top: 14px; color: var(--sb-gold); }
-.sb-mini .sb-player { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--sb-top) + 66px); background: #12110f; }
+.sb-mini .sb-player { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--sb-top) + 66px); background: var(--brand-surface-raised); }
 .sb-mini .sb-player-label { padding: 2px 6px 2px 14px; }
 .sb-mini .sb-player-info { font-size: 12px; padding: 10px 14px; }
 .sb-mini .sb-player-info a { margin: 0; }

@@ -11,7 +11,7 @@ export default {
   reference: {
     id: "sRiXoJ9ZabY",
     artist: "Sophie’s Accompaniments",
-    note: "Piano in G, about 95 BPM. Try 0.85× for the chart tempo. The recording covers three verses. Repeat the last pass for verse four.",
+    note: "Instrumental piano in G, about 95 BPM. Sing the first pickup around 0:18. Try 0.85× for the chart tempo. The recording covers three verses. Repeat the last pass for verse four.",
   },
   sections: [
     {
@@ -113,28 +113,29 @@ A|---------3------|----------------|----------------|
 E|----------------|-3--------------|-3--------------|`,
     },
   ],
+  scoreNote: "Piano only. Sing the traditional melody in G. The recording covers three verses. Repeat the tune for verse 4.",
   score: [
     {
-      name: "Verses 1–4",
+      name: "Verses 1–4 · traditional melody over piano",
       abc: `X:1
 M:4/4
 L:1/4
 K:G
 G | "G"G2 D G | "D"A2 D2 | "G"B A B c | B2 "D"A G |
 w:1.~O come, all ye faith-ful, joy-ful and tri-um-phant, O
-w:2.~God _ of God, _ _ Light of Light e-ter-nal, Lo!
-w:3.~O sing, choirs of an-gels, sing in ex-ul-ta-tion, Sing
-w:4.~Yea, Lord, we greet Thee, _ born this hap-py morn-ing, Je-
-"Em"G2 F E | "D"F G A B | "A"F2 E>D | "D"D3 z |
+w:* 2.~God _ of God, _ Light of Light e-ter-nal, *
+w:3.~O sing, choirs of an-gels, sing in ex-ul-ta-tion, *
+w:* 4.~Yea, Lord, we greet Thee, born this hap-py morn-ing, *
+"Em"G2 F E | "D"F G A B | "A"F2 E>D | "D"D4 |
 w:come ye, O come _ ye to Beth- _ le-hem.
-w:he ab-hors _ _ not the Vir- _ gin’s womb,
-w:all ye cit-i-zens of Heav-en _ a-bove,
-w:sus, to Thee be _ all _ glo- _ ry giv’n.
-"G"d2 c B | "C"c2 "G"B2 | "Em"A B "C"G A | "D"F>E D |]
-w:Come and be-hold Him, born the King of an- _ gels.
-w:Son of the Fa-ther, be-got-ten, not cre-a-ted.
-w:Glo-ry to God, all glo-ry in the High- _ est.
-w:Word of the Fa-ther, now in flesh ap-pear- _ ing.`,
+w:Lo! he ab-hors _ not the Vir- _ gin’s womb,
+w:Sing all ye cit-i-zens of Heav-en a-bove,
+w:Je-sus, to Thee _ be all glo- _ ry giv’n.
+"G"d2 c B | "C"c2 "G"B>B | "Em"A B "C"G A | "D"(F>E) D |]
+w:Come and be-hold Him, _ born the King of an- _ gels.
+w:Son of the Fa-ther, be-got-ten, not cre-at- _ ed.
+w:Glo-ry to God, all _ glo-ry in the High- _ est.
+w:Word of the Fa-ther, _ now in flesh ap-pear- _ ing.`,
     },
     {
       name: "Refrain · after each verse",
@@ -144,7 +145,7 @@ L:1/4
 K:G
 G | "G"G F G A | G2 D B | "G"B A B c | "Em"B2 "D"A B |
 w:O come, let us a-dore Him, O come, let us a-dore Him, O
-"C"c B "Am"A G | "D"F2 "C"G c | "G"B2 "D"A>G | "G"G3 |]
+"C"c B "Am"A G | "D"F2 "C"(G c) | "G"(B2 "D"A)>G | "G"G3 |]
 w:come, let us a-dore Him, _ Christ _ the Lord.`,
     },
   ],

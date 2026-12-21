@@ -17,6 +17,11 @@ test("the songbook opens all five views and preserves one visible player", async
       await expect(tab("Chords")).toHaveAttribute("aria-selected", "true");
       await expect(panel.locator(".sb-line b").first()).toBeVisible();
       await expect(panel.locator("iframe")).toHaveCount(0);
+      const gaps = await panel.locator(".sb-columns > div > section + section").evaluateAll((sections) =>
+        sections.map((section) => section.getBoundingClientRect().top - section.previousElementSibling!.getBoundingClientRect().bottom));
+      expect(Math.max(...gaps)).toBeLessThan(32);
+      expect(Math.min(...gaps)).toBeGreaterThan(0);
+      expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
       await tab("Listen").click();
       const player = panel.locator("iframe");
       await expect(player).toBeVisible();
@@ -25,6 +30,7 @@ test("the songbook opens all five views and preserves one visible player", async
       for (const name of ["Chords", "Rhythm", "Guitar Tab", "Sheet Music"]) {
         await tab(name).click();
         await expect(panel).toHaveAccessibleName(name);
+        await expect(panel.locator(".sb-paper")).toHaveCSS("color-scheme", "dark");
         await expect(player).toHaveCount(1);
         expect(await player.evaluate((node, initial) => node === initial, original)).toBe(true);
         await expect(player).toBeInViewport();
@@ -36,6 +42,8 @@ test("the songbook opens all five views and preserves one visible player", async
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         if (testInfo.project.name === "desktop" && (name === "Chords" || name === "Rhythm")) {
           await page.emulateMedia({ media: "print" });
+          await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+          await expect(panel.locator(".sb-paper")).toHaveCSS("background-color", "rgb(255, 255, 255)");
           await expect(player).toBeHidden();
           await expect(page.locator(".sb-controls")).toBeHidden();
           await expect(page.locator(".sb-paper footer")).toBeHidden();

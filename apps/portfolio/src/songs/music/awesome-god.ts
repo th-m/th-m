@@ -117,20 +117,21 @@ A |3---------------|----------------|
 E |--------3-------|--------0-------|`,
     },
   ],
+  scoreNote: "The tenor part is in E minor. To join the recording, sing a whole step higher and use capo 2. Follow the recording for the last chorus repeats.",
   score: [
     {
       name: "Verse 1 · call and response",
       abc: `X:1
 M:4/4
 L:1/16
-K:Em
-B,B, | "Em"EEGE E2ED EEDB, D2B,2 | "Am"A2AG "D"F2D2 "Em"E6 B,B, |
+K:Em clef=treble-8
+EE | "Em"EEEE E2DE FDEE G2E2 | "Am"E2EG "D"F2D2 "Em"E6 DG |
 w: When He rolls up His sleeves He ain’t just put-tin’ on the ritz Our God is an awe-some God There is
-"Em"EEGE E2ED EEDB, D2B,2 | "Am"A2AG "D"F2D2 "Em"E6 B,2 |
+"Em"GEDD EFDE FDE(F G)zE2 | "Am"E2EG "D"F2D2 "Em"E8 |
 w: thun-der in His foot-steps and light-ning in His fists _ Our God is an awe-some God
-"C"EEEG GGGE "G"DDGB AAG2 | "D"FFFD E2FF "G"G2 "D"F2 "Em"E2 D2 |
+"C"GGGG GGGG "G"GGGG AGE2 | "D"GFGG F2FF "G"G2 "D"F2 "Em"E2 E2 |
 w: The Lord was-n’t jok-ing when He kicked ’em out of E-den It was-n’t for no rea-son that He shed His blood
-"C"EEEG GAGE "G"DDGB AAGG | "Am"AAAG "D"FFD2 "Em"E6 |]
+"C"FGGG GGGE "G"GGGG FEEE | "Am"EEEE "D"G2 FD "Em"E6 |]
 w: His re-turn is ver-y close and so you bet-ter be be-liev-in’ That our God is an awe-some God`,
     },
     {
@@ -138,10 +139,10 @@ w: His re-turn is ver-y close and so you bet-ter be be-liev-in’ That our God i
       abc: `X:2
 M:4/4
 L:1/16
-K:Em
-D2 | "C"E6 EF "G"G2 D2 B2 A2 | "D"A6 F2 "Em"GG F2 E2 D2 |
+K:Em clef=treble-8
+D2 | "C"E6 EF "G"G2 D2 B2 A2 | "D"A6 F2 "Em"GG F E3 D2 |
 w: Our God is an awe-some God He reigns from heav-en a-bove With
-"C"E6 (EF) "G"G2 D2 B2 A2 | "Am"A2 BA "D"G2 F2 "Em"E6 |]
+"C"E6 E(F "G"G2) D2 B2 A2 | "Am"A2 AA "D"G F3 "Em"E6 |]
 w: wis-dom, pow-er and love Our God is an awe-some God`,
     },
     {
@@ -149,14 +150,14 @@ w: wis-dom, pow-er and love Our God is an awe-some God`,
       abc: `X:3
 M:4/4
 L:1/16
-K:Em
-(3B,B,D | "Em"E2GE E2ED E2D2 B,2D2 | "Am"A2AG "D"F2D2 "Em"E6 B,B, |
+K:Em clef=treble-8
+(3DEE | "Em"E2EF E2ED E2EE G2E2 | "Am"E2EG "D"F2D2 "Em"E6 F2 |
 w: And when the sky was star-less in the void of the night Our God is an awe-some God He
-"Em"E2GE E2ED EEDD B,B,D2 | "Am"A2AG "D"F2D2 "Em"E6 z2 |
+"Em"G2DD E2DE DDEE FGE2 | "Am"E2EG "D"F2D2 "Em"E6 z2 |
 w: spoke in-to the dark-ness and cre-at-ed the light Our God is an awe-some God
-"C"EEEG G2G2 "G"DDG2 A2G2 | "D"F2FD E2F2 "G"G2 "D"F2 "Em"E2 D2 |
+"C"GGGG G2G2 "G"GGG2 A2G2 | "D"F2FG A2F2 "G"G2 "D"F2 "Em"E2 D2 |
 w: Judge-ment and wrath He poured out on Sod-om Mer-cy and grace He gave us at the cross
-"C"EEGG G2GE "G"DDGB A2GG | "Am"A2AG "D"F2D2 "Em"E6 |]
+"C"GGGG G2GG "G"GGGE E2EE | "Am"E2EF "D"G2D2 "Em"E6 |]
 w: I hope that we have not too quick-ly for-got-ten That our God is an awe-some God!`,
     },
   ],

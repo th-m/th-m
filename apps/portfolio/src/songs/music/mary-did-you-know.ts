@@ -11,7 +11,7 @@ export default {
   reference: {
     id: "4CsvuU0VaeQ",
     artist: "The Worship Portal",
-    note: "Instrumental backing in A minor. Count four eighth notes for the opening question and bring in Am on “know.” Follow the singer through the final slowdown.",
+    note: "Instrumental backing in A minor. Sing the four pickup notes around 0:27, landing on Am at 0:28. The track adds four bars after verse 1 and goes straight from verse 2 to the bridge. The staff gives a suggested vocal line.",
   },
   sections: [
     {
@@ -122,34 +122,33 @@ A|----------------|0---------------|
 E|0-------0-------|----------------|`,
     },
   ],
+  scoreNote: "Instrumental backing. This suggested vocal line is in A minor. Allow four extra bars after verse 1 and go straight from verse 2 to the bridge when playing along.",
   score: [
     {
-      name: "Verses 1–3 · opening questions",
+      name: "Verses 1–3 · first two questions",
       abc: `X:1
 M:4/4
 L:1/8
 K:Am
-A,B,CD | "Am"E4 z A,ED- | "G"D2 C B,-B,2 z A, | "Dm7"A,B,2 C-C D2 C | "Esus"B,4 "E"A,B,CD |
-w: Ma-ry, did you know that your ba- _ by boy _ would some-day walk _ on wa-ter? Ma-ry, did you
-w: Ma-ry, did you know that your ba- _ by boy _ will give sight to _ a blind man? Ma-ry, did you
-w: Ma-ry, did you know that your ba- _ by boy _ is Lord of all _ cre-a-tion? Ma-ry, did you
-"Am"E4 z A,ED- | "G"D2 C B,-B,2 z A, | "Dm7"A,B,2 C-C D2 F | "Esus"E4 "E"z EAA- |
-w: know that your ba- _ by boy _ would save our sons _ and daugh-ters? Did you know
-w: know that your ba- _ by boy _ would calm the storm _ with His hand? Did you know
-w: know that your ba- _ by boy _ will one day rule _ the na-tions? Did you know
-"Dm7"A4 z AcB- | "G"B2 A G-G2 z F | "C"E2 E E-"G/B"E G2 A- | "Am"A4 z2 |
-w: _ that your ba- _ by boy _ has come to make _ you new? _
-w: _ that your ba- _ by boy _ has walked where an- _ gels trod? _
-w: _ that your ba- _ by boy _ was heav-en’s per- _ fect Lamb? _`,
+A,B,CD | "Am"E6 A,E | "G"D2 CB,-B,3 A, | "Dm7"A,2 B,2 C2 D2 | "Esus"C2 B,2 "E"A,B,CD |
+w: 1.~Ma-ry, did you know that your ba-by boy _ would some-day walk on wa-ter? Ma-ry, did you
+w: 2.~Ma-ry, did you know that your ba-by boy _ will give sight to a blind man? Ma-ry, did you
+w: 3.~Ma-ry, did you know that your ba-by boy _ is Lord of all cre-a-tion? Ma-ry, did you
+"Am"E6 A,E | "G"D2 CB,-B,3 A, | "Dm7"A,2 B,2 C2 D2 | "Esus"F2 E2-"E"E2 EA ||
+w: know that your ba-by boy _ would save our sons and daugh-ters? _ Did you
+w: know that your ba-by boy _ would calm the storm with His hand? _ Did you
+w: know that your ba-by boy _ will one day rule the na-tions? _ Did you`,
     },
     {
-      name: "Verse 1 · ending",
+      name: "Verse 1 · third question and ending",
       abc: `X:2
 M:4/4
 L:1/8
 K:Am
-z E | "Dm7"F3 E-E D C D- | D E3 z3 F | "Esus"E3 F E D E2- | "E"E6 ||
-w: This child that _ you’ve de-liv- _ ered will soon de-liv-er you. _`,
+"Dm7"A6 Ac | "G"B2 AG-G3 F | "C"E2 E2 "G/B"E2 G2 | "Am"A6 z E |
+w: know that your ba-by boy _ has come to make you new? This
+"Dm7"F2 ED-D2 C2 | D2 E-E3 z F | "Esus"E3 F E2 F2 | "E"E4 ||
+w: child that you’ve _ de-liv-ered _ will soon de-liv-er you.`,
     },
     {
       name: "Verse 2 · ending and interlude",
@@ -157,8 +156,10 @@ w: This child that _ you’ve de-liv- _ ered will soon de-liv-er you. _`,
 M:4/4
 L:1/8
 K:Am
-EE | "Dm7"F3 E-E D C D- | D E3 z2 FF | "Esus"E3 F E F E2- | "E"E3 E A,B,CD |
-w: When you’ve kissed your _ lit-tle ba- _ by then you’ve kissed the face of God. _ Oh Ma-ry, did you
+"Dm7"A6 Ac | "G"B2 AG-G3 F | "C"E2 E2 "G/B"E2 G2 | "Am"A6 EF |
+w: know that your ba-by boy _ has walked where an-gels trod? When you’ve
+"Dm7"F2 ED-D2 C2 | D2 E-E3 FF | "Esus"E3 F E2 F2 | "E"E3 E A,B,CD |
+w: kissed your lit- _ tle ba-by _ then you’ve kissed the face of God. Oh Ma-ry, did you
 "Am"E8 | "G"z8 | "Dm7"z8 | "Esus"z4 "E"z3 ||
 w: know?`,
     },
@@ -170,7 +171,7 @@ L:1/8
 K:Am
 G | "F"A2 A A3 z A | "G"B2 B B3 z B | "C"c2 B2 "G/B"A2 GA- | "Am"A6 z G |
 w: The blind will see, the deaf will hear, the dead will live a-gain. _ The
-"F"A2 A A3 z A | "G"B2 B B3 z B | "Am"A2 A2 B2 B2 | "Esus"B4-"E"B3 ||
+"F"A2 A A3 z A | "G"B2 B B3 z B | "Am"c2 d2 e2 f2 | "Esus"e4-"E"e4 ||
 w: lame will leap, the dumb will speak the prais-es of the Lamb. _`,
     },
     {
@@ -179,8 +180,10 @@ w: lame will leap, the dumb will speak the prais-es of the Lamb. _`,
 M:4/4
 L:1/8
 K:Am
-z E | "Dm7"F3 E-E D C D- | D E3 z2 FF | "Esus"E6 F2 | "E"^G4 "Am"A4 |
-w: This sleep-ing _ child you’re hold- _ ing is the great _ I Am?
+"Dm7"A6 Bc | "G"B2 AG-G3 F | "C"E2 F2 "G/B"c2 B2 | "Am"A6 z E |
+w: know that your ba-by boy _ was heav-en’s per-fect Lamb? This
+"Dm7"F2 ED-D2 CD- | D E3 z2 EF | "Esus"E8 | "E"^G6 (GA) | "Am"A8 |
+w: sleep-ing child _ you’re hold- _ ing is the great “I _ _ Am”?
 "G"z8 | "Dm7"z8 | "E7sus"z4 "E7"z4 | "Am"z8 |
 "G"z8 | "Dm7"z8 | "Esus"z8 | "E"z8 |]`,
     },
