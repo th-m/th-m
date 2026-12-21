@@ -17,10 +17,11 @@ export function SectionTitle({ name, cue }: { name: string; cue?: string }) {
 // or a viewport change, so reading ahead doesn't fight the audio clock.
 function followLine(line: Element | null | undefined) {
   if (!line) return;
+  const dock = document.querySelector(".sb-dock")!;
   function reveal() {
     if (!line?.isConnected || window.matchMedia("print").matches) return;
     const top = document.querySelector(".sb-controls")!.getBoundingClientRect().bottom + 12;
-    const bottom = document.querySelector(".sb-dock")!.getBoundingClientRect().top - 12;
+    const bottom = dock.getBoundingClientRect().top - 12;
     const rect = line.getBoundingClientRect();
     const room = Math.max(0, bottom - top - rect.height);
     if (rect.top >= top && rect.bottom + Math.min(48, room * .15) <= bottom) return;
@@ -28,9 +29,14 @@ function followLine(line: Element | null | undefined) {
     const instant = Math.abs(delta) > bottom - top || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollBy({ top: delta, behavior: instant ? "instant" : "smooth" });
   }
-  reveal();
+  // The tempo controls can change the reading area during a held note.
+  const observer = new ResizeObserver(reveal);
+  observer.observe(dock, { box: "border-box" });
   window.addEventListener("resize", reveal);
-  return () => window.removeEventListener("resize", reveal);
+  return () => {
+    window.removeEventListener("resize", reveal);
+    observer.disconnect();
+  };
 }
 
 // Offsets omit bracketed chords. A word like "com[E7]posing" can cross

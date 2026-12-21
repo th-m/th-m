@@ -50,7 +50,8 @@ export class Instruments {
   private context = new AudioContext();
   private samples = new Map<string, Promise<AudioBuffer>>();
   private buses = { piano: this.context.createGain(), guitar: this.context.createGain(), instrumental: this.context.createGain() };
-  private playing = new Set<AudioBufferSourceNode>();
+  private playing = new Map<AudioBufferSourceNode, { start: number; schedule: (now: number) => void }>();
+  private refill?: (after: number) => void;
   private timer?: number;
   private version = 0;
   private origin = 0;
@@ -80,6 +81,26 @@ export class Instruments {
     return start + (length - phase < 1e-9 ? 0 : phase);
   }
 
+  // Anchor the new tempo to the same continuous beat. Keep sounding samples
+  // at their original pitch and replace only attacks queued for the future.
+  setUnit(unit: number) {
+    if (!(unit > 0 && Number.isFinite(unit)) || unit === this.unit) return;
+    const now = this.context.currentTime;
+    if (this.running) {
+      this.offset += Math.max(0, now - this.origin) / this.unit;
+      this.origin = Math.max(now, this.origin);
+    }
+    this.unit = unit;
+    if (!this.running) return;
+    for (const [source, note] of this.playing) {
+      if (note.start > now) {
+        source.stop();
+        this.playing.delete(source);
+      } else note.schedule(now);
+    }
+    this.refill?.(now < this.origin ? -Infinity : this.offset);
+  }
+
   mix(mode: Mode, accompaniment: boolean) {
     const at = this.context.currentTime;
     this.buses.piano.gain.setTargetAtTime(mode === "Melody" ? 3.8 : 0, at, .008);
@@ -107,8 +128,8 @@ export class Instruments {
     const time = (beat: number) => this.origin + (beat - this.offset + shift) * this.unit;
     const at = time(event.start);
     const start = Math.max(at, time(first), this.origin, ctx.currentTime);
-    const stop = time(Math.min(end, event.start + event.duration));
-    if (stop <= start) return;
+    const last = Math.min(end, event.start + event.duration);
+    if (time(last) <= start) return;
     const source = ctx.createBufferSource();
     const envelope = ctx.createGain();
     const rate = 2 ** ((event.midi - sampleKey(event).root) / 12);
@@ -116,28 +137,39 @@ export class Instruments {
     source.buffer = buffer;
     source.playbackRate.value = rate;
 
-    // Repeat a whole number of cycles of the decaying tail on long holds.
-    if ((stop - at) * rate > 2.6) {
-      const hz = 440 * 2 ** ((sampleKey(event).root - 69) / 12);
-      source.loop = true;
-      source.loopStart = 1.25;
-      source.loopEnd = 1.25 + Math.round(hz * .45) / hz;
-    }
-    const release = event.muted ? .02 : .075;
-    const held = event.muted ? Math.min(stop, start + .045) : stop;
-    // Fade the last note just inside the boundary to avoid a click or a
-    // release tail from the previous chord bleeding into the next pass.
-    const finish = this.loop ? Math.min(time(end), held + release) : held + release;
-    const sustain = Math.min(held, finish - Math.min(.008, (finish - start) / 2));
-    envelope.gain.setValueAtTime(0, start);
-    envelope.gain.linearRampToValueAtTime(volume, Math.min(start + .004, sustain));
-    envelope.gain.setValueAtTime(volume, sustain);
-    envelope.gain.exponentialRampToValueAtTime(.0001, finish);
+    let sustain = Infinity;
+    const schedule = (now?: number) => {
+      if (now !== undefined) {
+        if (now >= sustain) return;
+        envelope.gain.cancelScheduledValues(now);
+      }
+      const stop = time(last);
+      // Repeat a whole number of cycles of the decaying tail on long holds.
+      if ((stop - at) * rate > 2.6 && !source.loop) {
+        const hz = 440 * 2 ** ((sampleKey(event).root - 69) / 12);
+        source.loop = true;
+        source.loopStart = 1.25;
+        source.loopEnd = 1.25 + Math.round(hz * .45) / hz;
+      }
+      const tail = event.muted ? .02 : .075;
+      const held = event.muted ? Math.min(stop, start + .045) : stop;
+      // Fade the last note just inside the loop boundary.
+      const finish = this.loop ? Math.min(time(end), held + tail) : held + tail;
+      sustain = Math.min(held, finish - Math.min(.008, (finish - start) / 2));
+      if (now === undefined || now === start) envelope.gain.setValueAtTime(0, start);
+      if (now === undefined || now <= start + .004) {
+        envelope.gain.linearRampToValueAtTime(volume, Math.min(start + .004, sustain));
+      }
+      envelope.gain.setValueAtTime(volume, sustain);
+      envelope.gain.exponentialRampToValueAtTime(.0001, finish);
+      // Set up tail looping before seeking past the end of a sample.
+      if (now === undefined) source.start(start, (start - at) * rate);
+      source.stop(finish);
+    };
     source.connect(envelope).connect(this.buses[event.voice]);
     source.onended = () => this.playing.delete(source);
-    this.playing.add(source);
-    source.start(start, (start - at) * rate);
-    source.stop(finish);
+    this.playing.set(source, { start, schedule });
+    schedule();
   }
 
   async start(track: Track, from: number, end: number, loopStart?: number) {
@@ -161,6 +193,7 @@ export class Instruments {
     if (length) this.loop = { start: first, length };
     let i = 0;
     let pass = 0;
+    let cutoff = -Infinity;
     const fill = () => {
       const now = this.beat;
       const horizon = now + 1.5 / this.unit;
@@ -169,8 +202,10 @@ export class Instruments {
         pass = Math.floor((now - first) / length);
         i = 0;
       }
-      while (i < events.length && Math.max(first, events[i].start) + pass * length <= horizon) {
-        this.sound(events[i], buffers[i], first, end, pass * length);
+      while (i < events.length) {
+        const beat = Math.max(first, events[i].start) + pass * length;
+        if (beat > horizon) break;
+        if (beat > cutoff) this.sound(events[i], buffers[i], first, end, pass * length);
         i++;
         if (i === events.length && length) {
           pass++;
@@ -178,6 +213,13 @@ export class Instruments {
         }
       }
       if (i < events.length) this.timer = window.setTimeout(fill, 125);
+    };
+    this.refill = after => {
+      window.clearTimeout(this.timer);
+      cutoff = after;
+      pass = 0;
+      i = 0;
+      fill();
     };
     fill();
   }
@@ -187,8 +229,9 @@ export class Instruments {
     this.offset = this.position;
     this.loop = undefined;
     this.running = false;
+    this.refill = undefined;
     window.clearTimeout(this.timer);
-    for (const source of this.playing) source.stop();
+    for (const source of this.playing.keys()) source.stop();
     this.playing.clear();
   }
 

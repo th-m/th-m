@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import type { Practice } from "./usePractice";
 import type { Song } from "./types";
 
@@ -59,6 +60,38 @@ function LoopGuide({ player }: { player: Practice }) {
   </div>;
 }
 
+function Tempo({ player, bpm }: { player: Practice; bpm: number }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const { tempo, changeTempo } = player;
+  const speed = bpm * tempo / 100;
+  return <div className="sb-tempo" onKeyDown={event => {
+    if (open && event.key === "Escape") {
+      event.stopPropagation();
+      setOpen(false);
+      button.current?.focus({ preventScroll: true });
+    }
+  }}>
+    <button ref={button} type="button" className="sb-tempo-toggle" aria-expanded={open}
+      aria-controls="sb-tempo-settings" data-slow={tempo < 100} onClick={() => setOpen(!open)}>
+      Tempo <strong>{tempo}%</strong>
+    </button>
+    <div id="sb-tempo-settings" className="sb-tempo-settings" role="group" aria-label="Practice tempo" hidden={!open}>
+      <span aria-live="polite">{speed} BPM</span>
+      <button type="button" aria-label="Decrease tempo by 5 percentage points"
+        disabled={tempo === 50} onClick={() => changeTempo(tempo - 5)}>−</button>
+      <input type="range" aria-label="Practice tempo" min={50} max={100} step={1}
+        value={tempo} aria-valuetext={tempo + "%, " + speed + " BPM"}
+        style={{ backgroundSize: (tempo - 50) * 2 + "% 3px, 100% 100%" }}
+        onChange={event => changeTempo(Number(event.target.value))} />
+      <button type="button" aria-label="Increase tempo by 5 percentage points"
+        disabled={tempo === 100} onClick={() => changeTempo(tempo + 5)}>+</button>
+      <button type="button" aria-label="Reset to original tempo" title={"Original tempo · " + bpm + " BPM"}
+        disabled={tempo === 100} onClick={() => changeTempo(100)}>Reset</button>
+    </div>
+  </div>;
+}
+
 export function Dock({ player, song, drawer, toggleDrawer }: {
   player: Practice; song: Song; drawer: boolean; toggleDrawer: () => void;
 }) {
@@ -87,6 +120,7 @@ export function Dock({ player, song, drawer, toggleDrawer }: {
           onChange={e => player.seek(Number(e.target.value))} />
         <time>{display(duration)}</time>
       </div>
+      {source !== "YouTube" && <Tempo player={player} bpm={song.bpm} />}
       <button type="button" className="sb-loop-toggle" aria-label="Loop" disabled={!player.ready}
         aria-pressed={!!player.loop} title={player.loop ? "Exit loop" : "Loop a passage"}
         onClick={player.loop ? player.clearLoop : player.beginLoop}>

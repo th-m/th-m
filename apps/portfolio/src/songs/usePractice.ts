@@ -41,12 +41,14 @@ export function usePractice(song: Song, mounted: boolean) {
   const repeat = loop?.phase === "active" ? loop : undefined;
   const [tab, setTab] = useState(0);
   const [accompany, setAccompany] = useState(true);
+  const [tempo, setTempo] = useState(100);
   const [position, setPosition] = useState(0);
   const [error, setError] = useState("");
   const instrument = useRef<Instruments | null>(null);
   const request = useRef(0);
   const saved = useRef(new Map<number, number>());
-  const unit = secondsPerEighth(song);
+  const originalUnit = secondsPerEighth(song);
+  const unit = originalUnit / (tempo / 100);
   const chart = music?.chart;
   const whole: Passage = { name: "Full song", start: 0, end: chart?.duration ?? 0 };
   const range = repeat ? { name: "Practice loop", start: repeat.start, end: repeat.end }
@@ -176,6 +178,15 @@ export function usePractice(song: Song, mounted: boolean) {
     setAccompany(!accompany);
   }
 
+  // The loop, sheet and saved positions stay in beats. Only the audio
+  // clock and the player's readout convert them to practice seconds.
+  function changeTempo(percent: number) {
+    const next = Math.min(100, Math.max(50, percent));
+    if (isVideo || next === tempo || !Number.isFinite(next)) return;
+    instrument.current?.setUnit(originalUnit / (next / 100));
+    setTempo(next);
+  }
+
   function seek(seconds: number) {
     if (isVideo) return video.seek(seconds);
     const from = Math.max(selected.start, Math.min(selected.end - .001, selected.start + seconds / unit));
@@ -266,7 +277,7 @@ export function usePractice(song: Song, mounted: boolean) {
     duration: isVideo ? video.duration : (selected.end - selected.start) * unit,
     label: isVideo ? song.reference.artist : source === "Tabs" || status === "idle" ? selected.name : current?.name ?? selected.name,
     play, chooseSection, toggleGuitar, changeMode, seek, jump, chart, targets: music?.targets,
-    loop, beginLoop, clearLoop, unit,
+    loop, beginLoop, clearLoop, unit, tempo, changeTempo,
     toggle: () => isVideo ? (video.playing ? video.pause() : video.play()) : play(source),
   };
 }
