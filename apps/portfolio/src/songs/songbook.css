@@ -62,7 +62,7 @@
 
 .sb-page {
   width: min(1250px,94vw); --sb-top: 78px; --sb-transport-h: 78px; --sb-loop-h: 0px;
-  --sb-tempo-h: 0px;
+  --sb-tempo-h: 0px; --sb-controls-h: 72px;
   --sb-dock-h: calc(var(--sb-transport-h) + var(--sb-loop-h) + var(--sb-tempo-h) + env(safe-area-inset-bottom));
   padding: 100px 0 calc(var(--sb-dock-h) + 30px);
 }
@@ -70,27 +70,45 @@
   display: flex; align-items: center;
 }
 .sb-page button { cursor: pointer; }
-.sb-pager, .sb-controls { justify-content: space-between; }
+.sb-pager { justify-content: space-between; padding-bottom: 12px; }
 .sb-pager a { min-height: 40px; gap: 10px; padding-inline: 6px; }
 .sb-pager svg { color: var(--sb-gold); }
 .sb-pager a:first-child svg { transform: rotate(180deg); }
 .sb-pager a:hover, .sb-tools a:hover { color: var(--brand-highlight); }
 .sb-pager div span { order: 1; margin-inline: 12px; }
 .sb-pager div a:last-of-type { order: 2; }
-.sb-controls {
-  position: sticky; z-index: 22; top: var(--sb-top); min-height: 66px;
-  background: var(--brand-background); gap: 5px; padding-block: 6px 10px;
+@media screen {
+  .sb-controls {
+    position: sticky; z-index: 22; top: var(--sb-top); height: var(--sb-controls-h);
+    justify-content: space-between; gap: 12px; background: var(--sb-bg); border-bottom: 1px solid var(--sb-rule);
+    font-family: var(--font-sans);
+  }
+  .sb-tabs {
+    padding: 3px; gap: 3px; background: var(--brand-background); border: 1px solid var(--sb-rule);
+    border-radius: 9px;
+  }
+  .sb-tabs button {
+    border-radius: 6px; padding: 0 clamp(13px,2.65cqw,24px); min-height: 39px;
+    font: 620 14px/1.2 var(--font-sans); white-space: nowrap; color: var(--sb-muted);
+  }
+  .sb-tabs button:hover { color: var(--brand-ivory); background: var(--brand-surface-raised); }
+  .sb-tabs button[aria-selected=true] { color: var(--color-foreground-inverse); background: var(--sb-gold); }
+  .sb-tabs button:focus-visible, .sb-print:focus-visible { outline: 2px solid var(--color-info); outline-offset: 1px; }
+  .sb-controls dl { display: flex; align-items: center; text-align: center; }
+  .sb-controls dl div { padding-inline: clamp(10px,2.4cqw,20px); border-left: 1px solid var(--sb-line); }
+  .sb-controls dl div:first-child { padding-left: 0; border: 0; }
+  .sb-controls dl div:last-child { padding-right: 0; }
+  .sb-controls dt {
+    font: 500 clamp(10px,1.42cqw,12px)/1.5 var(--font-mono);
+    color: var(--sb-quiet); text-transform: uppercase; letter-spacing: .1em;
+  }
+  .sb-controls dd { font-size: clamp(15px,2.3cqw,18px); font-weight: 650; white-space: nowrap; }
+  .sb-print {
+    justify-content: center; flex: none; width: 40px; height: 40px;
+    border-radius: 6px; color: var(--sb-muted);
+  }
+  .sb-print:hover { color: var(--sb-gold); background: var(--brand-surface-raised); }
 }
-.sb-tabs { position: relative; min-width: 0; gap: clamp(6px,1.6vw,25px); overflow-x: auto; scrollbar-width: none; }
-.sb-tabs button {
-  font-size: 14px; font-weight: 550; color: var(--sb-muted); border-bottom: 2px solid transparent; padding: 13px 5px; white-space: nowrap;
-}
-.sb-tabs button[aria-selected=true] { color: var(--sb-gold); border-color: currentColor; }
-.sb-tabs button:hover { color: var(--brand-ivory); }
-.sb-tabs button:focus-visible { outline: 1px solid var(--sb-gold); outline-offset: -4px; }
-.sb-print { font-weight: 650; font-size: 13px; gap: 9px; padding: 11px 17px; border-radius: 6px; background: var(--brand-ivory); color: var(--color-foreground-inverse); }
-.sb-print:hover { background: var(--sb-gold); }
-.sb-print:disabled { opacity: .5; }
 .sb-page button:disabled { cursor: wait; opacity: .6; }
 .sb-view { display: grid; grid-template-columns: minmax(0,1fr) clamp(334px,28vw,368px); align-items: start; gap: 20px; }
 .sb-practice, .sb-action, .sb-guitar-toggle, .sb-tool-controls, .sb-tool-toggle, .sb-transport,
@@ -113,8 +131,8 @@
 /* Only the lower tools scroll. The single video stays in view while it plays. */
 @media screen {
   .sb-tools {
-    position: sticky; top: calc(var(--sb-top) + 66px);
-    max-height: calc(100dvh - var(--sb-top) - 138px - var(--sb-dock-h));
+    position: sticky; top: var(--sb-top);
+    max-height: calc(100dvh - var(--sb-top) - 84px - var(--sb-dock-h));
     display: flex; flex-direction: column; color-scheme: dark;
     background: var(--brand-surface); border: 1px solid var(--sb-rule);
   }
@@ -142,9 +160,7 @@
   .sb-tool-controls { gap: 7px; padding: 14px 14px 0; }
   .sb-tool-controls .sb-practice { padding: 0; flex-wrap: nowrap; flex: 1; min-width: 0; gap: 7px; }
   .sb-tool-controls select { min-width: 0; flex: 1; }
-  .sb-tools .sb-print { background: transparent; color: var(--sb-muted); padding: 10px; }
-  .sb-tools .sb-print:hover { color: var(--sb-gold); }
-  .sb-tools .sb-print span, .sb-tools .sb-heading { display: none; }
+  .sb-tools .sb-heading { display: none; }
   .sb-tools .sb-paper { padding: 0 16px; border: 0; }
   .sb-tools [data-tab=Tabs] .sb-print { position: absolute; right: 9px; top: 7px; }
   .sb-tools .sb-tuning { margin-right: 34px; }
@@ -153,7 +169,7 @@
   .sb-tools .sb-parts .sb-section::after { display: none; }
   .sb-credits { display: block; color: var(--sb-muted); border-top: 1px solid var(--sb-rule); padding: 13px 18px; font-size: 12px; }
   .sb-live-chord {
-    color: var(--sb-gold); margin-left: auto; margin-right: clamp(6px,1vw,16px);
+    color: var(--sb-gold); white-space: nowrap;
     font: 700 clamp(16px,2vw,21px)/1 var(--font-sans); letter-spacing: -.025em;
   }
   .sb-columns [aria-current=step] {
@@ -285,12 +301,7 @@
 }
 @media screen and (max-width: 680px) {
   .sb-page { width: 100%; --sb-top: 66px; padding-top: 72px; --sb-transport-h: 96px; }
-  .sb-controls, .sb-pager { padding-inline: 12px; }
-  .sb-controls { min-height: 50px; padding-block: 0 4px; }
-  .sb-tabs { gap: 14px; }
-  .sb-tabs button { font-size: 14px; padding: 12px 3px; }
-  .sb-print { padding: 10px; }
-  .sb-print span { display: none; }
+  .sb-pager { padding: 0 12px 8px; }
   .sb-transport { flex-wrap: wrap; align-content: center; height: 95px; gap: 0 9px; padding-top: 4px; }
   .sb-transport-play { width: 40px; height: 40px; }
   .sb-now div { gap: 6px; }
@@ -313,6 +324,27 @@
   .sb-transport:has(.sb-tempo) .sb-progress { width: calc(100% - 106px); gap: 6px; }
   .sb-tempo { order: 6; margin-left: auto; }
   .sb-tempo-toggle { flex-direction: row; gap: 5px; width: 96px; height: 36px; font-size: 12px; }
+}
+@media screen and (min-width: 375px) and (max-width: 540px) {
+  .sb-page { --sb-controls-h: 66px; }
+  .sb-controls { gap: 5px; margin-inline: -1cqw; }
+  .sb-tabs button { padding-inline: clamp(8px, 8vw - 22px, 15px); font-size: 12px; }
+  .sb-controls dl div { padding-inline: clamp(4px, 5vw - 15px, 10px); }
+  .sb-controls dt { font-size: 9px; }
+  .sb-controls dd { font-size: 13px; }
+  .sb-live-chord { font-size: 14px; }
+}
+@media screen and (max-width: 374px) {
+  .sb-page { --sb-controls-h: 108px; }
+  .sb-controls { flex-wrap: wrap; align-content: center; gap: 8px; }
+  .sb-tabs { width: 100%; }
+  .sb-tabs button { flex: 1; min-height: 38px; }
+  .sb-controls dl { flex: 1; justify-content: space-around; }
+  .sb-controls dl div { flex: 1; padding-inline: 5px; }
+  .sb-controls dl div:first-child { padding-left: 5px; }
+  .sb-controls dl div:last-child { padding-right: 5px; }
+  .sb-controls dd { font-size: 14px; }
+  .sb-live-chord { order: 1; }
 }
 @media screen and (max-width: 480px) {
   .sb-swap svg, .sb-loop-toggle svg { display: none; }
@@ -348,10 +380,9 @@
     display: grid; grid-template-columns: 42% 58%; grid-template-rows: auto 1fr;
   }
   .sb-tools .sb-listen:not([data-expanded=false]) iframe, .sb-page[data-video=true] .sb-listen iframe { width: 100%; height: 200px; }
-  .sb-tools:has(.sb-listen iframe) .sb-tool-body { grid-column: 2; grid-row: 1 / 3; max-height: calc(100dvh - var(--sb-dock-h)); }
+  .sb-tools:has(.sb-listen iframe) .sb-tool-head { grid-column: 2; grid-row: 1; }
+  .sb-tools:has(.sb-listen iframe) .sb-tool-body { grid-column: 2; grid-row: 2; }
   .sb-tools .sb-listen { grid-column: 1; }
-  .sb-tools:has(.sb-listen[data-expanded=true] iframe) .sb-tool-head,
-  .sb-page[data-video=true] .sb-tools .sb-tool-head { display: none; }
   .sb-tool-controls select { min-width: 0; }
   .sb-page[data-drawer=false][data-video=true] .sb-tools { display: block; width: 210px; }
   .sb-page[data-drawer=false][data-video=true] .sb-view { padding-right: 212px; }

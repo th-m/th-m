@@ -5,7 +5,9 @@
 @media screen {
   .sb-tool-head, .sb-guide-button, .sb-lesson, .sb-lesson-name, .sb-hints, .sb-resume,
   .sb-ramp, .sb-ramp label, .sb-ramp-actions { display: flex; align-items: center; }
-  .sb-tool-head { flex: none; justify-content: space-between; padding-right: 16px; gap: 6px; }
+  .sb-tool-head { flex: none; gap: 6px; padding-right: 5px; }
+  .sb-tool-head .sb-guide-button { margin-left: auto; }
+  .sb-tool-head .sb-print { color: var(--brand-ivory); }
   .sb-tool-head .sb-tools-title { padding-right: 0; font-size: 11px; }
   .sb-guide-button {
     color: var(--sb-gold); gap: 7px; min-height: 44px; font-size: 13px; font-weight: 600;
@@ -20,7 +22,7 @@
   .sb-feature[aria-pressed=true] { color: var(--sb-gold); }
   .sb-page .sb-tools .sb-tool-body { scroll-padding-block: 4px; }
   .sb-guidance {
-    position: sticky; z-index: 8; top: calc(var(--sb-top) + 66px);
+    position: sticky; z-index: 8; top: calc(var(--sb-top) + var(--sb-controls-h));
     background: var(--brand-surface-raised); font: 500 13px/1.35 var(--font-sans);
   }
   .sb-lesson, .sb-resume, .sb-hints { padding: 4px 12px; gap: 6px; }
@@ -100,7 +102,7 @@
   .sb-page .sb-loop-guide:has(.sb-expand-loop, small) time { display: none; }
 }
 @media screen and (max-width:680px) {
-  .sb-guidance { top: calc(var(--sb-top) + 50px); font-size: 12px; }
+  .sb-guidance { font-size: 12px; }
   .sb-lesson, .sb-resume { padding-inline: 9px; gap: 3px; }
   .sb-lesson-name { gap: 6px; }
   .sb-lesson-name span { font-size: 10px; }
@@ -115,7 +117,7 @@
   .sb-ramp-actions { gap: 4px; }
   .sb-ramp button { padding-inline: 6px; }
   .sb-ramp span { font-size: 11px; }
-  .sb-page .sb-tool-head { padding-right: 10px; }
+  .sb-page .sb-tool-head { gap: 3px; }
   .sb-page .sb-tool-head .sb-tools-title { padding-left: 10px; font-size: 10px; }
 }
 /* In landscape the lesson and transport need room for a line of music.

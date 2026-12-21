@@ -21,6 +21,7 @@ async function checkPrint(page: Page, name: "Chords" | "Rhythm") {
   await expect(paper).toHaveAttribute("data-tab", name);
   await expect(paper).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(paper.locator(".sb-heading")).toBeVisible();
+  await expect(paper.locator(".sb-heading dl")).toBeVisible();
   await expect(page.locator(".sb-page :is(button,iframe,footer,.sb-practice,.sb-dock):visible")).toHaveCount(0);
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
   expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g), name).toHaveLength(1);
@@ -42,7 +43,7 @@ test("all twelve songs have compact chords, playable practice tools and printabl
       await expect(page.getByRole("tab")).toHaveCount(2);
       await expect(tab(page, "Chords")).toHaveAttribute("aria-selected", "true");
       await expect(panel.locator(".sb-line b").first()).toBeVisible();
-      await expect(panel.locator(".sb-paper")).toHaveCSS("color-scheme", "dark");
+      await expect(page.locator("article.sb-paper")).toHaveCSS("color-scheme", "dark");
       await expect(page.locator(".sb-page iframe")).toHaveCount(0);
       await expect(button(page, "Start playback")).toBeEnabled();
       await page.evaluate(() => document.fonts.ready);
@@ -56,10 +57,10 @@ test("all twelve songs have compact chords, playable practice tools and printabl
       await tab(page, "Sheet Music").click();
       await expect(panel).toHaveAccessibleName("Sheet Music");
       await expect(panel.locator(".sb-staff g.abcjs-note").first()).toBeVisible();
-      await expect(button(page, "Print Sheet Music")).toBeEnabled();
       await button(page, "Play melody").click();
       await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.05);
       await drawer(page, true);
+      await expect(button(page, "Print Sheet Music")).toBeEnabled();
       await button(page, "Rhythm").click();
       await expect(page.locator(".sb-patterns svg").first()).toBeVisible();
       await button(page, "Play rhythm").click();
@@ -637,4 +638,36 @@ test("the second refrain stays selected across hints, sheet seeks and a tab inte
   await button(page, "Show all").click();
   await expect(start).toHaveAttribute("data-loop", "start");
   await expect(end).toHaveAttribute("data-loop", "end");
+});
+
+test("song details share the view switch and the tools header prints the selected sheet", async ({ page }) => {
+  await page.goto("/songs/hallelujah");
+  await expect(position(page)).toBeEnabled();
+  const controls = page.locator("article.sb-paper .sb-controls");
+  const views = controls.getByRole("tablist");
+  await expect(views.getByRole("tab")).toHaveText(["Chords", "Sheet Music"]);
+  await expect(controls.locator("dt")).toHaveText(["Key", "Capo", "Time", "Tempo"]);
+  await expect(controls.locator("dl")).toBeVisible();
+  await expect(controls.locator(".sb-print")).toHaveCount(0);
+  const tabs = (await views.boundingBox())!;
+  const details = (await controls.locator("dl").boundingBox())!;
+  expect(Math.abs(tabs.y + tabs.height / 2 - details.y - details.height / 2)).toBeLessThan(5);
+  expect(tabs.x + tabs.width).toBeLessThanOrEqual(details.x);
+  expect(details.x + details.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  await page.evaluate(() => { window.print = () => {}; });
+  for (const name of ["Chords", "Sheet Music"]) {
+    const view = tab(page, name);
+    await view.click();
+    await expect(view).toHaveAttribute("aria-controls", "sb-panel");
+    await expect(page.getByRole("tabpanel")).toHaveAccessibleName(name);
+    await drawer(page, true);
+    const print = page.locator(".sb-tool-head").getByRole("button", { name: "Print " + name, exact: true });
+    await expect(print.locator("svg")).toBeVisible();
+    expect((await print.innerText()).trim()).toBe("");
+    await print.click();
+    await expect(page.locator(".sb-page")).toHaveAttribute("data-print", name);
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await drawer(page, false);
+  }
 });

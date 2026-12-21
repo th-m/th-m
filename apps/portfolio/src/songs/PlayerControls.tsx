@@ -10,11 +10,11 @@ export function PlayIcon({ pause }: { pause: boolean }) {
 }
 
 export function PrintButton({ name, print, disabled }: { name: string; print: () => void; disabled?: boolean }) {
-  return <button className="sb-print" aria-label={"Print " + name} type="button" disabled={disabled} onClick={print}>
+  const label = "Print " + name;
+  return <button className="sb-print" aria-label={label} title={label} type="button" disabled={disabled} onClick={print}>
     <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
       <path d="M6 8V3h12v5M6 17H3a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M6 14h12v7H6zM17 11h2"/>
     </svg>
-    <span>Print</span>
   </button>;
 }
 

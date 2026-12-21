@@ -95,16 +95,14 @@
 .sb-bars div:has(b:nth-child(6)) { grid-column: span 3; }
 .sb-rhythm section p { color: var(--sb-quiet); font-style: italic; }
 @media screen {
+  .sb-paper .sb-heading { padding-bottom: 5px; border-bottom: 0; }
+  .sb-heading dl { display: none; }
   @container (max-width: 595px) {
-    .sb-heading { flex-wrap: wrap; gap: 12px; padding-block: 9px 18px; }
+    .sb-heading { gap: 12px; padding-top: 9px; }
     .sb-heading > div { flex: 1; }
     .sb-heading :is(h1,h2) { font-size: clamp(27px,8cqw,40px); }
     .sb-star { width: 40px; }
-    .sb-heading p { font-size: 14px; }
-    .sb-heading dl { width: 100%; margin-top: 6px; }
-    .sb-heading dl div { flex: 1; }
-    .sb-heading dt { font-size: 10px; }
-    .sb-heading dd { font-size: 16px; }
+    .sb-heading p { font-size: 14px; line-height: 1.4; }
     .sb-columns { display: block; margin: 24px 0; font-size: clamp(17px,5.1cqw,21px); }
     .sb-columns::before { content: none; }
     .sb-columns > div { gap: 25px; margin-bottom: 25px; }
@@ -130,7 +128,7 @@
   .sb-pager, .sb-controls, .sb-paper footer, .sb-dock, .sb-action, .sb-practice, .sb-print,
   .sb-tools-title, .sb-tool-toggle, .sb-credits, .sb-player-info, .sb-listen, .sb-tool-controls,
   .sb-page:not([data-print=Rhythm],[data-print=Tabs]) .sb-tools,
-  .sb-page:is([data-print=Rhythm],[data-print=Tabs]) #sb-panel,
+  .sb-page:is([data-print=Rhythm],[data-print=Tabs]) article.sb-paper,
   .sb-page[data-print=Rhythm] #sb-tool-Tabs, .sb-page[data-print=Tabs] #sb-tool-Rhythm { display: none !important; }
   body:has(.sb-page) :is(.site-layout,.site-body), body .sb-page, body .sb-page .sb-view {
     display: block; width: 100%; min-height: 0; padding: 0; margin: 0;

@@ -14,6 +14,17 @@ import type { Song } from "./types";
 const tabs = ["Chords", "Sheet Music"] as const;
 type Tab = typeof tabs[number];
 
+function SongDetails({ song }: { song: Song }) {
+  return (
+    <dl>
+      <div><dt>Key</dt><dd>{song.key}</dd></div>
+      {song.capo > 0 && <div><dt>Capo</dt><dd>{song.capo}</dd></div>}
+      <div><dt>Time</dt><dd>{song.meter}</dd></div>
+      <div><dt>Tempo</dt><dd>{song.pulse ?? "♩"} = {song.bpm}</dd></div>
+    </dl>
+  );
+}
+
 function Heading({ song, printOnly }: { song: Song; printOnly?: boolean }) {
   return (
     <header className="sb-heading">
@@ -22,12 +33,7 @@ function Heading({ song, printOnly }: { song: Song; printOnly?: boolean }) {
         {printOnly ? <h2>{song.title}</h2> : <h1>{song.title}</h1>}
         <p>{song.credit}</p>
       </div>
-      <dl>
-        <div><dt>Key</dt><dd>{song.key}</dd></div>
-        {song.capo > 0 && <div><dt>Capo</dt><dd>{song.capo}</dd></div>}
-        <div><dt>Time</dt><dd>{song.meter}</dd></div>
-        <div><dt>Tempo</dt><dd>{song.pulse ?? "♩"} = {song.bpm}</dd></div>
-      </dl>
+      <SongDetails song={song} />
     </header>
   );
 }
@@ -126,45 +132,45 @@ export function SongPage({ index }: { index: number }) {
           <span>{trackNumber(index)} / {songs.length}</span>
         </div>
       </nav>
-      <div className="sb-controls">
-        <div role="tablist" aria-label="Song views" className="sb-tabs">
-          {tabs.map((name, i) => (
-            <button key={name} type="button" id={`sb-tab-${i}`} aria-selected={tab === name}
-              role="tab" aria-controls="sb-panel" tabIndex={tab === name ? 0 : -1}
-              onClick={() => select(name)}
-              onKeyDown={(event) => {
-                const to = { ArrowRight: i+1, ArrowLeft: i-1, Home: 0, End: tabs.length-1 }[event.key];
-                if (to === undefined) return;
-                event.preventDefault();
-                const next = (to + tabs.length) % tabs.length;
-                select(tabs[next]);
-                document.getElementById(`sb-tab-${next}`)?.focus({ preventScroll: true });
-              }}>
-              {name}
-            </button>
-          ))}
-        </div>
-        {player.chord && (!mask || mask.chords.has(player.chordStart!)) &&
-          <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
-          data-seek={player.chordStart} role="button" aria-label={"Jump to current chord " + player.chord}>
-          {player.chord}
-        </span>}
-        <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />
-      </div>
       <div className="sb-view">
-        <div role="tabpanel" id="sb-panel" aria-labelledby={`sb-tab-${tabs.indexOf(tab)}`}>
+        <article className="sb-paper" data-tab={tab}>
+          <Heading song={song} />
+          <div className="sb-controls">
+            <div role="tablist" aria-label="Song views" className="sb-tabs">
+              {tabs.map((name, i) => (
+                <button key={name} type="button" id={`sb-tab-${i}`} aria-selected={tab === name}
+                  role="tab" aria-controls="sb-panel" tabIndex={tab === name ? 0 : -1}
+                  onClick={() => select(name)}
+                  onKeyDown={(event) => {
+                    const to = { ArrowRight: i+1, ArrowLeft: i-1, Home: 0, End: tabs.length-1 }[event.key];
+                    if (to === undefined) return;
+                    event.preventDefault();
+                    const next = (to + tabs.length) % tabs.length;
+                    select(tabs[next]);
+                    document.getElementById(`sb-tab-${next}`)?.focus({ preventScroll: true });
+                  }}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            {player.chord && (!mask || mask.chords.has(player.chordStart!)) &&
+              <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
+                data-seek={player.chordStart} role="button" aria-label={"Jump to current chord " + player.chord}>
+                {player.chord}
+              </span>}
+            <SongDetails song={song} />
+          </div>
           <Guidance lesson={lesson} player={player} song={song} />
-          <article className="sb-paper" data-tab={tab}>
-            <Heading song={song} />
+          <div role="tabpanel" id="sb-panel" aria-labelledby={`sb-tab-${tabs.indexOf(tab)}`}>
             {tab === "Chords" ? <Chords song={song} row={player.row} word={player.word} change={player.change}
               targets={player.targets?.lines} shape={player.chord} playing={player.playing} mask={mask} /> : <>
               <PlayPart player={player} mode="Melody"/>
               <Score song={song} onReady={setReady} note={player.note} playing={player.playing}
                 melody={player.source === "Melody"} chart={player.chart} mask={mask} />
             </>}
-            <footer><span>th-m.dev/songs/{song.slug}</span><span>{tab}</span></footer>
-          </article>
-        </div>
+          </div>
+          <footer><span>th-m.dev/songs/{song.slug}</span><span>{tab}</span></footer>
+        </article>
         <aside id="sb-tools" className="sb-tools" aria-label="Practice tools">
           <div className="sb-tool-head">
             <h2 className="sb-tools-title">Practice tools</h2>
@@ -173,6 +179,7 @@ export function SongPage({ index }: { index: number }) {
               <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor"
                 strokeWidth="1.5"><path d={lesson.step ? "m4 4 8 8m0-8-8 8" : "M2 8h12m-5-5 5 5-5 5"} /></svg>
             </button>
+            <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />
           </div>
           <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
           <div id="sb-tool-Listen" className="sb-listen" data-expanded={open.Listen} data-ready={video.ready}>
