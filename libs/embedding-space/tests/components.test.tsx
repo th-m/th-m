@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EmbeddingSpaceVisualization } from "../src";
 import { EmbeddingCompositionExplorer } from "../src/composition";
@@ -73,6 +74,15 @@ afterEach(() => {
 });
 
 describe("EmbeddingSpaceVisualization", () => {
+  it("prerenders the same SVG point titles that React hydrates", () => {
+    const page = document.createElement("div");
+    page.innerHTML = renderToString(<EmbeddingSpaceVisualization />);
+    const titles = (root: Element) => Array.from(root.querySelectorAll(".embedding-space__point title"), t => t.textContent);
+    const { container } = render(<EmbeddingSpaceVisualization />);
+    expect(titles(page)).toContain("king · Ġking");
+    expect(titles(page)).toEqual(titles(container));
+  });
+
   it("provides accessible map, selection, metadata, and non-visual summary", () => {
     const { container } = render(<EmbeddingSpaceVisualization />);
     expect(screen.getByRole("heading", { level: 1, name: "Meaning has neighborhoods, not addresses." })).toBeInTheDocument();

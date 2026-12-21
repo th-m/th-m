@@ -2,6 +2,8 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const $=id=>document.getElementById(id),canvas=$('stage'),film=$('film'),pi=Math.PI,tau=pi*2
+const preview=window.self!==window.top && window.name==='project-preview-santa-orbit'
+document.documentElement.classList.toggle('preview',preview)
 const render=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
 render.setPixelRatio(Math.min(devicePixelRatio,2))
 render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.08
@@ -134,7 +136,7 @@ $('flip').onclick=()=>{goal.y+=pi;goal.x=0}
 let paths={Wiring:'M4 3v6a4 4 0 0 0 4 4h8a4 4 0 0 1 4 4v4M10 3v3a2 2 0 0 0 2 2h6M2 3h4M8 3h4M18 6v4M18 21h4',Front:'M12 3a9 9 0 1 0 .01 0M12 6l1.5 4.5L18 12l-4.5 1.5L12 18l-1.5-4.5L6 12l4.5-1.5Z',Side:'M9 4h6q2 0 2 2v12q0 2-2 2H9q-2 0-2-2V6Q7 4 9 4ZM11 4v16',Back:'M12 3a9 9 0 1 0 .01 0M8 10v4M12 8v8M16 10v4',Inside:'M3 7l9-4 9 4-9 4ZM3 12l9 4 9-4M3 17l9 4 9-4',Exploded:'M2 6l5-3v15l-5 3ZM10 6l5-3v15l-5 3ZM18 6l4-3v15l-4 3Z',minus:'M5 12h14',plus:'M5 12h14M12 5v14',home:'M4 10a8 8 0 1 1 1 7M4 4v6h6',full:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',pause:'M8 5v14M16 5v14',resume:'M7 4l12 8-12 8Z'}
 let icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 let trayHint='',mode='Front',angle=.0,tilt=.0,zoom=1,spread=0,open=0,w,h,drag=null,goal={x:0,y:0,z:1,s:0,o:0},nav=document.querySelector('nav')
-function message(){ $('hint').textContent=mode==='Front'&&!face.visible?'8 diamond seats  ·  0.8 mm deep  ·  Flush stars, runes, rings and ticks':mode==='Back'?(inlays.visible?'10 stars  ·  1 snowflake  ·  Flush gold ring':'0.8 mm recesses  ·  1.4 mm backing'):mode==='Wiring'?'Illustrative routing · Colors do not indicate polarity':mode==='Inside'?trayHint:mode==='Side'?'84 mm diameter  ·  32.4 mm deep':mode==='Exploded'?'Rear screws · Cover · Carrier · Display · Housing with captured nuts':w<660?'Drag to rotate  ·  Pinch to zoom':'Drag to rotate   ·   Scroll to zoom'}
+function message(){ $('hint').textContent=mode==='Front'&&!face.visible?'8 diamond seats  ·  0.8 mm deep  ·  Flush stars, runes, rings and ticks':mode==='Back'?(inlays.visible?'10 stars  ·  1 snowflake  ·  Flush gold ring':'0.8 mm recesses  ·  1.4 mm backing'):mode==='Wiring'?'Illustrative routing · Colors do not indicate polarity':mode==='Inside'?trayHint:mode==='Side'?'84 mm diameter  ·  32.4 mm deep':mode==='Exploded'?'Rear screws · Cover · Carrier · Display · Housing with captured nuts':preview&&!document.fullscreenElement?'Drag to rotate':w<660?'Drag to rotate  ·  Pinch to zoom':'Drag to rotate   ·   Scroll to zoom'}
 function inserts(visible){
  inlays.visible=visible;face.visible=visible
  $('seated').setAttribute('aria-pressed',String(visible))
@@ -181,7 +183,10 @@ $('close').onclick=()=>spec(false);$('specBtn').title='Dimensions';$('specBtn').
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('hint').textContent='Full screen is unavailable here. Open in Safari or Chrome.'}}
 function playIcon(){ $('play').innerHTML=icon(film.paused?'resume':'pause');$('play').title=film.paused?'Play animation':'Pause animation'}
 film.onplay=film.onpause=playIcon;playIcon();$('play').onclick=()=>film.paused?film.play():film.pause()
-canvas.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0016))}
+canvas.onwheel=e=>{
+ if(preview&&!document.fullscreenElement)return
+ e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0016))
+}
 let pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);spec(false)}
 canvas.onpointermove=e=>{let old=pts.get(e.pointerId);if(!old)return
@@ -213,9 +218,12 @@ function fromHash(){
  if(v==='#recesses'||v==='#front-seats')inserts(false);if(v==='#hardware')fasteners()
 }
 fromHash();angle=goal.y;tilt=goal.x;zoom=goal.z;open=goal.o;window.addEventListener('hashchange',fromHash)
-let last=0
+let last=0, visible=true
+if(preview) new IntersectionObserver(([entry])=>{
+ visible=entry.isIntersecting
+}).observe(canvas)
 function frame(t){
- requestAnimationFrame(frame);if(t-last<15)return
+ requestAnimationFrame(frame);if(!visible||t-last<15)return
  let f=1-Math.exp(-Math.min(t-last,90)*(pts.size?.032:.011));last=t
  angle+=(goal.y-angle)*f;tilt+=(goal.x-tilt)*f;zoom+=(goal.z-zoom)*f;spread+=(goal.s-spread)*f;open+=(goal.o-open)*f
  if(film.readyState>=2&&glass.map!==movie){glass.map=movie;glass.needsUpdate=true}

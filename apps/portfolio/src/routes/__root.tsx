@@ -1,4 +1,4 @@
-import { HeadContent, Link, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useHydrated } from "@tanstack/react-router";
 import { thomDesignTokens } from "@th-m/design-theme";
 import interCss from "@fontsource-variable/inter/wght.css?url";
 import interItalicCss from "@fontsource-variable/inter/wght-italic.css?url";
@@ -38,12 +38,13 @@ export const Route = createRootRoute({
 });
 
 function RootLayout() {
+  const preview = useHydrated() && window.self !== window.top && window.name.startsWith("project-preview-");
   return (
     <ToolDrawerProvider>
-      <Layout>
+      <Layout preview={preview}>
         <Outlet />
       </Layout>
-      <ToolDrawer />
+      {!preview && <ToolDrawer />}
     </ToolDrawerProvider>
   );
 }

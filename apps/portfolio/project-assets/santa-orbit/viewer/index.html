@@ -45,6 +45,12 @@ dl{margin:10px 0;font-size:12px}dt,dd{padding:9px 0;border-bottom:1px solid #adc
 @media(max-width:840px){#inlays{top:13%;left:2.5%;transform:none}}
 @media(max-height:640px),(max-width:640px){#inlays{top:70px;left:2.5%;transform:none}#inlays button{height:27px;font-size:11px;padding:0 8px}}
 @media(max-width:640px) and (max-height:640px){#inlays{top:60px}}
+.preview:not(:fullscreen) #stage{touch-action:pan-y}
+@media(max-width:660px){
+ .preview:not(:fullscreen) .brand{display:none}
+ .preview:not(:fullscreen) header{justify-content:flex-end;top:10px}
+ .preview:not(:fullscreen) #inlays{top:10px;left:3%;transform:none;flex-direction:column}
+}
 </style><link rel="stylesheet" href="hardware.css"></head>
 <body><main>
 <canvas id="sky"></canvas><canvas id="stage" aria-label="Interactive celestial compass ornament. Drag to turn, scroll to zoom."></canvas>

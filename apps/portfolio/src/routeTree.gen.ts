@@ -20,6 +20,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as RelationshipGraphRouteImport } from './routes/relationship-graph'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as SpaShellRouteImport } from './routes/spa-shell'
+import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as SongsIndexRouteImport } from './routes/songs.index'
 import { Route as SongsSlugRouteImport } from './routes/songs.$slug'
 import { Route as WritingIndexRouteImport } from './routes/writing.index'
@@ -80,6 +81,11 @@ const SpaShellRoute = SpaShellRouteImport.update({
   path: '/spa-shell',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SongsIndexRoute = SongsIndexRouteImport.update({
   id: '/songs/',
   path: '/songs/',
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/spa-shell': typeof SpaShellRoute
   '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
+  '/projects/': typeof ProjectsIndexRoute
   '/songs/': typeof SongsIndexRoute
   '/writing/': typeof WritingIndexRoute
 }
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/spa-shell': typeof SpaShellRoute
   '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
+  '/projects': typeof ProjectsIndexRoute
   '/songs': typeof SongsIndexRoute
   '/writing': typeof WritingIndexRoute
 }
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/spa-shell': typeof SpaShellRoute
   '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
+  '/projects/': typeof ProjectsIndexRoute
   '/songs/': typeof SongsIndexRoute
   '/writing/': typeof WritingIndexRoute
 }
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/spa-shell'
     | '/songs/$slug'
     | '/writing/$slug'
+    | '/projects/'
     | '/songs/'
     | '/writing/'
   fileRoutesByTo: FileRoutesByTo
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/spa-shell'
     | '/songs/$slug'
     | '/writing/$slug'
+    | '/projects'
     | '/songs'
     | '/writing'
   id:
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/spa-shell'
     | '/songs/$slug'
     | '/writing/$slug'
+    | '/projects/'
     | '/songs/'
     | '/writing/'
   fileRoutesById: FileRoutesById
@@ -221,6 +233,7 @@ export interface RootRouteChildren {
   SpaShellRoute: typeof SpaShellRoute
   SongsSlugRoute: typeof SongsSlugRoute
   WritingSlugRoute: typeof WritingSlugRoute
+  ProjectsIndexRoute: typeof ProjectsIndexRoute
   SongsIndexRoute: typeof SongsIndexRoute
   WritingIndexRoute: typeof WritingIndexRoute
 }
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpaShellRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/': {
+      id: '/projects/'
+      path: '/projects'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof ProjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/songs/': {
       id: '/songs/'
       path: '/songs'
@@ -349,6 +369,7 @@ const rootRouteChildren: RootRouteChildren = {
   SpaShellRoute: SpaShellRoute,
   SongsSlugRoute: SongsSlugRoute,
   WritingSlugRoute: WritingSlugRoute,
+  ProjectsIndexRoute: ProjectsIndexRoute,
   SongsIndexRoute: SongsIndexRoute,
   WritingIndexRoute: WritingIndexRoute,
 }

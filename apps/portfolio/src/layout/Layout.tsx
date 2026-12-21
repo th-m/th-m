@@ -2,13 +2,13 @@ import { Body } from "./Body";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export function Layout({ children, preview = false }: { children: React.ReactNode; preview?: boolean }) {
   return (
-    <div className="site-layout" id="top">
-      <a className="skip-link" href="#main">Skip to content</a>
-      <Header />
+    <div className={preview ? "site-preview" : "site-layout"} id="top">
+      {!preview && <a className="skip-link" href="#main">Skip to content</a>}
+      {!preview && <Header />}
       <Body>{children}</Body>
-      <Footer />
+      {!preview && <Footer />}
     </div>
   );
 }

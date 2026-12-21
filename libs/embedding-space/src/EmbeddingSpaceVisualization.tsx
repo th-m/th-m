@@ -343,7 +343,7 @@ function EmbeddingAtlas({
                     onClick={() => selectPoint(point.id)}
                     onKeyDown={(event) => onPointKeyDown(event, point)}
                   >
-                    <title>{point.label} · {point.tokenPieces.join(" + ")}</title>
+                    <title>{`${point.label} · ${point.tokenPieces.join(" + ")}`}</title>
                     {isSelected ? <circle cx={position.x} cy={position.y} r="17" className="embedding-space__selection-ring" /> : null}
                     <PointMark point={point} x={position.x} y={position.y} selected={isSelected} />
                     {isNeighbor ? <circle cx={position.x} cy={position.y} r="11" className="embedding-space__neighbor-ring" /> : null}

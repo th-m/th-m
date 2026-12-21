@@ -16,6 +16,7 @@ export function Header() {
       </Link>
       <nav aria-label="Primary navigation">
         <Link to="/writing">Writings</Link>
+        <Link to="/projects">Projects</Link>
         <Link to="/songs">Songs</Link>
         <ToolsTrigger placement="header" />
       </nav>

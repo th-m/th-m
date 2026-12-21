@@ -713,8 +713,9 @@ test("keeps one shared header and footer while route content changes", async ({ 
   await expect(header).toHaveCount(1);
   await expect(footer).toHaveCount(1);
   await expect(header.getByText("th-m.codes", { exact: true })).toHaveCount(0);
-  await expect(navigation.getByRole("link")).toHaveCount(2);
+  await expect(navigation.getByRole("link")).toHaveCount(3);
   await expect(navigation.getByRole("link", { name: "Writings", exact: true })).toHaveAttribute("href", "/writing");
+  await expect(navigation.getByRole("link", { name: "Projects", exact: true })).toHaveAttribute("href", "/projects");
   await expect(navigation.getByRole("link", { name: "Songs", exact: true })).toHaveAttribute("href", "/songs");
   await expect(navigation.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
   await expect(navigation.getByRole("link", { name: "Brand", exact: true })).toHaveCount(0);

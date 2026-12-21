@@ -32,6 +32,12 @@ await requireHtml("embedding-space/index.html", "Meaning has neighborhoods, not 
 await requireHtml("llm-visualization/index.html", "Inside a language model");
 await requireHtml("laws/index.html", "Laws for making systems legible.");
 await requireHtml("resume/index.html", "Architecture is useful when it changes what a team can do.");
+const gallery = await (await requireFile("projects/index.html")).text();
+for (const href of ["/projects/santa-orbit/", "/songs", "/embedding-space", "/llm-visualization", "/relationship-graph"]) {
+  if (!gallery.includes(`src="${href}"`) || !gallery.includes(`href="${href}"`)) {
+    throw new Error(`Missing preview or direct link for ${href}`);
+  }
+}
 await requireHtml("projects/santa-orbit/index.html", "<h1>Santa Orbit</h1>");
 const orbitFiles = await readdir(publicFile("projects/santa-orbit"));
 if (orbitFiles.length !== 1 || orbitFiles[0] !== "index.html" || (await readdir(clientRoot)).includes("project-assets")) {

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mdx from "@mdx-js/rollup";
@@ -10,10 +10,26 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import type { PreviewServer, ViteDevServer } from "vite";
 
+// Discover only published entry points. Keep the HTML (including embedded
+// media) out of the gallery's JavaScript bundle.
+const projectsRoot = fileURLToPath(new URL("./public/projects/", import.meta.url));
+const projectPages = readdirSync(projectsRoot, { withFileTypes: true }).flatMap(entry => {
+  if (entry.isDirectory() && existsSync(resolve(projectsRoot, entry.name, "index.html"))) {
+    return [`/projects/${encodeURIComponent(entry.name)}/`];
+  }
+  return entry.isFile() && entry.name.endsWith(".html") && entry.name !== "index.html"
+    ? [`/projects/${encodeURIComponent(entry.name)}`] : [];
+}).sort();
+
 // Serve the static directory index before TanStack's local SSR fallback.
 function projectIndex(server: ViteDevServer | PreviewServer) {
   server.middlewares.use((request, _response, next) => {
-    request.url = request.url?.replace(/^\/projects\/santa-orbit\/?(?=\?|$)/, "/projects/santa-orbit/index.html");
+    const url = request.url ?? "";
+    const path = url.split("?")[0];
+    if (path.startsWith("/projects/")) {
+      const directory = path.endsWith("/") ? path : `${path}/`;
+      if (projectPages.includes(directory)) request.url = directory + "index.html" + url.slice(path.length);
+    }
     next();
   });
 }
@@ -50,6 +66,7 @@ function publishedPages() {
     { path: "/llm-visualization", prerender: { enabled: true, outputPath: "/llm-visualization/index.html" } },
     { path: "/laws", prerender: { enabled: true, outputPath: "/laws/index.html" } },
     { path: "/login", prerender: { enabled: true, outputPath: "/login/index.html" } },
+    { path: "/projects", prerender: { enabled: true, outputPath: "/projects/index.html" } },
     { path: "/relationship-graph", prerender: { enabled: true, outputPath: "/relationship-graph/index.html" } },
     { path: "/resume", prerender: { enabled: true, outputPath: "/resume/index.html" } },
     { path: "/songs", prerender: { enabled: true, outputPath: "/songs/index.html" } },
@@ -69,6 +86,7 @@ export default defineConfig(({ mode }) => {
   const mdxPlugin = { enforce: "pre" as const, ...mdx({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] }) };
   const reactPlugin = react({ include: /\.(?:js|jsx|mdx|ts|tsx)$/ });
   return {
+    define: { __PROJECT_PAGES__: JSON.stringify(projectPages) },
     resolve: {
       tsconfigPaths: true,
       dedupe: ["react", "react-dom", "three"],
