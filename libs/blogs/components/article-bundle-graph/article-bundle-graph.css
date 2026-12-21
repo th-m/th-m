@@ -92,6 +92,10 @@
 .home-graph__node--hub { border-color: var(--color-border-strong); }
 .home-graph__node--hub .home-graph__node-title { font-size: 24px; }
 
+/* The homepage has no surrounding article column to explain a scrollable
+   figure. Fit its connected graph to the phone's available width. */
+.home-graph:not(.home-graph--article) .home-graph__frame { min-width: 0; }
+
 .article-outline__content .home-graph--article {
   width: 100%;
   margin: 2.25em 0;
@@ -127,4 +131,12 @@
   .home-graph__node-cta { margin-top: auto; letter-spacing: .04em; }
   .home-graph__node-graphic .ai-factory-series-map__pair,
   .home-graph__node-graphic .ai-factory-series-map__flywheel { height: 72px; }
+}
+@container article-bundle (max-width: 400px) {
+  .home-graph:not(.home-graph--article) .home-graph__node-link { padding: 6px; gap: 6px; }
+  .home-graph:not(.home-graph--article) .home-graph__node-meta { flex-wrap: wrap; }
+  .home-graph:not(.home-graph--article) .home-graph__node-title { font-size: clamp(12px, 3.8cqw, 14px); overflow-wrap: anywhere; }
+  .home-graph:not(.home-graph--article) .home-graph__node--hub .home-graph__node-title { font-size: clamp(15px, 4.8cqw, 18px); }
+  .home-graph:not(.home-graph--article) .home-graph__node-graphic .ai-factory-series-map__pair,
+  .home-graph:not(.home-graph--article) .home-graph__node-graphic .ai-factory-series-map__flywheel { height: 60px; }
 }

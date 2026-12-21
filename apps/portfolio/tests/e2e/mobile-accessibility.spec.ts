@@ -46,12 +46,19 @@ test.describe("mobile accessibility and reflow", () => {
 
     const nodes = page.locator(".home-graph__node");
     await expect(nodes).toHaveCount(6);
-    for (const bounds of await nodes.evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().toJSON()),
-    )) {
-      expect(bounds.left).toBeGreaterThanOrEqual(0);
-      expect(bounds.right).toBeLessThanOrEqual(390);
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const bounds of await nodes.evaluateAll((elements) =>
+        elements.map((element) => element.getBoundingClientRect().toJSON()),
+      )) {
+        expect(bounds.left).toBeGreaterThanOrEqual(0);
+        expect(bounds.right).toBeLessThanOrEqual(width);
+      }
+      const graph = page.locator(".home-graph__viewport");
+      expect(await graph.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(graph.locator(".home-graph__edge")).toHaveCount(5);
     }
+    await page.setViewportSize({ width: 390, height: 844 });
 
     const tools = page.locator(".site-header-tools");
     await expect(tools).toBeVisible();
