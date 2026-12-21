@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Change, Row, Word } from "./follow";
 import type { Practice } from "./usePractice";
 import type { Vocal } from "./practice";
 import { PlayIcon } from "./PlayerControls";
@@ -10,20 +11,62 @@ export function SectionTitle({ name, cue }: { name: string; cue?: string }) {
   </h2>;
 }
 
-function Lyric({ text }: { text: string }) {
+// Leave the next line in view whenever possible. Only follow a new line
+// or a viewport change, so reading ahead doesn't fight the audio clock.
+function followLine(line: Element | null | undefined) {
+  if (!line) return;
+  function reveal() {
+    if (!line?.isConnected || window.matchMedia("print").matches) return;
+    const top = document.querySelector(".sb-controls")!.getBoundingClientRect().bottom + 12;
+    const bottom = document.querySelector(".sb-dock")!.getBoundingClientRect().top - 12;
+    const rect = line.getBoundingClientRect();
+    const room = Math.max(0, bottom - top - rect.height);
+    if (rect.top >= top && rect.bottom + Math.min(48, room * .15) <= bottom) return;
+    const delta = rect.top - top - room * .28;
+    const instant = Math.abs(delta) > bottom - top || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollBy({ top: delta, behavior: instant ? "instant" : "smooth" });
+  }
+  reveal();
+  window.addEventListener("resize", reveal);
+  return () => window.removeEventListener("resize", reveal);
+}
+
+// Offsets omit bracketed chords. A word like "com[E7]posing" can cross
+// two grid cells and still light up as a single word.
+function phrase(text: string, offset: number, word?: Word) {
+  if (!word || word.to <= offset || word.from >= offset + text.length) return text;
+  const start = Math.max(0, word.from - offset);
+  const end = word.to - offset;
+  return <>{text.slice(0, start)}<mark>{text.slice(start, end)}</mark>{text.slice(end)}</>;
+}
+
+const Lyric = memo(function Lyric({ text, active, word, chord, alternate }: {
+  text: string; active: boolean; word?: Word; chord?: number; alternate?: string;
+}) {
   const parts = text.split(/\[([^\]]+)\]/g);
   const words = parts.filter((_, i) => i % 2 === 0).join("").trim();
+  const symbol = (i: number) => {
+    const current = chord === (i - 1) / 2;
+    return <b key={i} className={current ? "sb-current-chord" : undefined}
+      data-variation={current ? alternate : undefined}>{parts[i]}</b>;
+  };
   if (!words && parts.length > 1) return (
-    <div className="sb-changes">{parts.map((part, i) => i % 2 === 1 && <b key={i}>{part}</b>)}</div>
+    <div className="sb-changes" aria-current={active ? "step" : undefined}>
+      {parts.map((_, i) => i % 2 === 1 && symbol(i))}
+    </div>
   );
+  let offset = 0;
   return (
-    <p className="sb-line">
-      <span>{parts[0]}</span>
-      {parts.map((part, i) => i % 2 === 1 &&
-        <span key={i}><b>{part}</b>{parts[i+1]}</span>)}
+    <p className="sb-line" aria-current={active ? "step" : undefined}>
+      {parts.map((part, i) => {
+        if (i % 2) return null;
+        const content = phrase(part, offset, word);
+        offset += part.length;
+        return <span key={i}>{i > 0 && symbol(i - 1)}<span>{content}</span></span>;
+      })}
     </p>
   );
-}
+});
 
 // Split only between sections, keeping the two columns close in length.
 function columns(sections: Song["sections"]) {
@@ -43,9 +86,14 @@ function columns(sections: Song["sections"]) {
   return { height, groups: [sections.slice(0, split), sections.slice(split)].filter((group) => group.length) };
 }
 
-export const Chords = memo(function Chords({ song }: { song: Song }) {
+export const Chords = memo(function Chords({ song, row, word, change, shape, playing }: {
+  song: Song; row?: Row; word?: Word; change?: Change; shape?: string; playing: boolean;
+}) {
   const { groups, height } = columns(song.sections);
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (row && playing) return followLine(ref.current?.querySelector("[aria-current=step]"));
+  }, [row, playing]);
   useEffect(() => {
     const node = ref.current!;
     // Measure once in the final typeface. Scale only unusually long lines.
@@ -70,7 +118,14 @@ export const Chords = memo(function Chords({ song }: { song: Song }) {
           {group.map(({ name, lines, cue }, j) => (
             <section key={j}>
               <SectionTitle name={name} cue={cue} />
-              {lines.map((line, k) => <Lyric key={k} text={line} />)}
+              {lines.map((line, k) => {
+                const section = (i === 0 ? 0 : groups[0].length) + j;
+                const active = row?.section === section && row.line === k;
+                const chord = change?.section === section && change.line === k ? change.index : undefined;
+                const alternate = chord !== undefined && shape !== change?.name ? shape : undefined;
+                return <Lyric key={k} text={line} active={active} word={active ? word : undefined}
+                  chord={chord} alternate={alternate} />;
+              })}
             </section>
           ))}
         </div>
@@ -97,30 +152,30 @@ export function GuitarTab({ song, player }: { song: Song; player: Practice }) {
   </div>;
 }
 
-export const Score = memo(function Score({ song, onReady, note, playing }: {
-  song: Song; onReady: (ready: boolean) => void; note?: Vocal; playing: boolean;
+export const Score = memo(function Score({ song, onReady, note, playing, melody }: {
+  song: Song; onReady: (ready: boolean) => void; note?: Vocal; playing: boolean; melody: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
   const [heads, setHeads] = useState<NodeListOf<SVGGElement>[]>([]);
-  const previousSystem = useRef<SVGSVGElement | null>(null);
+  const group = note && heads[note.part]?.[note.note];
+  const system = group?.ownerSVGElement;
   useEffect(() => {
-    if (!note) return;
-    const group = heads[note.part]?.[note.note];
-    if (!group) return;
-    group.classList.add("sb-playing-note");
-    const system = group.ownerSVGElement;
-    if (playing && system && previousSystem.current !== system) {
-      previousSystem.current = system;
-      const top = document.querySelector(".sb-controls")?.getBoundingClientRect().bottom ?? 0;
-      const bottom = document.querySelector(".sb-dock")?.getBoundingClientRect().top ?? innerHeight;
-      const rect = system.getBoundingClientRect();
-      if (rect.top < top || rect.bottom > bottom) {
-        window.scrollBy({ top: rect.top - top - 20, behavior: "instant" });
-      }
-    }
-    return () => group.classList.remove("sb-playing-note");
-  }, [note, heads, playing]);
+    if (playing) return followLine(system);
+  }, [system, playing]);
+  useEffect(() => {
+    if (!group || !note) return;
+    const lyric = group.querySelectorAll(".abcjs-lyric tspan")[note.verse ?? 0];
+    const chord = note.chordNote === undefined ? undefined : heads[note.part][note.chordNote]?.querySelector(".abcjs-chord");
+    if (melody) group.classList.add("sb-playing-note");
+    lyric?.classList.add("sb-current-lyric");
+    chord?.classList.add("sb-current-chord");
+    return () => {
+      group.classList.remove("sb-playing-note");
+      lyric?.classList.remove("sb-current-lyric");
+      chord?.classList.remove("sb-current-chord");
+    };
+  }, [note, group, heads, melody]);
   useEffect(() => {
     const root = ref.current!;
     let cancelled = false;

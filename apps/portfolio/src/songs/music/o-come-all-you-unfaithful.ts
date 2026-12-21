@@ -39,6 +39,7 @@ export default {
         "Christ is [Em7]born [Asus]for [D]you",
       ],
     },
+    { name: "Interlude", cue: "After verse 2 only", lines: ["[D] [Dsus]"] },
     {
       name: "Verse 3",
       lines: [

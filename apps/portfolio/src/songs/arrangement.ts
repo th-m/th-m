@@ -10,6 +10,8 @@ function readPart(score: Song["score"][number], part: number) {
   // abcjs applies the concert key, accidentals and octave clef to midiPitches.
   tune.setUpAudio({ chordsOff: true, drumOff: true });
   const notes: Vocal[] = [];
+  const lyrics: string[][] = [];
+  let chordNote: number | undefined;
   let start = 0;
   let note = 0;
   let tuplet = 1;
@@ -21,22 +23,24 @@ function readPart(score: Song["score"][number], part: number) {
       const end = start + item.duration * 8 * tuplet;
       if (element.endTriplet) tuplet = 1;
       if (!item.rest) {
+        lyrics.push(element.lyric?.map(text => text.syllable) ?? []);
+        if (element.chord?.some(chord => /^[A-GN]/.test(chord.name))) chordNote = note;
         const continuation = item.pitches?.[0].endTie;
         const midi = continuation ? notes.at(-1)?.midi : element.midiPitches?.[0]?.pitch;
         if (midi === undefined) throw new Error(`Missing pitch in ${score.name}, note ${note + 1}`);
         // Grace notes share their host's SVG group and borrow time from it.
         for (const grace of element.midiGraceNotePitches ?? []) {
           const duration = Math.min(.25, (end - start) / 2);
-          notes.push({ start, duration, midi: grace.pitch, part, note });
+          notes.push({ start, duration, midi: grace.pitch, part, note, chordNote });
           start += duration;
         }
-        notes.push({ start, duration: end - start, midi, part, note, continuation });
+        notes.push({ start, duration: end - start, midi, part, note, chordNote, continuation });
         note++;
       }
       start = end;
     }
   }
-  return { pickup, notes };
+  return { pickup, notes, lyrics, verses: Math.max(1, ...lyrics.map(row => row.length)), pass: 0 };
 }
 
 // Melody and rhythm share this clock, measured in eighth notes. A passage
@@ -74,11 +78,18 @@ export function buildArrangement(song: Song): Arrangement {
 
   // Omit the name to continue a verse onto its next printed staff part.
   function sing(part: number, name?: string) {
-    const { pickup, notes } = parts[part];
+    const staff = parts[part];
+    const { pickup, notes, lyrics } = staff;
+    const verse = staff.pass++ % staff.verses;
     if (time === 0 && pickup) bar("N.C.", ".".repeat(pickup));
     const start = time - pickup;
     if (name) section(name, start, part);
-    for (const event of notes) melody.push({ ...event, start: start + event.start });
+    for (const event of notes) {
+      // Some verses converge onto one printed lyric (e.g. Oh Holy Night).
+      const underlay = lyrics[event.note];
+      const row = underlay.length === 1 ? 0 : verse;
+      melody.push({ ...event, start: start + event.start, verse: row, syllable: underlay[row] });
+    }
   }
 
   function holdLast() {

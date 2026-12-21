@@ -20,6 +20,10 @@ export interface Tone {
 export interface Vocal extends Tone {
   part: number;
   note: number;
+  // The ABC staff may carry a different line of text for each pass.
+  verse?: number;
+  syllable?: string;
+  chordNote?: number;
   continuation?: boolean;
 }
 

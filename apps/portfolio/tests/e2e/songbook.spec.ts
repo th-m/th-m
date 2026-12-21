@@ -225,3 +225,64 @@ test("a native video start silences practice and keeps the same visible embed", 
   await button(page, "Listen").click();
   expect(await frame.evaluate((node, first) => node === first, original)).toBe(true);
 });
+
+test("the chord sheet follows playback through seeks, solos, repeats and view changes", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/songs/away-in-a-manger");
+  await button(page, "Start playback").click();
+  const current = page.locator(".sb-columns [aria-current=step]");
+  const chord = page.locator(".sb-columns .sb-current-chord");
+  const dock = page.locator(".sb-dock");
+  const seek = async (seconds: number) => {
+    await position(page).evaluate((input, next) => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      set.call(input, String(next));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, seconds);
+  };
+  async function visibleLine() {
+    await expect.poll(() => current.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return box.top >= document.querySelector(".sb-controls")!.getBoundingClientRect().bottom &&
+        box.bottom <= document.querySelector(".sb-dock")!.getBoundingClientRect().top;
+    })).toBe(true);
+  }
+  await expect(chord).toHaveText("D");
+  await expect(current).toHaveClass("sb-changes");
+  await seek(15);
+  await expect(current).toContainText("manger");
+  await expect(current.locator("mark").first()).toBeVisible();
+  await expect(chord).toHaveText("G");
+  await visibleLine();
+
+  await seek(89);
+  await expect(current.locator("..").locator("h2")).toHaveText("Dobro solo");
+  await expect(current.locator("mark")).toHaveCount(0);
+  await visibleLine();
+  await button(page, "Switch to Rhythm").click();
+  await expect(dock).toHaveAttribute("data-source", "Rhythm");
+  await seek(132);
+  // The A7 splits the printed word across two adjacent chord cells.
+  await expect(current).toContainText("aA7sleep");
+  await visibleLine();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await seek(15);
+  await expect(current).toContainText("manger");
+  await visibleLine();
+  await button(page, "Pause playback").click();
+  const saved = await current.innerText();
+  await button(page, "Switch to Melody").click();
+  await expect(current).toHaveText(saved, { useInnerText: true });
+  await tab(page, "Sheet Music").click();
+  await expect(page.locator(".sb-current-lyric")).toHaveCount(1);
+  await expect(page.locator(".sb-staff .sb-current-chord")).toHaveCount(1);
+  await button(page, "Switch to Rhythm").click();
+  await expect(page.locator(".sb-current-lyric")).toHaveCount(1);
+  await tab(page, "Chords").click();
+  await expect(current).toContainText("manger");
+  await drawer(page, true);
+  await button(page, "Tabs").click();
+  await page.locator("#sb-tool-Tabs .sb-action").first().click();
+  await expect(current).toHaveCount(0);
+  await expect(chord).toHaveCount(0);
+});

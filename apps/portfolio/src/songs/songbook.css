@@ -149,10 +149,30 @@
   .sb-tools .sb-parts .sb-action { float: right; margin: -7px 0 0 7px; padding: 6px 9px; }
   .sb-tools .sb-parts .sb-section::after { display: none; }
   .sb-credits { display: block; color: var(--sb-muted); border-top: 1px solid var(--sb-rule); padding: 13px 18px; font-size: 12px; }
-  .sb-staff .sb-playing-note, .sb-staff .sb-playing-note :is(path,text) {
-    color: var(--sb-chord); fill: var(--sb-chord);
+  .sb-live-chord {
+    color: var(--sb-gold); margin-left: auto; margin-right: clamp(6px,1vw,16px);
+    font: 700 clamp(16px,2vw,21px)/1 var(--font-sans); letter-spacing: -.025em;
   }
-  .sb-staff .sb-playing-note { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--sb-chord) 65%, transparent)); }
+  .sb-columns [aria-current=step] {
+    background: color-mix(in srgb,var(--sb-label) 10%,transparent);
+    box-shadow: -.25em 0 var(--sb-bg), -.38em 0 var(--sb-label);
+    color: var(--sb-accent);
+  }
+  .sb-columns .sb-current-chord {
+    color: var(--color-foreground-inverse); background: var(--sb-chord); border-radius: .15em;
+  }
+  .sb-line .sb-current-chord { justify-self: start; align-self: start; padding: 0 .135em; }
+  /* Alternate endings can suspend a printed chord. Keep the grid fixed. */
+  .sb-current-chord[data-variation] { position: relative; }
+  .sb-current-chord[data-variation]::after {
+    content: attr(data-variation); position: absolute; top: 0; left: 0; padding-inline: .135em;
+    background: inherit; border-radius: inherit;
+  }
+  .sb-line mark { color: var(--sb-label); text-decoration: underline; text-underline-offset: .12em; }
+  .sb-staff .sb-playing-note path { fill: var(--sb-chord); filter: drop-shadow(0 0 4px var(--sb-chord)); }
+  .sb-staff .sb-current-lyric, .sb-staff .sb-current-chord {
+    fill: var(--sb-label); font-weight: 700; text-decoration: underline;
+  }
   .sb-bars [aria-current=step] { background: var(--sb-gold); border-radius: 3px; }
   .sb-bars [aria-current=step] b { color: var(--color-foreground-inverse); }
 }

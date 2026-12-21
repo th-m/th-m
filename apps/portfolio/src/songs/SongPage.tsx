@@ -122,15 +122,20 @@ export function SongPage({ index }: { index: number }) {
             </button>
           ))}
         </div>
+        {player.chord && <span className="sb-live-chord" aria-label={"Guitar chord " + player.chord}>
+          {player.chord}
+        </span>}
         <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />
       </div>
       <div className="sb-view">
         <div role="tabpanel" id="sb-panel" aria-labelledby={`sb-tab-${tabs.indexOf(tab)}`}>
           <article className="sb-paper" data-tab={tab}>
             <Heading song={song} />
-            {tab === "Chords" ? <Chords song={song} /> : <>
+            {tab === "Chords" ? <Chords song={song} row={player.row} word={player.word} change={player.change}
+              shape={player.chord} playing={player.playing} /> : <>
               <PlayPart player={player} mode="Melody"/>
-              <Score song={song} onReady={setReady} note={player.note} playing={player.playing} />
+              <Score song={song} onReady={setReady} note={player.note} playing={player.playing}
+                melody={player.source === "Melody"} />
             </>}
             <footer><span>th-m.dev/songs/{song.slug}</span><span>{tab}</span></footer>
           </article>

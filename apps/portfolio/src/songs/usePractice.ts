@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { exampleTrack, Instruments, secondsPerEighth, songTrack, type Mode, type Track } from "./instruments";
 import type { Arrangement, Passage } from "./practice";
+import { atTime, buildFollow } from "./follow";
 import type { Song } from "./types";
 import { useYouTube } from "./youtube";
 
@@ -8,6 +9,7 @@ type Source = Mode | "YouTube";
 type Status = "idle" | "loading" | "playing" | "paused";
 interface Music {
   chart: Arrangement;
+  follow: ReturnType<typeof buildFollow>;
   song: Track;
   tabs: Track[];
 }
@@ -17,6 +19,7 @@ async function prepare(song: Song): Promise<Music> {
   const chart = buildArrangement(song);
   return {
     chart,
+    follow: buildFollow(song, chart),
     song: songTrack(chart, guitarEvents(song, chart.bars)),
     tabs: song.tab.map((_, index) => exampleTrack(tabTrack(song, index))),
   };
@@ -176,11 +179,18 @@ export function usePractice(song: Song, mounted: boolean) {
 
   const current = chart?.sections.find(s => s.start <= position && s.end > position);
   const cursor = inSong(source) && status !== "idle" && status !== "loading";
-  const bar = cursor ? chart?.bars.find(b => b.start <= position && b.start + b.duration > position) : undefined;
-  const note = cursor && source === "Melody" ? chart?.melody.find(n => n.start <= position && n.start + n.duration > position) : undefined;
+  const bar = cursor && chart ? atTime(chart.bars, position) : undefined;
+  const voice = cursor && chart ? atTime(chart.melody, position) : undefined;
+  const note = voice && position < voice.start + voice.duration ? voice : undefined;
+  const row = cursor && music ? atTime(music.follow.rows, position) : undefined;
+  const word = note && row?.words.get(note);
+  const change = cursor && music ? atTime(music.follow.changes, position) : undefined;
+  const shapes = bar?.chord.split(",");
+  const chord = bar && shapes && shapes[Math.floor((position - bar.start) * shapes.length / bar.duration)];
 
   return {
-    ready: !!music, source, section, tab, accompany, video, bar, note, error,
+    ready: !!music, source, section, tab, accompany, video, bar, note, error, row, word, chord,
+    change: chord === "N.C." ? undefined : change,
     sections: chart?.sections ?? [], playing: isVideo ? video.playing : active,
     loading: !isVideo && status === "loading",
     elapsed: isVideo ? video.position : (position - selected.start) * unit,

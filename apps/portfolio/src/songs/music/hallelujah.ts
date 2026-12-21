@@ -89,7 +89,7 @@ export default {
       lines: [
         "Halle[F]lujah, halle[Am]lujah,",
         "halle[F]lujah, halle[C]lu-u-[G]u-u-jah",
-        "[F] [Am] [F] [Am]",
+        "Hal-le-[F]lu    [Am]—    [F]—    [Am]—",
         "[F]Hal-le-[G]lu-[C]jah",
       ],
     },
