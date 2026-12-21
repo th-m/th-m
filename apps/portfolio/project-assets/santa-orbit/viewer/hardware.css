@@ -1,0 +1,29 @@
+#hardware{position:absolute;z-index:3;right:3%;top:50%;transform:translateY(-50%);max-height:calc(100% - 202px);width:360px;background:#071727f7;box-shadow:0 20px 40px #03091061;border-radius:22px;padding:18px 22px;border:1px solid #b7d3ed33;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#436178 transparent;scroll-behavior:smooth}
+.h-top,.h-line,.h-key,.h-stats{display:flex;align-items:center;justify-content:space-between}
+.h-top small{margin:0;font-size:9px}.h-top button{height:28px;width:28px;padding:0}
+#hardware h2{font-size:27px;letter-spacing:-.45px;margin-bottom:15px}
+#stack{border-radius:24px;border:1px solid #ffffff24;background:#0e2237;padding:3px}
+#hardware .row button{font-size:12px;height:31px;flex:1;padding:0 4px;white-space:nowrap}
+#hardware button[aria-pressed=true]{color:#051b2c;background:#efcf91;font-weight:600}
+#hardware p{font-size:13px;line-height:1.5;color:#c2d4e5;margin:12px 0}
+.h-line{padding-top:13px;border-top:1px solid #b1c5d72e;margin:14px 0 9px}.h-line span{color:#a1bace;font-size:12px;font-variant-numeric:tabular-nums}
+#choices{gap:6px}#choices button{border-color:#49637c}
+.h-stats{padding:12px 0 0;justify-content:start}.h-stats div{flex:1;color:#acc4d8;font-size:12px}.h-stats b{display:block;color:#84dfdc;font-size:17px;margin-bottom:2px;font-weight:500;font-variant-numeric:tabular-nums}
+#cut{display:block;width:100%;max-height:181px;margin:14px 0 4px}.h-key{font-size:11px;color:#d6e1ec;gap:6px}
+.h-key span:before{content:'';display:inline-block;margin-right:5px;width:8px;height:8px;background:#4e85c9;border-radius:2px}.h-key span:nth-child(2):before{background:#32b9ad}.h-key span:nth-child(3):before{background:#768fa7}.h-key span:last-child:before{background:#efc371}
+#hardware p.foot{font-size:12px;color:#acbfd2}summary{cursor:pointer;color:var(--gold);font-size:13px;padding:8px 0}
+#locators{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#locators button{position:absolute;left:0;top:0;width:var(--d);height:var(--d);border:1px solid #dfeaffb5;background:none;padding:0;box-shadow:0 0 0 1px #0013227a}
+#locators span{position:absolute;display:grid;place-items:center;background:#10223b;color:#e7edf8;width:23px;height:23px;border-radius:50%;font-size:12px;box-shadow:0 1px 4px #03122555;border:1px solid #a5b8ce}
+#locators button[aria-pressed=true]{border:2px solid #ffd187;box-shadow:0 0 16px #e5ad5566}
+#locators button:is(:hover,[aria-pressed=true]) span{background:#f4d697;color:#0d2136;border-color:#f4d697}
+.hard #hint,.hard #inlays,.hard footer{display:none}
+@media(min-width:881px) and (max-height:840px){#hardware{padding:12px 19px;max-height:calc(100% - 180px)}#hardware h2{font-size:24px;margin-bottom:11px}#hardware p{font-size:12px;margin:9px 0}.h-line{margin:9px 0 8px;padding-top:9px}#cut{max-height:153px;margin-top:9px}}
+@media(max-width:880px){#hardware{top:auto;bottom:82px;transform:none;width:min(540px,94%);max-height:43%;right:50%;transform:translateX(50%);padding:12px 16px}#hardware h2{font-size:21px;margin:2px 0 9px}#hardware p{font-size:12px;margin:8px 0}.h-line{margin-top:8px;padding-top:9px}#stack{position:sticky;top:0;z-index:1}#cut{height:173px}#hardware .row button{height:29px}.actions button{width:35px;height:35px;padding:0}.actions span{display:none}}
+@media(max-width:660px){#hardware{bottom:66px;max-height:44%}#hint{bottom:103px}.tools{bottom:61px}#inlays{display:flex;left:50%;transform:translateX(-50%)}#inlays[hidden],.hard #inlays{display:none}}
+@media(max-height:590px){#hardware{max-height:calc(100% - 135px);bottom:65px;top:auto;transform:none;right:2%;width:min(45%,340px);padding:10px 14px}#hardware h2{font-size:20px;margin-bottom:6px}#hardware .row button{font-size:10px}#locators span{font-size:10px;width:18px;height:18px}}
+
+#locators button::before{content:'';position:absolute;top:50%;left:50%;height:1px;width:var(--leader);background:#d0eaff9c;transform-origin:0 0;transform:rotate(var(--turn)) translateX(calc(var(--d)*.5))}
+#locators button[aria-pressed=true]::before{background:#ffdf92}
+#hardware{scrollbar-gutter:stable}
+@media(min-height:790px) and (min-width:881px){#hardware{max-height:calc(100% - 190px);padding-top:12px;padding-bottom:12px}#hardware p{font-size:12px;margin:9px 0}#hardware h2{margin-bottom:10px}#cut{max-height:157px}.h-line{padding-top:10px;margin-top:10px}}

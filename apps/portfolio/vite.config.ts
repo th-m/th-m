@@ -8,6 +8,15 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
+import type { PreviewServer, ViteDevServer } from "vite";
+
+// Serve the static directory index before TanStack's local SSR fallback.
+function projectIndex(server: ViteDevServer | PreviewServer) {
+  server.middlewares.use((request, _response, next) => {
+    request.url = request.url?.replace(/^\/projects\/santa-orbit\/?(?=\?|$)/, "/projects/santa-orbit/index.html");
+    next();
+  });
+}
 
 function publishedPages() {
   const manifestPath = resolve(dirname(fileURLToPath(import.meta.url)), "public/_content/manifest.json");
@@ -65,6 +74,7 @@ export default defineConfig(({ mode }) => {
       dedupe: ["react", "react-dom", "three"],
     },
     plugins: mode === "test" ? [tailwindcss(), mdxPlugin, reactPlugin] : [
+      { name: "static-project-index", configureServer: projectIndex, configurePreviewServer: projectIndex },
       tailwindcss(),
       mdxPlugin,
       tanstackStart({

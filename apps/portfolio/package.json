@@ -8,6 +8,7 @@
     "publish": "bun run generate:brand && bun run prepare:content && bun run typecheck && vite build && bun run verify:publish",
     "prepare:content": "bun run scripts/prepare-content.ts",
     "generate:routes": "tsr generate",
+    "generate:santa-orbit": "bun run scripts/generate-santa-orbit.ts",
     "verify:publish": "bun run scripts/verify-static-build.ts",
     "calibrate:brand:m": "bun run scripts/brand/calibrate-m.ts",
     "compose:brand:stroke-energy": "bun run scripts/brand/compose-stroke-energy-evidence.ts",

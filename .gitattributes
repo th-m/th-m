@@ -1,2 +1,7 @@
 .obsidian/plugins/obsidian-git/main.js binary linguist-vendored=true
 .obsidian/plugins/obsidian-git/styles.css binary linguist-vendored=true
+apps/portfolio/public/projects/santa-orbit/index.html -diff linguist-generated=true
+apps/portfolio/project-assets/santa-orbit/print/M2-Assembly.html -diff linguist-generated=true
+apps/portfolio/project-assets/santa-orbit/animation/firmware/main/*.tiles binary
+apps/portfolio/project-assets/santa-orbit/animation/firmware/main/*.pal binary
+apps/portfolio/project-assets/santa-orbit/animation/firmware/main/*.rgba binary

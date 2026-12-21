@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="500" viewBox="0 0 1000 500">
+<defs>
+<linearGradient id="o" x2="0" y2="1"><stop stop-color="#9bdedc"/><stop offset=".45" stop-color="#279bba"/><stop offset=".8" stop-color="#187aa5"/><stop offset="1" stop-color="#a0e4eb"/></linearGradient>
+<linearGradient id="l" x2=".12" y2="1"><stop stop-color="#fffbea"/><stop offset=".2" stop-color="#a6dcca"/><stop offset=".4" stop-color="#55b490"/><stop offset=".56" stop-color="#ebc779"/><stop offset=".75" stop-color="#77bd81"/><stop offset="1" stop-color="#217d73"/></linearGradient>
+<path id="land" d="M12 91L39 64 91 68 119 55 157 63 187 50 209 74 246 55 283 65 269 86 250 86 249 108 288 119 309 111 335 131 300 136 307 145 281 148 255 168 262 180 252 178 242 167 217 170 208 186 225 190 239 185 231 202 259 222 244 225 222 212 197 205 174 184 158 153 155 129 126 109 111 92 87 84 40 102 55 85Z
+M263 221L301 222 328 242 357 249 341 278 327 285 317 303 302 309 296 340 275 362 284 386 264 397 272 407 254 402 247 367 255 337 256 300 236 279 221 248 237 230Z
+M315 40L363 21 436 36 404 70 370 82 351 103 327 85 340 69Z
+M479 160L519 149 548 161 577 155 606 179 624 207 643 208 624 233 612 246 618 276 598 288 603 309 574 339 553 338 542 320 541 297 521 267 525 243 508 230 463 231 447 209 452 187Z
+M469 156L470 137 492 132 496 120 528 112 536 98 518 102 522 90 553 63 575 67 588 84 619 69 662 76 685 65 684 47 733 60 770 39 799 59 834 50 877 66 926 55 987 72 958 89 942 108 921 125 920 100 883 100 876 126 895 147 868 162 860 143 844 161 853 181 829 199 804 202 816 217 799 231 776 202 763 191 745 189 726 225 718 220 704 196 680 181 646 175 665 192 639 206 613 180 603 155 570 152 561 140 548 152 528 135 520 138 533 151 514 141 498 144 487 158Z
+M817 291L850 278 873 263 890 273 911 265 919 285 939 303 924 339 900 352 883 341 879 326 847 324 821 334 811 318Z
+M633 268L647 255 641 285 631 296 626 284Z M468 103L479 95 488 121 468 124 475 114Z M443 65L461 63 458 70 440 73Z M905 145L910 163 889 178 896 166Z M805 242L831 223 839 247 817 256Z M774 234L795 249 813 269 791 263Z M867 247L907 255 919 273 892 264Z M968 343L980 331 977 352 952 372Z M247 191L283 196 292 204 271 202Z"/>
+<g id="peak"><path fill="#286780" d="M-26 15L-4-21 14 6 23-9 40 15Z"/><path fill="#79aeb7" d="M-26 15L-4-21 -9 4 6 15ZM14 6L23-9 19 11Z"/><path fill="#fffbea" d="M-17 0L-4-21 8-3 0-6 -4-1 -9-6ZM16 2L23-9 31 3 23 0 21 4Z"/></g>
+<g id="fir"><path fill="#105c59" d="M-8 0L-3-8H-6L0-22 6-8H3L8 0Z"/><path fill="#d9f4e7" d="M-5-11L0-22 5-11 0-14Z"/></g>
+<g id="wood"><use xlink:href="#fir"/><use xlink:href="#fir" x="13" y="-6"/><use xlink:href="#fir" x="25"/></g>
+<pattern id="waves" width="52" height="28" patternUnits="userSpaceOnUse"><path d="M3 7q6 4 12 0t12 0M32 21q5 3 10 0" stroke="#ccffff" opacity=".38" stroke-width="2" fill="none"/></pattern>
+</defs>
+<rect width="1000" height="500" fill="url(#o)"/><rect width="1000" height="500" fill="url(#waves)"/>
+<use xlink:href="#land" stroke="#8ee3d9" stroke-width="10" stroke-linejoin="round"/>
+<use xlink:href="#land" stroke="#ffedbc" stroke-width="4" fill="url(#l)" stroke-linejoin="round"/>
+<path fill="#fff9ea" d="M0 441L87 457 180 430 298 454 352 419 348 449 470 438 508 449 638 419 783 443 869 426 1000 441V500H0ZM0 0H1000V26L883 19 729 32 557 17 446 29 243 14 135 33 0 26Z"/>
+<use xlink:href="#peak" x="151" y="128"/><use xlink:href="#peak" x="184" y="163"/><use xlink:href="#peak" x="260" y="268"/><use xlink:href="#peak" transform="translate(275 323) scale(.65)"/><use xlink:href="#peak" x="536" y="129"/><use xlink:href="#peak" x="713" y="162"/><use xlink:href="#peak" x="761" y="167"/><use xlink:href="#peak" x="831" y="114"/><use xlink:href="#peak" x="564" y="282"/>
+<use xlink:href="#wood" x="182" y="105"/><use xlink:href="#wood" x="220" y="137"/><use xlink:href="#wood" x="274" y="136"/><use xlink:href="#wood" x="292" y="271"/><use xlink:href="#wood" x="562" y="108"/><use xlink:href="#wood" x="609" y="125"/><use xlink:href="#wood" x="658" y="109"/><use xlink:href="#wood" x="745" y="103"/><use xlink:href="#wood" x="541" y="244"/><use xlink:href="#wood" x="878" y="322"/>
+</svg>
