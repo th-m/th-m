@@ -34,6 +34,12 @@ await requireHtml("laws/index.html", "Laws for making systems legible.");
 await requireHtml("resume/index.html", "Architecture is useful when it changes what a team can do.");
 await requireHtml("writing/index.html", "Ideas with enough structure to navigate.");
 await requireHtml("_shell.html", "__TSR");
+await requireHtml("songs/index.html", "Songbook");
+for (const file of await readdir(resolve(projectRoot, "src/songs/music"))) {
+  if (!file.endsWith(".ts")) continue;
+  const slug = file.slice(0, -3);
+  await requireHtml(`songs/${slug}/index.html`, `data-song="${slug}"`);
+}
 
 const manifest = await (await requireFile("_content/manifest.json")).json() as BlogManifest;
 if (manifest.schemaVersion !== 3 || !Array.isArray(manifest.posts)) {

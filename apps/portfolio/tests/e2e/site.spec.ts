@@ -713,8 +713,9 @@ test("keeps one shared header and footer while route content changes", async ({ 
   await expect(header).toHaveCount(1);
   await expect(footer).toHaveCount(1);
   await expect(header.getByText("th-m.codes", { exact: true })).toHaveCount(0);
-  await expect(navigation.getByRole("link")).toHaveCount(1);
+  await expect(navigation.getByRole("link")).toHaveCount(2);
   await expect(navigation.getByRole("link", { name: "Writings", exact: true })).toHaveAttribute("href", "/writing");
+  await expect(navigation.getByRole("link", { name: "Songs", exact: true })).toHaveAttribute("href", "/songs");
   await expect(navigation.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
   await expect(navigation.getByRole("link", { name: "Brand", exact: true })).toHaveCount(0);
   await expect(navigation.getByRole("link", { name: "System", exact: true })).toHaveCount(0);
@@ -733,6 +734,10 @@ test("keeps one shared header and footer while route content changes", async ({ 
   await expect(page.getByRole("heading", { name: "Ideas with enough structure to navigate." })).toBeVisible();
   await expect(header).toHaveAttribute("data-layout-sentinel", "persistent");
   await expect(navigation.getByRole("link", { name: "Writings", exact: true })).toHaveAttribute("aria-current", "page");
+  await navigation.getByRole("link", { name: "Songs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Songbook", exact: true })).toBeVisible();
+  await expect(header).toHaveAttribute("data-layout-sentinel", "persistent");
+  await expect(navigation.getByRole("link", { name: "Songs", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(header).toHaveCount(1);
   await expect(footer).toHaveCount(1);
 });

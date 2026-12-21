@@ -20,6 +20,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as RelationshipGraphRouteImport } from './routes/relationship-graph'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as SpaShellRouteImport } from './routes/spa-shell'
+import { Route as SongsIndexRouteImport } from './routes/songs.index'
+import { Route as SongsSlugRouteImport } from './routes/songs.$slug'
 import { Route as WritingIndexRouteImport } from './routes/writing.index'
 import { Route as WritingSlugRouteImport } from './routes/writing.$slug'
 
@@ -78,6 +80,16 @@ const SpaShellRoute = SpaShellRouteImport.update({
   path: '/spa-shell',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SongsIndexRoute = SongsIndexRouteImport.update({
+  id: '/songs/',
+  path: '/songs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SongsSlugRoute = SongsSlugRouteImport.update({
+  id: '/songs/$slug',
+  path: '/songs/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WritingIndexRoute = WritingIndexRouteImport.update({
   id: '/writing/',
   path: '/writing/',
@@ -101,7 +113,9 @@ export interface FileRoutesByFullPath {
   '/relationship-graph': typeof RelationshipGraphRoute
   '/resume': typeof ResumeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
+  '/songs/': typeof SongsIndexRoute
   '/writing/': typeof WritingIndexRoute
 }
 export interface FileRoutesByTo {
@@ -116,7 +130,9 @@ export interface FileRoutesByTo {
   '/relationship-graph': typeof RelationshipGraphRoute
   '/resume': typeof ResumeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
+  '/songs': typeof SongsIndexRoute
   '/writing': typeof WritingIndexRoute
 }
 export interface FileRoutesById {
@@ -132,7 +148,9 @@ export interface FileRoutesById {
   '/relationship-graph': typeof RelationshipGraphRoute
   '/resume': typeof ResumeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
+  '/songs/': typeof SongsIndexRoute
   '/writing/': typeof WritingIndexRoute
 }
 export interface FileRouteTypes {
@@ -149,7 +167,9 @@ export interface FileRouteTypes {
     | '/relationship-graph'
     | '/resume'
     | '/spa-shell'
+    | '/songs/$slug'
     | '/writing/$slug'
+    | '/songs/'
     | '/writing/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -164,7 +184,9 @@ export interface FileRouteTypes {
     | '/relationship-graph'
     | '/resume'
     | '/spa-shell'
+    | '/songs/$slug'
     | '/writing/$slug'
+    | '/songs'
     | '/writing'
   id:
     | '__root__'
@@ -179,7 +201,9 @@ export interface FileRouteTypes {
     | '/relationship-graph'
     | '/resume'
     | '/spa-shell'
+    | '/songs/$slug'
     | '/writing/$slug'
+    | '/songs/'
     | '/writing/'
   fileRoutesById: FileRoutesById
 }
@@ -195,7 +219,9 @@ export interface RootRouteChildren {
   RelationshipGraphRoute: typeof RelationshipGraphRoute
   ResumeRoute: typeof ResumeRoute
   SpaShellRoute: typeof SpaShellRoute
+  SongsSlugRoute: typeof SongsSlugRoute
   WritingSlugRoute: typeof WritingSlugRoute
+  SongsIndexRoute: typeof SongsIndexRoute
   WritingIndexRoute: typeof WritingIndexRoute
 }
 
@@ -278,6 +304,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpaShellRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/songs/': {
+      id: '/songs/'
+      path: '/songs'
+      fullPath: '/songs/'
+      preLoaderRoute: typeof SongsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/songs/$slug': {
+      id: '/songs/$slug'
+      path: '/songs/$slug'
+      fullPath: '/songs/$slug'
+      preLoaderRoute: typeof SongsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/writing/': {
       id: '/writing/'
       path: '/writing'
@@ -307,7 +347,9 @@ const rootRouteChildren: RootRouteChildren = {
   RelationshipGraphRoute: RelationshipGraphRoute,
   ResumeRoute: ResumeRoute,
   SpaShellRoute: SpaShellRoute,
+  SongsSlugRoute: SongsSlugRoute,
   WritingSlugRoute: WritingSlugRoute,
+  SongsIndexRoute: SongsIndexRoute,
   WritingIndexRoute: WritingIndexRoute,
 }
 export const routeTree = rootRouteImport

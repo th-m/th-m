@@ -1,0 +1,68 @@
+import { SectionTitle } from "./Sheets";
+import type { Song } from "./types";
+
+const strokes: Record<string, string> = { D: "↓", U: "↑", B: "B", P: "P", X: "×", ".": "·", "-": "" };
+const names: Record<string, string> = { D: "down", U: "up", B: "bass", P: "pluck", X: "mute", ".": "rest" };
+
+// Each slot is one eighth note. Beam adjoining eighths within the beat.
+function Pattern({ pattern, meter }: { pattern: string; meter: string }) {
+  const group = /^(6|9|12)\/8$/.test(meter) ? 3 : 2;
+  const width = pattern.length * 36;
+  const duration = (i: number) => 1 + (pattern.slice(i + 1).match(/^-*/)?.[0].length ?? 0);
+  const eighth = (i: number) => i >= 0 && i < pattern.length && !"-.".includes(pattern[i]) && duration(i) === 1;
+  return (
+    <svg viewBox={`0 0 ${width} 91`} role="img" aria-label={Array.from(pattern, c => names[c] ?? "hold").join(", ")}>
+      <path d={`M0 31H${width} M0 21V41 M${width} 21V41`} stroke="#899ca6" fill="none"/>
+      {Array.from(pattern, (stroke, i) => {
+        const length = duration(i);
+        const next = (i + 1) % group !== 0 && eighth(i+1);
+        const previous = i % group !== 0 && eighth(i-1);
+        const count = group === 3 ? i+1 : i % 2 ? "&" : i/2+1;
+        return <g key={i} transform={`translate(${i*36+18} 0)`} fill="currentColor">
+          {stroke === "." ? <path d="M-4 27Q-5 33 4 27L0 39" fill="none" stroke="currentColor" strokeWidth="2.5"/> :
+            stroke !== "-" && <>
+              <path d="M-6 37 2 25H6L-2 37Z" stroke="currentColor" strokeWidth="1.7" fill={length >= 4 ? "white" : "currentColor"} />
+              {length < 8 && <path d="M5 26V3" stroke="currentColor" strokeWidth="1.7" />}
+              {(length === 3 || length === 6) && <circle cx="9" cy="35" r="1.8" />}
+              {length === 1 && next && <path d="M4 3h38v4H4z"/>}
+              {length === 1 && !previous && !next && <path d="M4 3q14 10 7 19Q14 14 4 10Z"/>}
+            </>}
+          <text textAnchor="middle" y="58" fontWeight={i%group ? 400 : 700} fontSize="13">{count}</text>
+          <text textAnchor="middle" y="82" fontSize="18" fill="#125779" fontWeight="700">{strokes[stroke]}</text>
+        </g>;
+      })}
+    </svg>
+  );
+}
+
+export function Rhythm({ song }: { song: Song }) {
+  const patterns = [...new Set(song.rhythm.map(section => section.pattern))];
+  const letters = Array.from(new Set(patterns.join("")));
+  return (
+    <div className="sb-rhythm">
+      <div className="sb-patterns">
+        {patterns.map((pattern, i) => (
+          <div key={pattern}>
+            <h3>Pattern {i+1}</h3>
+            <Pattern pattern={pattern} meter={song.meter}/>
+          </div>
+        ))}
+      </div>
+      <p className="sb-legend">
+        {letters.filter(c => names[c]).map(c => <span key={c}><b>{strokes[c]}</b> {names[c]}</span>)}
+        <span>One bar per cell</span>
+      </p>
+      {song.rhythm.map((part, i) => (
+        <section key={i}>
+          <SectionTitle name={part.name} cue={`Pattern ${patterns.indexOf(part.pattern)+1}`} />
+          <div className="sb-bars">
+            {part.bars.trim().split(/\s+/).map((bar, j) =>
+              <div key={j}>{bar.split(",").map((chord, k) => <b key={k}>{chord}</b>)}</div>
+            )}
+          </div>
+          {part.note && <p>{part.note}</p>}
+        </section>
+      ))}
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mdx from "@mdx-js/rollup";
@@ -30,6 +30,8 @@ function publishedPages() {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
 
+  const music = resolve(dirname(fileURLToPath(import.meta.url)), "src/songs/music");
+  const songs = readdirSync(music).filter((file) => file.endsWith(".ts")).map((file) => file.slice(0, -3));
   return [
     { path: "/", prerender: { enabled: true, outputPath: "/index.html" } },
     { path: "/ai-factory-motif", prerender: { enabled: true, outputPath: "/ai-factory-motif/index.html" } },
@@ -41,6 +43,11 @@ function publishedPages() {
     { path: "/login", prerender: { enabled: true, outputPath: "/login/index.html" } },
     { path: "/relationship-graph", prerender: { enabled: true, outputPath: "/relationship-graph/index.html" } },
     { path: "/resume", prerender: { enabled: true, outputPath: "/resume/index.html" } },
+    { path: "/songs", prerender: { enabled: true, outputPath: "/songs/index.html" } },
+    ...songs.map((slug) => ({
+      path: `/songs/${slug}`,
+      prerender: { enabled: true, outputPath: `/songs/${slug}/index.html` },
+    })),
     { path: "/writing", prerender: { enabled: true, outputPath: "/writing/index.html" } },
     ...slugs.map((slug) => ({
       path: `/writing/${slug}`,
