@@ -1,15 +1,16 @@
-import { ArrowLeft, AudioLines, BookOpen, Brain, ChevronRight, ChevronsDown, ChevronsUp,
-  Drum, FolderOpen, Grid2X2, Guitar, Headphones, ListMusic, MicVocal, Music2, Piano, Repeat2, X } from "lucide-react";
+import { ArrowLeft, AudioLines, ChevronRight, ChevronsDown, ChevronsUp, FolderOpen, Grid2X2,
+  Headphones, ListMusic, X } from "lucide-react";
 import { type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { LessonControls } from "./GuidedPractice";
-import type { Practice } from "./usePractice";
 
-export type Tool = "Listen" | "Rhythm" | "Tabs" | "Shapes" | "Resources";
-const tools = [
-  ["Listen", "Listen", Headphones], ["Rhythm", "Rhythm", AudioLines],
-  ["Tabs", "Tabs", ListMusic], ["Shapes", "Chord Shapes", Grid2X2],
-  ["Resources", "Song resources", FolderOpen],
-] as const;
+export const practiceTools = {
+  Listen: { label: "Listen", Icon: Headphones },
+  Rhythm: { label: "Rhythm", Icon: AudioLines },
+  Tabs: { label: "Tabs", Icon: ListMusic },
+  Shapes: { label: "Chord Shapes", Icon: Grid2X2 },
+  Resources: { label: "Song resources", Icon: FolderOpen },
+} as const;
+export type Tool = keyof typeof practiceTools;
+const tools = Object.keys(practiceTools) as Tool[];
 
 type Level = "closed" | "quick" | "full";
 
@@ -82,29 +83,6 @@ export function useMobilePractice(root: RefObject<HTMLDivElement | null>) {
   return { mobile, expanded, open, detail, show };
 }
 
-export function AudioParts({ player }: { player: Practice }) {
-  const song = player.source === "Melody" || player.source === "Rhythm";
-  return <div className="sb-mix" role="group" aria-label="Audio parts">
-    <button type="button" aria-label="Chord audio" title="Chord audio" disabled={!song}
-      aria-pressed={song && player.chordsOn} onClick={player.toggleChords}><Guitar /></button>
-    <button type="button" aria-label="Melody audio" title="Melody audio" disabled={player.source !== "Melody"}
-      aria-pressed={player.source === "Melody" && player.melodyOn} onClick={player.toggleMelody}><Piano /></button>
-  </div>;
-}
-
-export function ViewIcon({ score }: { score: boolean }) {
-  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {score ? <>
-      <path d="M2 6h9M2 10h8M2 14h6M2 18h4M12 17V6l9-2v11M12 9l9-2"/>
-      <g fill="currentColor" stroke="none"><ellipse cx="9.5" cy="17.5" rx="2.65" ry="2"/><ellipse cx="18.5" cy="15.5" rx="2.65" ry="2"/></g>
-    </> : <>
-      <path d="M3 4h18M3 10h18M3 16h18M3 21h18M3 4v17M9 4v17M15 4v17M21 4v17"/>
-      <g fill="currentColor" stroke="none"><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="13" r="2.4"/><circle cx="21" cy="7" r="2.4"/></g>
-    </>}
-  </svg>;
-}
-
 export function useDrawerSwipe(expanded: boolean, resize: () => void, close: () => void) {
   const eatClick = useRef(false);
   const drag = useRef<{ id: number; y: number; start: number; height: number; panel: HTMLElement; grip: boolean } | null>(null);
@@ -153,7 +131,7 @@ export function DrawerHead({ expanded, detail, resize, close, back, children }: 
   return <div className="sb-tool-head">
     <div className="sb-grip" />
     {detail && <button className="sb-back" type="button" aria-label="Back to practice tools" onClick={back}><ArrowLeft /></button>}
-    <h2 className="sb-tools-title">{detail ? tools.find(([name]) => name === detail)?.[1]
+    <h2 className="sb-tools-title">{detail ? practiceTools[detail].label
       : expanded ? "Practice console" : "Practice tools"}</h2>
     {children}
     <button className="sb-resize" type="button" onClick={resize} aria-expanded={expanded}
@@ -164,37 +142,14 @@ export function DrawerHead({ expanded, detail, resize, close, back, children }: 
   </div>;
 }
 
-export function PracticeKeys({ lesson, player, loop }: {
-  lesson: LessonControls; player: Practice; loop: () => void;
-}) {
-  function choose(mode: "Rhythm" | "Melody") {
-    if (player.source === mode) return;
-    if (lesson.local) player.changeMode();
-    else player.play(mode);
-  }
-  const actions = [
-    ["Loop", Repeat2, !!player.loop, loop],
-    ["Guided practice", BookOpen, !!lesson.step, lesson.guide],
-    ["Sing & Strum", MicVocal, lesson.coordinate, lesson.toggleCoordination],
-    ["Play from memory", Brain, lesson.memory, lesson.toggleMemory],
-  ] as const;
-  return <div className="sb-palette" role="group" aria-label="Practice settings">
-    <div className="sb-modes" role="group" aria-label="Playback mode">
-      {(["Melody", "Rhythm"] as const).map(mode => <button type="button" key={mode} aria-label={mode}
-        title={mode} aria-pressed={player.source === mode} disabled={!player.ready} onClick={() => choose(mode)}>
-        {mode === "Melody" ? <Music2 /> : <Drum />}
-      </button>)}
-    </div>
-    {actions.map(([label, Icon, active, toggle]) => <button type="button" key={label} aria-label={label}
-      title={label} aria-pressed={active} disabled={!player.ready} onClick={toggle}><Icon /></button>)}
-  </div>;
-}
-
 export function ToolGrid({ select, resources }: { select: (name: Tool) => void; resources: boolean }) {
   return <div className="sb-tool-grid">
-    {tools.map(([name, label, Icon]) => (resources || name !== "Resources") &&
-      <button key={name} type="button" aria-controls={"sb-tool-" + name} onClick={() => select(name)}>
+    {tools.map(name => {
+      if (name === "Resources" && !resources) return null;
+      const { label, Icon } = practiceTools[name];
+      return <button key={name} type="button" aria-controls={"sb-tool-" + name} onClick={() => select(name)}>
         <Icon />{label}<ChevronRight />
-      </button>)}
+      </button>;
+    })}
   </div>;
 }

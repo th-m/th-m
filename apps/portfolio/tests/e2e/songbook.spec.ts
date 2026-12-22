@@ -15,17 +15,27 @@ async function drawer(page: Page, open: boolean) {
 
 // The Rhythm playback mode and the Rhythm chart are distinct controls.
 function tool(page: Page, name: string) {
-  return page.locator(mobile() ? ".sb-tool-grid" : "#sb-tools").getByRole("button", { name, exact: true });
+  return button(page, name).and(page.locator('[aria-controls^="sb-tool-"]'));
 }
 
 async function switchMode(page: Page, name: "Melody" | "Rhythm") {
-  if (!mobile()) return button(page, "Switch to " + name).click();
-  const wasOpen = await page.locator(".sb-drawer-trigger").getAttribute("aria-expanded") === "true";
+  const wasOpen = mobile() && await page.locator(".sb-drawer-trigger").getAttribute("aria-expanded") === "true";
   await drawer(page, true);
   const mode = page.locator(".sb-palette").getByRole("button", { name, exact: true });
   await mode.click();
   await expect(mode).toHaveAttribute("aria-pressed", "true");
   if (!wasOpen) await drawer(page, false);
+}
+
+async function checkPracticeKeys(page: Page) {
+  const settings = page.locator("#sb-tools .sb-palette");
+  const keys = settings.getByRole("button");
+  await expect(keys).toHaveText(["", "", "", "", "", ""]);
+  await expect(keys.locator("svg")).toHaveCount(6);
+  for (const name of ["Melody", "Rhythm", "Loop", "Guided practice", "Sing & Strum", "Play from memory"]) {
+    await expect(settings.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", /^(true|false)$/);
+  }
+  return keys;
 }
 
 async function startLoop(page: Page) {
@@ -176,8 +186,6 @@ test("mobile practice drawer expands by touch and keeps tempo and audio selectio
   await expect(guitar).toHaveAttribute("aria-pressed", "false");
   await expect(piano).toHaveAttribute("aria-pressed", "true");
 
-  const settings = page.locator(".sb-palette");
-  const keys = settings.getByRole("button");
   const tempo = page.locator(".sb-tempo-toggle:visible");
   const slider = page.getByRole("slider", { name: "Practice tempo" });
   const grid = page.locator(".sb-tool-grid");
@@ -185,10 +193,7 @@ test("mobile practice drawer expands by touch and keeps tempo and audio selectio
   await expect(reader).toHaveAttribute("data-console", "false");
   await expect(tempo).toHaveAttribute("aria-expanded", "false");
   await expect(slider).toBeHidden();
-  await expect(keys).toHaveCount(6);
-  for (const name of ["Melody", "Rhythm", "Loop", "Guided practice", "Sing & Strum", "Play from memory"]) {
-    await expect(settings.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", /^(true|false)$/);
-  }
+  const keys = await checkPracticeKeys(page);
   for (const name of ["Listen", "Rhythm", "Tabs", "Chord Shapes"]) await expect(tool(page, name)).toBeVisible();
   await swipeDrawer(page, -120);
   await expect(reader).toHaveAttribute("data-console", "true");
@@ -356,8 +361,7 @@ test("note highlighting, shared position, independent tabs and keyboard navigati
   await tab(page, "Chords").press("ArrowRight");
   await expect(tab(page, "Sheet Music")).toBeFocused();
   await page.getByLabel("Melody section").selectOption({label:"Verse 1"});
-  if (mobile()) await button(page, "Chord audio").click();
-  else await page.getByLabel("Guitar during vocals").uncheck();
+  await button(page, "Chord audio").click();
   await button(page, "Play melody").click();
   const head = page.locator("g.sb-playing-note");
   await expect(head).toHaveCount(1);
@@ -366,20 +370,17 @@ test("note highlighting, shared position, independent tabs and keyboard navigati
   await button(page, "Pause playback").click();
   const paused = await position(page).inputValue();
   await switchMode(page, "Rhythm");
-  if (mobile()) await expect(button(page, "Melody audio")).toBeDisabled();
+  await expect(button(page, "Melody audio")).toBeDisabled();
   await expect(head).toHaveCount(0);
   await expect(button(page, "Start playback")).toBeVisible();
   await expect(position(page)).toHaveValue(paused);
   await button(page, "Start playback").click();
   await switchMode(page, "Melody");
-  if (mobile()) {
-    await expect(button(page, "Melody audio")).toBeEnabled();
-    await expect(button(page, "Chord audio")).toHaveAttribute("aria-pressed", "false");
-  }
+  await expect(button(page, "Melody audio")).toBeEnabled();
+  await expect(button(page, "Chord audio")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(Number(paused));
   await expect(head).toHaveCount(1);
-  if (mobile()) await button(page, "Chord audio").click();
-  else await page.getByLabel("Guitar during vocals").check();
+  await button(page, "Chord audio").click();
   await tab(page, "Sheet Music").press("Home");
   await expect(button(page, "Pause playback")).toBeVisible();
   await tab(page, "Chords").press("End");
@@ -392,10 +393,8 @@ test("note highlighting, shared position, independent tabs and keyboard navigati
   await button(page, "Pause playback").click();
   const saved = await position(page).inputValue();
   await drawer(page, false);
-  if (mobile()) {
-    await expect(button(page, "Melody audio")).toBeDisabled();
-    await expect(button(page, "Chord audio")).toBeDisabled();
-  }
+  await expect(button(page, "Melody audio")).toBeDisabled();
+  await expect(button(page, "Chord audio")).toBeDisabled();
   await button(page, "Play melody").click();
   expect(Number(await position(page).inputValue())).toBeGreaterThanOrEqual(Number(paused));
   await drawer(page, true);
@@ -469,8 +468,21 @@ test("a native video start silences practice and keeps the same visible embed", 
   await tool(page, "Listen").click();
   const frame = page.locator(".sb-listen iframe");
   const original = await frame.elementHandle();
+  if (!mobile()) {
+    await page.setViewportSize({ width: 1024, height: 650 });
+    await button(page, "Tempo 100%").click();
+    const shapes = tool(page, "Chord Shapes");
+    await shapes.scrollIntoViewIfNeeded();
+    await expect(shapes).toBeInViewport({ ratio: 1 });
+    const box = (await shapes.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual((await page.locator(".sb-dock").boundingBox())!.y);
+    await button(page, "Tempo 100%").click();
+    await frame.scrollIntoViewIfNeeded();
+  }
   await frame.contentFrame().getByText("Play video").click();
   await expect(page.locator(".sb-dock")).toHaveAttribute("data-source","YouTube");
+  await expect(button(page, "Chord audio")).toBeDisabled();
+  await expect(button(page, "Melody audio")).toBeDisabled();
   await expect(page.locator(".sb-tempo-toggle")).toHaveCount(0);
   await expect(position(page)).toHaveValue("12");
   if (mobile()) await button(page, "Back to practice tools").click();
@@ -571,7 +583,7 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
   await switchMode(page, "Rhythm");
   await expect(page.locator(".sb-current-lyric")).toHaveCount(1);
   await tab(page, "Chords").click();
-  await expect(current).toContainText("manger");
+  await expect(current).toHaveText(saved, { useInnerText: true });
   await drawer(page, true);
   await tool(page, "Tabs").click();
   await page.locator("#sb-tool-Tabs .sb-action").first().click();
@@ -850,11 +862,6 @@ test("guided practice reuses one loop for shapes, voice, automatic tempo and rec
   await expect(position(page)).toBeEnabled();
   await drawer(page, true);
   const guide = button(page, "Guided practice");
-  if (!mobile()) {
-    const tools = page.locator("#sb-tools .sb-tool-toggle");
-    await expect(tools.first()).toHaveAccessibleName("Guided practice");
-    await expect(tools.nth(1)).toHaveAccessibleName("Listen");
-  }
   await expect(guide).toHaveAttribute("aria-pressed", "false");
   await guide.click();
   await expect(stage).toContainText("Choose a passage");
@@ -952,16 +959,44 @@ test("the second refrain stays selected across hints, sheet seeks and a tab inte
   await expect(end).toHaveAttribute("data-loop", "end");
 });
 
+test("independent mutes survive layout changes while the song keeps playing", async ({ page }) => {
+  await page.goto("/songs/hallelujah");
+  const guitar = button(page, "Chord audio");
+  const piano = button(page, "Melody audio");
+  await button(page, "Start playback").click();
+  const elapsed = async () => Number(await position(page).inputValue());
+  await expect.poll(elapsed).toBeGreaterThan(.3);
+  const before = await elapsed();
+  await piano.press("Space");
+  await expect(piano).toHaveAttribute("aria-pressed", "false");
+  await expect(guitar).toHaveAttribute("aria-pressed", "true");
+  await guitar.click();
+  for (const width of mobile() ? [1024, 390] : [390, 1024]) {
+    await page.setViewportSize({ width, height: 768 });
+    await expect(page.locator(".sb-page")).toHaveAttribute("data-mobile", String(width === 390));
+    await expect(guitar).toHaveAttribute("aria-pressed", "false");
+    await expect(piano).toHaveAttribute("aria-pressed", "false");
+    await expect(button(page, "Pause playback")).toBeVisible();
+  }
+  await expect.poll(elapsed).toBeGreaterThan(before);
+  await piano.click();
+  await expect(piano).toHaveAttribute("aria-pressed", "true");
+  await expect(guitar).toHaveAttribute("aria-pressed", "false");
+  await button(page, "Pause playback").click();
+});
+
 test("song details share the view switch and the tools header prints the selected sheet", async ({ page }) => {
+  if (!mobile()) await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/songs/hallelujah");
   await expect(position(page)).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
   const controls = page.locator("article.sb-paper .sb-controls");
   const views = controls.getByRole("tablist");
   await expect(views.getByRole("tab")).toHaveCount(2);
   for (const name of ["Chords", "Sheet Music"]) {
     const view = views.getByRole("tab", { name, exact: true });
-    if (mobile()) await expect(view.locator("svg")).toBeVisible();
-    else await expect(view).toHaveText(name);
+    await expect(view.locator("svg")).toBeVisible();
+    await expect(view).toHaveText("");
   }
   await expect(controls.locator("dt")).toHaveText(["Key", "Capo", "Time", "Tempo"]);
   await expect(controls.locator("dl")).toBeVisible();
@@ -970,21 +1005,30 @@ test("song details share the view switch and the tools header prints the selecte
   const details = (await controls.locator("dl").boundingBox())!;
   if (mobile()) {
     expect(tabs.y + tabs.height).toBeLessThanOrEqual(details.y);
-    const guitar = (await button(page, "Chord audio").boundingBox())!;
-    const piano = (await button(page, "Melody audio").boundingBox())!;
-    expect(guitar.x).toBeGreaterThanOrEqual(details.x + details.width);
-    expect(piano.x).toBeGreaterThanOrEqual(guitar.x + guitar.width);
-    for (const part of [guitar, piano]) {
-      expect(Math.abs(part.y + part.height / 2 - details.y - details.height / 2)).toBeLessThan(5);
-      expect(part.width).toBeGreaterThanOrEqual(44);
-      expect(part.height).toBeGreaterThanOrEqual(44);
-      expect(part.x + part.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    }
   } else {
     expect(Math.abs(tabs.y + tabs.height / 2 - details.y - details.height / 2)).toBeLessThan(5);
     expect(tabs.x + tabs.width).toBeLessThanOrEqual(details.x);
+    const keys = await checkPracticeKeys(page);
+    const listen = (await tool(page, "Listen").boundingBox())!;
+    expect(await keys.evaluateAll((items, bounds) => {
+      const boxes = items.map(item => item.getBoundingClientRect());
+      return boxes.every((box, i) => box.width > 0 && box.height > 0 && box.y === boxes[0].y && box.bottom <= bounds.y &&
+        box.left >= (i ? boxes[i - 1].right : bounds.x) && box.right <= bounds.x + bounds.width);
+    }, listen)).toBe(true);
   }
-  expect(details.x + details.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const bar = (await controls.boundingBox())!;
+  let right = details.x + details.width;
+  for (const name of ["Chord audio", "Melody audio"]) {
+    const part = controls.getByRole("button", { name, exact: true });
+    await expect(part.locator("svg")).toBeVisible();
+    await expect(part).toHaveText("");
+    const box = (await part.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(right);
+    expect(Math.abs(box.y + box.height / 2 - details.y - details.height / 2)).toBeLessThan(5);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    right = box.x + box.width;
+  }
+  expect(right).toBeLessThanOrEqual(Math.min(bar.x + bar.width, page.viewportSize()!.width));
 
   await page.evaluate(() => { window.print = () => {}; });
   for (const name of ["Chords", "Sheet Music"]) {

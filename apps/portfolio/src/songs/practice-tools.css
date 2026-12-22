@@ -8,13 +8,43 @@
   .sb-tool-head { flex: none; padding-right: 5px; }
   .sb-tool-head .sb-tools-title { margin-right: auto; }
   .sb-guidance button:hover { color: var(--brand-highlight); }
-  .sb-page .sb-feature span {
-    border: 1px solid var(--color-border-strong); width: 30px; height: 17px; border-radius: 10px; padding: 3px;
+  .sb-page {
+    --sb-key: #2c261e;
+    --sb-key-border: #504433;
+    --sb-panel: #1a1612;
   }
-  .sb-feature span::before { display: block; content: ""; background: currentColor; height: 9px; width: 9px; border-radius: 100%; }
-  .sb-page .sb-feature[aria-pressed=true] span { border-color: var(--sb-gold); background: var(--sb-gold); }
-  .sb-feature[aria-pressed=true] span::before { margin-left: auto; background: var(--brand-background); }
-  .sb-feature[aria-pressed=true] { color: var(--sb-gold); }
+  .sb-mix { display: flex; gap: clamp(5px,2vw,10px); }
+  .sb-mix button {
+    flex: 1; min-width: 44px; min-height: 46px; border-radius: 13px; position: relative;
+    display: grid; place-items: center; color: var(--sb-muted); background: var(--sb-panel); border: 1px solid var(--sb-key-border);
+  }
+  .sb-mix button[aria-pressed=true] { background: #1c3037; color: #8dd1ef; border-color: #3b616e; }
+  .sb-mix button[aria-pressed=false]::after {
+    content: ""; position: absolute; width: 31px; height: 2px; background: currentColor;
+    box-shadow: 0 0 0 2px var(--sb-panel); transform: rotate(45deg);
+  }
+  .sb-page .sb-mix button:disabled { cursor: default; opacity: .5; }
+  .sb-palette { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(4px,2vw,10px); }
+  .sb-modes { display: grid; grid-column: span 2; grid-template-columns: repeat(2,1fr); background: #28231c; border-radius: 13px; }
+  .sb-palette button {
+    display: grid; place-items: center; height: 56px; position: relative; color: var(--brand-ivory);
+    border-radius: 13px; background: var(--sb-key); box-shadow: inset 0 0 0 1px var(--sb-key-border);
+  }
+  .sb-palette button svg { width: 26px; height: 26px; stroke-width: 1.75; }
+  .sb-modes button { background: transparent; box-shadow: none; }
+  .sb-modes button[aria-pressed=true] { background: var(--sb-gold); color: var(--color-foreground-inverse); }
+  .sb-palette > button[aria-pressed=true] { background: #44351e; color: #f4cc80; box-shadow: inset 0 0 0 1.5px var(--sb-gold); }
+  .sb-palette > button[aria-pressed=true]::after {
+    content: ""; position: absolute; top: 8%; right: 8%; width: 7px; height: 7px; border-radius: 50%; background: var(--sb-gold);
+  }
+  /* Pin the desktop controls above the scrolling tool list. */
+  .sb-tools > .sb-palette { flex: none; gap: 6px; padding: 0 12px 15px; }
+  .sb-tools > .sb-palette button { height: 46px; }
+  .sb-tools > .sb-palette svg { width: 22px; height: 22px; }
+  @media (hover: hover) {
+    :is(.sb-palette,.sb-mix) button:enabled:hover { filter: brightness(1.25); }
+    .sb-modes button[aria-pressed=false]:enabled:hover { background: var(--sb-key-border); }
+  }
   .sb-page .sb-tools .sb-tool-body { scroll-padding-block: 4px; }
   .sb-guidance {
     position: sticky; z-index: 8; top: calc(var(--sb-top) + var(--sb-controls-h));

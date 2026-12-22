@@ -1,3 +1,16 @@
+export function ViewIcon({ score }: { score: boolean }) {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {score ? <>
+      <path d="M2 6h9M2 10h8M2 14h6M2 18h4M12 17V6l9-2v11M12 9l9-2"/>
+      <g fill="currentColor" stroke="none"><ellipse cx="9.5" cy="17.5" rx="2.65" ry="2"/><ellipse cx="18.5" cy="15.5" rx="2.65" ry="2"/></g>
+    </> : <>
+      <path d="M3 4h18M3 10h18M3 16h18M3 21h18M3 4v17M9 4v17M15 4v17M21 4v17"/>
+      <g fill="currentColor" stroke="none"><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="13" r="2.4"/><circle cx="21" cy="7" r="2.4"/></g>
+    </>}
+  </svg>;
+}
+
 export function Arrow() {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55">
     <path d="M3 12h17m-7-7 7 7-7 7" />

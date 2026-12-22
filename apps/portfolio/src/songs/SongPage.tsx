@@ -1,12 +1,12 @@
 import { Link, useHydrated, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Dock, PlayPart, PrintButton, Tempo } from "./PlayerControls";
-import { AudioParts, DrawerHead, PracticeKeys, ToolGrid, ViewIcon, useDrawerSwipe, useMobilePractice, type Tool } from "./MobilePractice";
+import { AudioParts, Dock, PlayPart, PracticeKeys, PrintButton, Tempo } from "./PlayerControls";
+import { DrawerHead, practiceTools, ToolGrid, useDrawerSwipe, useMobilePractice, type Tool } from "./MobilePractice";
 import { useLyricCopy } from "./LyricEditor";
 import { usePractice } from "./usePractice";
-import { Arrow, Star } from "./Artwork";
+import { Arrow, Star, ViewIcon } from "./Artwork";
 import { ChordShapes } from "./ChordShapes";
-import { Guidance, PracticeSwitch, useLesson } from "./GuidedPractice";
+import { Guidance, useLesson } from "./GuidedPractice";
 import { christmasSongs, songs, trackNumber } from "./catalog";
 import { resources } from "./resources";
 import { Chords, GuitarTab, Score } from "./Sheets";
@@ -70,19 +70,10 @@ function Heading({ song, printOnly, lyrics }: { song: Song; printOnly?: boolean;
 }
 
 function ToolButton({ name, open, toggle }: { name: Tool; open: boolean; toggle: () => void }) {
-  const glyph = {
-    Listen: "M3 14v-3a7 7 0 1 1 14 0v3M3 12h3v6H4a1 1 0 0 1-1-1zm14 0h-3v6h2a1 1 0 0 0 1-1z",
-    Rhythm: "M7 16V5l10-2v11M7 14c-5-2-7 4-3 4q3 0 3-3m10-3c-5-2-7 4-3 4q3 0 3-3",
-    Tabs: "M2 4h16M2 10h16M2 16h16M6 2v16M14 2v16",
-    Shapes: "M2 3h16M2 10h16M2 17h16M4 2v16M10 2v16M16 2v16M8 6.5h4M2 13.5h4",
-    Resources: "M3 3h5l2 3h7v10H3zM3 8h14",
-  };
+  const { label, Icon } = practiceTools[name];
   return <button type="button" className="sb-tool-toggle" aria-expanded={open}
     aria-controls={"sb-tool-" + name} onClick={toggle}>
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d={glyph[name]} />
-    </svg>
-    {name === "Shapes" ? "Chord Shapes" : name === "Resources" ? "Song resources" : name}
+    <Icon size={18} strokeWidth={1.75} />{label}
     <span aria-hidden="true">{open ? "−" : "+"}</span>
   </button>;
 }
@@ -130,14 +121,16 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
     Listen: detail === "Listen", Rhythm: detail === "Rhythm", Tabs: detail === "Tabs",
     Shapes: detail === "Shapes", Resources: detail === "Resources",
   } : panels;
-  const player = usePractice(song, mounted, mobile);
+  const player = usePractice(song, mounted);
   const { video } = player;
   const { id, artist, note, start } = song.reference;
   const keepVideo = player.source === "YouTube" && video.playing;
   const scrollTool = (name: Tool) => requestAnimationFrame(() => {
     const body = root.current?.querySelector<HTMLElement>(".sb-tool-body");
     const header = root.current?.querySelector('[aria-controls="sb-tool-' + name + '"]');
-    if (body && header) body.scrollTop += header.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    if (!body || !header) return;
+    const scroller = body.scrollHeight > body.clientHeight ? body : body.parentElement!;
+    scroller.scrollTop += header.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
   });
   function showShapes() {
     if (mobile) return show("full", "Shapes");
@@ -193,6 +186,7 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
   const printView = <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />;
   const printRhythm = <PrintButton name="Rhythm" print={() => print("Rhythm")} />;
   const printTabs = <PrintButton name="Guitar Tab" print={() => print("Tabs")} />;
+  const practiceKeys = <PracticeKeys player={player} lesson={lesson} loop={toggleLoop} />;
   return (
     <div ref={root} className="sb-page" data-song={song.slug} data-drawer={drawer} data-video={keepVideo}
       data-mobile={mobile} data-console={expanded} data-detail={detail}
@@ -224,13 +218,13 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
                     select(tabs[next]);
                     document.getElementById(`sb-tab-${next}`)?.focus({ preventScroll: true });
                   }}>
-                  {mobile ? <ViewIcon score={i === 1} /> : name}
+                  <ViewIcon score={i === 1} />
                 </button>
               ))}
             </div>
             {!mobile && liveChord}
-            <SongDetails song={song} rate={mobile ? player.tempo : undefined} />
-            {mobile && <AudioParts player={player} />}
+            <SongDetails song={song} rate={player.tempo} />
+            <AudioParts player={player} />
           </div>
           <Guidance lesson={lesson} player={player} song={song} />
           <div role="tabpanel" id="sb-panel" aria-labelledby={`sb-tab-${tabs.indexOf(tab)}`}>
@@ -248,13 +242,12 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
             close={closeDrawer} resize={resizeDrawer} back={() => show("full")}>
             {open.Rhythm ? printRhythm : open.Tabs ? printTabs : printView}
           </DrawerHead> : <>
-          <div className="sb-tool-head">
-            <h2 className="sb-tools-title">Practice tools</h2>
-            {printView}
-          </div>
-          <PracticeSwitch label="Guided practice" checked={!!lesson.step} toggle={lesson.guide}
-            disabled={!player.ready} icon="M10 5Q6 3 2 4v12q4-1 8 1 4-2 8-1V4q-4-1-8 1v12" />
-          <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
+            <div className="sb-tool-head">
+              <h2 className="sb-tools-title">Practice tools</h2>
+              {printView}
+            </div>
+            {practiceKeys}
+            <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
           </>}
           <div id="sb-tool-Listen" className="sb-listen" data-expanded={open.Listen} data-ready={video.ready}>
             {mounted && !video.ready && !video.error && <p role="status">Loading video…</p>}
@@ -266,7 +259,7 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
           </div>
           <div className="sb-tool-body" id="sb-tool-content">
             {mobile && <>
-              <PracticeKeys player={player} lesson={lesson} loop={toggleLoop} />
+              {practiceKeys}
               {player.source !== "YouTube" && <Tempo player={player} lesson={lesson} bpm={song.bpm} mobile />}
               {!detail && <ToolGrid select={toggle} resources={!!links} />}
             </>}
@@ -302,12 +295,6 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
               <ChordShapes song={song} player={player} animate={lesson.animate}
                 setAnimate={lesson.setAnimate} masked={!!mask} />
             </div>
-            {!mobile && <>
-            <PracticeSwitch label="Sing & Strum" checked={lesson.coordinate} toggle={lesson.toggleCoordination}
-              icon="M2 8v4m4-8v12m4-14v16m4-12v8m4-6v4" />
-            <PracticeSwitch label="Play from memory" checked={lesson.memory} toggle={lesson.toggleMemory}
-              icon="M2 3h16v14H2zM6 7h8M6 10h5M6 13h2" />
-            </>}
             {links && <>
               {!mobile && <ToolButton name="Resources" open={open.Resources} toggle={() => toggle("Resources")} />}
               <div id="sb-tool-Resources" hidden={!open.Resources}>

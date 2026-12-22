@@ -1,8 +1,47 @@
-import { ChevronDown, Gauge, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Brain, ChevronDown, Drum, Gauge, Guitar, MicVocal, Music2, Piano, Repeat2,
+  SlidersHorizontal } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import type { LessonControls } from "./GuidedPractice";
 import type { Practice } from "./usePractice";
 import type { Song } from "./types";
+
+export function AudioParts({ player }: { player: Practice }) {
+  const song = player.source === "Melody" || player.source === "Rhythm";
+  return <div className="sb-mix" role="group" aria-label="Audio parts">
+    <button type="button" aria-label="Chord audio" disabled={!song}
+      title={song ? (player.chordsOn ? "Mute chords" : "Unmute chords") : "Available in Melody or Rhythm"}
+      aria-pressed={song && player.chordsOn} onClick={player.toggleChords}><Guitar /></button>
+    <button type="button" aria-label="Melody audio" disabled={player.source !== "Melody"}
+      title={player.source === "Melody" ? (player.melodyOn ? "Mute melody" : "Unmute melody") : "Available in Melody"}
+      aria-pressed={player.source === "Melody" && player.melodyOn} onClick={player.toggleMelody}><Piano /></button>
+  </div>;
+}
+
+export function PracticeKeys({ lesson, player, loop }: {
+  lesson: LessonControls; player: Practice; loop: () => void;
+}) {
+  function choose(mode: "Rhythm" | "Melody") {
+    if (player.source === mode) return;
+    if (lesson.local) player.changeMode();
+    else player.play(mode);
+  }
+  const actions = [
+    ["Loop", Repeat2, !!player.loop, loop],
+    ["Guided practice", BookOpen, !!lesson.step, lesson.guide],
+    ["Sing & Strum", MicVocal, lesson.coordinate, lesson.toggleCoordination],
+    ["Play from memory", Brain, lesson.memory, lesson.toggleMemory],
+  ] as const;
+  return <div className="sb-palette" role="group" aria-label="Practice settings">
+    <div className="sb-modes" role="group" aria-label="Playback mode">
+      {(["Melody", "Rhythm"] as const).map(mode => <button type="button" key={mode} aria-label={mode}
+        title={mode} aria-pressed={player.source === mode} disabled={!player.ready} onClick={() => choose(mode)}>
+        {mode === "Melody" ? <Music2 /> : <Drum />}
+      </button>)}
+    </div>
+    {actions.map(([label, Icon, active, toggle]) => <button type="button" key={label} aria-label={label}
+      title={label} aria-pressed={active} disabled={!player.ready} onClick={toggle}><Icon /></button>)}
+  </div>;
+}
 
 export function PlayIcon({ pause }: { pause: boolean }) {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
@@ -31,10 +70,6 @@ export function PlayPart({ player, mode }: { player: Practice; mode: "Melody" | 
       <option value="-1">Full song</option>
       {player.sections.map((s,i) => <option key={i} value={i}>{s.name}</option>)}
     </select>
-    {mode === "Melody" && <label className="sb-guitar-toggle">
-      <input type="checkbox" checked={player.accompany} onChange={player.toggleGuitar} />
-      Guitar during vocals
-    </label>}
   </div>;
 }
 
@@ -146,7 +181,6 @@ export function Dock({ player, song, drawer, toggleDrawer, lesson, mobile, chord
   const { source, label, playing, duration, elapsed, loading } = player;
   const display = player.loop?.phase === "active" ? precise : clock;
   const time = display(elapsed) + " of " + display(duration);
-  const other = source === "Melody" ? "Rhythm" : "Melody";
   const ready = source === "YouTube" ? player.video.ready : player.ready;
   return <div className="sb-dock" role="region" aria-label="Playback" data-source={source}>
     {player.error && <p role="alert">{player.error}</p>}
@@ -172,24 +206,7 @@ export function Dock({ player, song, drawer, toggleDrawer, lesson, mobile, chord
           onChange={e => player.seek(Number(e.target.value))} />
         <time>{display(duration)}</time>
       </div>
-      {!mobile && <>
-      {source !== "YouTube" && <Tempo player={player} bpm={song.bpm} lesson={lesson} />}
-      <button type="button" className="sb-loop-toggle" aria-label="Loop" disabled={!player.ready}
-        aria-pressed={!!player.loop} title={player.loop ? "Exit loop" : "Loop a passage"}
-        onClick={player.loop ? player.clearLoop : player.beginLoop}>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 10V8a3 3 0 0 1 3-3h12m-3-3 3 3-3 3m4 2v2a3 3 0 0 1-3 3H3m3-3-3 3 3 3"/>
-        </svg>
-        <span>Loop</span>
-      </button>
-      {(source === "Melody" || source === "Rhythm") && <button className="sb-swap" type="button" onClick={player.changeMode}
-        aria-label={"Switch to " + other} title={"Switch to " + other + " at this beat"}>
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 6h15l-4-4M18 14H3l4 4"/>
-        </svg>
-        {other}
-      </button>}
-      </>}
+      {!mobile && source !== "YouTube" && <Tempo player={player} bpm={song.bpm} lesson={lesson} />}
       {mobile && <button type="button" className="sb-drawer-trigger" aria-expanded={drawer} aria-controls="sb-tools" onClick={toggleDrawer}>
         <SlidersHorizontal size={19} />Tools
       </button>}

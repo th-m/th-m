@@ -36,7 +36,7 @@ async function prepare(song: Song): Promise<Music> {
 
 const inSong = (source: Source) => source === "Melody" || source === "Rhythm";
 
-export function usePractice(song: Song, mounted: boolean, mobile = false) {
+export function usePractice(song: Song, mounted: boolean) {
   const [music, setMusic] = useState<Music>();
   const [source, setSource] = useState<Source>("Melody");
   const [status, setStatus] = useState<Status>("idle");
@@ -50,10 +50,7 @@ export function usePractice(song: Song, mounted: boolean, mobile = false) {
   const canExpand = !!original && !!wider && (wider.start < original.start || wider.end > original.end)
     && (ramp.tempo === 100 || ramp.expanded || ramp.expansionPending);
   const [tab, setTab] = useState(0);
-  const [accompany, setAccompany] = useState(true);
   const [parts, setParts] = useState({ chords: true, melody: true });
-  const songParts = mobile ? parts : undefined;
-  const guitarDuringVocals = mobile || accompany;
   const [exampleTempo, setExampleTempo] = useState<number>();
   const tempo = source === "Tabs" ? exampleTempo ?? ramp.tempo : ramp.tempo;
   const [position, setPosition] = useState(0);
@@ -106,10 +103,10 @@ export function usePractice(song: Song, mounted: boolean, mobile = false) {
     setError("");
   });
 
-  // Mode, part and layout changes leave both tracks running on the same clock.
+  // Both layouts use the same mix. Muting never restarts the audio clock.
   useEffect(() => {
-    if (source !== "YouTube") instrument.current?.mix(source, guitarDuringVocals, songParts);
-  }, [source, guitarDuringVocals, songParts]);
+    if (source !== "YouTube") instrument.current?.mix(source, true, parts);
+  }, [source, parts]);
 
   function start(mode: Mode, index: number, from: number, end: number, phrase?: LoopRange, progress = ramp) {
     if (!music) return;
@@ -131,7 +128,7 @@ export function usePractice(song: Song, mounted: boolean, mobile = false) {
       engine.stop();
       const speed = mode === "Tabs" ? exampleTempo ?? progress.tempo : progress.tempo;
       engine.setUnit(originalUnit / (speed / 100));
-      engine.mix(mode, guitarDuringVocals, songParts);
+      engine.mix(mode, true, parts);
       const plan = phrase && {
         originalUnit, selection: phrase, wider: expandLoop(music.chart, phrase), ramp: progress,
       };
@@ -345,7 +342,7 @@ export function usePractice(song: Song, mounted: boolean, mobile = false) {
   const chordStart = bar && shapes && bar.start + slot * bar.duration / shapes.length;
 
   return {
-    ready: !!music, source, section, tab, accompany, video, bar, note, error, row, word, chord,
+    ready: !!music, source, section, tab, video, bar, note, error, row, word, chord,
     change: chord === "N.C." ? undefined : change, chordStart,
     sections: chart?.sections ?? [], playing: isVideo ? video.playing : active,
     loading: !isVideo && status === "loading",
@@ -353,7 +350,6 @@ export function usePractice(song: Song, mounted: boolean, mobile = false) {
     duration: isVideo ? video.duration : (selected.end - selected.start) * unit,
     label: isVideo ? song.reference.artist : source === "Tabs" || status === "idle" ? selected.name : current?.name ?? selected.name,
     play, chooseSection, changeMode, seek, jump, chart, targets: music?.targets,
-    toggleGuitar: () => setAccompany(value => !value),
     chordsOn: parts.chords, melodyOn: parts.melody,
     toggleChords: () => setParts(p => ({ ...p, chords: !p.chords })),
     toggleMelody: () => setParts(p => ({ ...p, melody: !p.melody })),
