@@ -54,12 +54,10 @@
   .sb-page .sb-lesson { flex-wrap: wrap; }
   .sb-page .sb-guidance :is(.sb-lesson,.sb-resume,.sb-hints) button,
   .sb-page :is(.sb-stages,.sb-ramp-actions) button { min-height: 44px; }
-  .sb-page .sb-ramp, .sb-page .sb-ramp-actions { flex-wrap: wrap; gap: 5px 10px; }
-  .sb-page .sb-ramp { padding-block: 6px; }
   .sb-page .sb-ramp select { min-width: 44px; min-height: 44px; }
 
   /* Only the transport and Tools remain in the dock. */
-  .sb-page[data-mobile=true] .sb-dock { z-index: 52; padding-top: 0; }
+  .sb-page[data-mobile=true] .sb-dock { z-index: 52; }
   .sb-page .sb-transport { width: min(100%,650px); padding: 0 14px; gap: 14px; }
   .sb-page .sb-transport-play { width: 50px; height: 50px; }
   .sb-page .sb-progress { display: grid; flex: 1; min-width: 0; gap: 0 5px; grid-template-columns: 1fr auto auto; padding-top: 9px; }
@@ -127,26 +125,7 @@
   .sb-page[data-console=true] .sb-modes { border-radius: 17px; }
 
   .sb-page .sb-tools .sb-tempo { margin: 10px 0 5px; }
-  .sb-page .sb-tools .sb-tempo-toggle {
-    width: 100%; padding: 0; height: 44px; border: 0; gap: 8px; background: none;
-    color: var(--brand-ivory); font: 500 14px/1 var(--font-sans);
-  }
-  .sb-tempo-toggle svg:first-child { color: var(--sb-gold); }
-  .sb-tempo-toggle svg:last-child { color: var(--sb-muted); }
-  .sb-tempo-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
-  .sb-bpm { margin-left: auto; color: var(--sb-muted); font: 500 11px var(--font-mono); }
-  .sb-bpm b { color: var(--brand-ivory); font: 650 17px var(--font-sans); }
-  .sb-page .sb-tools .sb-tempo-toggle strong { border-left: 1px solid #605137; padding-left: 10px; font-size: 13px; }
-  .sb-page .sb-tools .sb-speed-panel { position: static; height: auto; border: 0; }
-  .sb-page .sb-tools .sb-tempo-settings { width: 100%; gap: 6px; }
-  .sb-page .sb-tools .sb-tempo-settings button { min-width: 44px; height: 44px; padding-inline: 0; }
-  .sb-page .sb-tools .sb-tempo-settings button:not(:last-child) {
-    border-radius: 50%; background: radial-gradient(circle closest-side, #382e24 80%,transparent 82%);
-  }
-  .sb-page .sb-tools .sb-tempo-settings input { height: 44px; touch-action: pan-y; accent-color: var(--sb-gold); }
-  .sb-page .sb-tools input[type=range]::-webkit-slider-thumb { appearance: none; background: var(--sb-gold); width: 18px; height: 18px; border-radius: 50%; }
-  .sb-page .sb-tools input[type=range]::-moz-range-thumb { border: 0; background: var(--sb-gold); width: 18px; height: 18px; border-radius: 50%; }
-  .sb-page[data-console=true] .sb-tools .sb-tempo { margin: 15px 0; padding: 0 12px; border-radius: 14px; background: #252019; }
+  .sb-page[data-console=true] .sb-tools .sb-tempo { margin: 15px 0; }
   .sb-page[data-console=true] .sb-tools .sb-tempo:has([aria-expanded=true]) { margin: 10px 0; }
   .sb-page[data-mobile=true]:has(.sb-tempo-toggle[aria-expanded=true]) { --sb-quick: 346px; }
   .sb-page[data-mobile=true]:has(.sb-speed-panel:not([hidden]) .sb-ramp) { --sb-quick: 402px; }

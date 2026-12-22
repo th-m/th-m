@@ -133,8 +133,8 @@ function AutoTempo({ player: p }: { player: Practice }) {
   </div>;
 }
 
-export function Tempo({ player, bpm, lesson, mobile = false }: {
-  player: Practice; bpm: number; lesson: LessonControls; mobile?: boolean;
+export function Tempo({ player, bpm, lesson }: {
+  player: Practice; bpm: number; lesson: LessonControls;
 }) {
   const { tempoOpen: open, setTempoOpen: setOpen } = lesson;
   const button = useRef<HTMLButtonElement>(null);
@@ -148,25 +148,24 @@ export function Tempo({ player, bpm, lesson, mobile = false }: {
     }
   }}>
     <button ref={button} type="button" className="sb-tempo-toggle" aria-expanded={open} aria-label={"Tempo " + tempo + "%"}
-      aria-controls="sb-tempo-settings" data-slow={tempo < 100} onClick={() => setOpen(!open)}>
-      {mobile && <Gauge size={20} />}Tempo
-      {mobile && <span className="sb-bpm" aria-hidden="true"><b>{speed}</b> BPM</span>}
+      aria-controls="sb-tempo-settings" aria-describedby="sb-tempo-bpm" onClick={() => setOpen(!open)}>
+      <Gauge size={20} />Tempo
+      <span className="sb-bpm" id="sb-tempo-bpm" aria-live="polite"><b>{speed}</b> BPM</span>
       <strong>{tempo}%</strong>
-      {mobile && <ChevronDown size={18} />}
+      <ChevronDown size={18} />
     </button>
     <div id="sb-tempo-settings" className="sb-speed-panel" role="group" aria-label="Practice tempo" hidden={!open}>
       <div className="sb-tempo-settings">
-      {!mobile && <span aria-live="polite">{speed} BPM</span>}
-      <button type="button" aria-label="Decrease tempo by 5 percentage points"
-        disabled={tempo === 50} onClick={() => changeTempo(tempo - 5)}>−</button>
-      <input type="range" aria-label="Practice tempo" min={50} max={100} step={1}
-        value={tempo} aria-valuetext={tempo + "%, " + speed + " BPM"}
-        style={{ backgroundSize: (tempo - 50) * 2 + "% 3px, 100% 100%" }}
-        onChange={event => changeTempo(Number(event.target.value))} />
-      <button type="button" aria-label="Increase tempo by 5 percentage points"
-        disabled={tempo === 100} onClick={() => changeTempo(tempo + 5)}>+</button>
-      <button type="button" aria-label="Reset to original tempo" title={"Original tempo · " + bpm + " BPM"}
-        disabled={tempo === 100} onClick={() => changeTempo(100)}>Reset</button>
+        <button type="button" aria-label="Decrease tempo by 5 percentage points"
+          disabled={tempo === 50} onClick={() => changeTempo(tempo - 5)}>−</button>
+        <input type="range" aria-label="Practice tempo" min={50} max={100} step={1}
+          value={tempo} aria-valuetext={tempo + "%, " + speed + " BPM"}
+          style={{ backgroundSize: (tempo - 50) * 2 + "% 3px, 100% 100%" }}
+          onChange={event => changeTempo(Number(event.target.value))} />
+        <button type="button" aria-label="Increase tempo by 5 percentage points"
+          disabled={tempo === 100} onClick={() => changeTempo(tempo + 5)}>+</button>
+        <button type="button" aria-label="Reset to original tempo" title={"Original tempo · " + bpm + " BPM"}
+          disabled={tempo === 100} onClick={() => changeTempo(100)}>Reset</button>
       </div>
       {lesson.local && lesson.looped && <AutoTempo player={player} />}
     </div>
@@ -206,7 +205,6 @@ export function Dock({ player, song, drawer, toggleDrawer, lesson, mobile, chord
           onChange={e => player.seek(Number(e.target.value))} />
         <time>{display(duration)}</time>
       </div>
-      {!mobile && source !== "YouTube" && <Tempo player={player} bpm={song.bpm} lesson={lesson} />}
       {mobile && <button type="button" className="sb-drawer-trigger" aria-expanded={drawer} aria-controls="sb-tools" onClick={toggleDrawer}>
         <SlidersHorizontal size={19} />Tools
       </button>}

@@ -82,8 +82,8 @@
 
 .sb-page {
   width: min(1250px,94vw); --sb-top: 78px; --sb-transport-h: 78px; --sb-loop-h: 0px;
-  --sb-tempo-h: 0px; --sb-controls-h: 72px;
-  --sb-dock-h: calc(var(--sb-transport-h) + var(--sb-loop-h) + var(--sb-tempo-h) + env(safe-area-inset-bottom));
+  --sb-controls-h: 72px;
+  --sb-dock-h: calc(var(--sb-transport-h) + var(--sb-loop-h) + env(safe-area-inset-bottom));
   padding: 100px 0 calc(var(--sb-dock-h) + 30px);
 }
 .sb-pager, .sb-pager a, .sb-pager div, .sb-controls, .sb-tabs, .sb-print {
@@ -140,7 +140,7 @@
 .sb-practice, .sb-action, .sb-guitar-toggle, .sb-tool-controls, .sb-tool-toggle, .sb-transport,
 .sb-transport-play, .sb-progress { display: flex; align-items: center; }
 .sb-page :is(.sb-practice, .sb-action, .sb-tool-toggle, .sb-dock) { font: 550 13px/1.4 var(--font-sans); }
-.sb-action, .sb-drawer-trigger, .sb-tempo-toggle {
+.sb-action, .sb-drawer-trigger {
   gap: 6px; border-radius: 6px; padding: 10px 12px; justify-content: center; white-space: nowrap;
 }
 .sb-action, .sb-transport-play { color: var(--color-foreground-inverse); background: var(--sb-gold); }
@@ -239,7 +239,6 @@
 /* A shared transport remains independent of both the drawer and the score. */
 .sb-dock {
   position: fixed; inset: auto 0 0; z-index: 32; background: var(--brand-surface-raised);
-  padding-top: var(--sb-tempo-h);
   border-top: 1px solid var(--color-border-strong); padding-bottom: env(safe-area-inset-bottom);
   box-shadow: 0 -8px 32px #0005;
 }
@@ -260,35 +259,8 @@
 }
 .sb-dock input[type=range]::-webkit-slider-thumb { appearance: none; background: var(--sb-gold); border-radius: 50%; height: 14px; width: 14px; }
 .sb-dock input[type=range]::-moz-range-thumb { background: var(--sb-gold); border: 0; border-radius: 50%; height: 14px; width: 14px; }
-.sb-drawer-trigger, .sb-tempo-toggle { color: var(--brand-ivory); border: 1px solid var(--color-border-strong); }
-.sb-drawer-trigger:hover, .sb-drawer-trigger[aria-expanded=true],
-.sb-tempo-toggle:hover, .sb-tempo-toggle[aria-expanded=true] { color: var(--sb-gold); border-color: currentColor; }
-.sb-drawer-trigger { display: none; }
-
-.sb-page:has(.sb-tempo-toggle[aria-expanded=true]) { --sb-tempo-h: 54px; }
-.sb-tempo-toggle { display: flex; align-items: center; height: 40px; }
-.sb-tempo-toggle strong { color: var(--sb-gold); font: 600 12px/1 var(--font-mono); min-width: 4ch; }
-.sb-tempo-toggle[data-slow=true] { background: color-mix(in srgb,var(--sb-gold) 10%,transparent); }
-.sb-speed-panel {
-  position: absolute; inset: 0 0 auto; height: var(--sb-tempo-h);
-  display: flex; flex-direction: column; justify-content: center;
-  border-bottom: 1px solid var(--sb-rule);
-}
-.sb-speed-panel[hidden] { display: none; }
-.sb-tempo-settings {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: min(1250px,94vw); margin-inline: auto;
-  color: var(--brand-ivory);
-}
-.sb-tempo-settings span { flex: none; width: 10ch; font: 550 13px/1 var(--font-mono); }
-.sb-tempo-settings input { flex: 0 1 350px; height: 40px; }
-.sb-tempo-settings button {
-  flex: none; color: var(--sb-gold); height: 40px; min-width: 40px; border-radius: 6px;
-  font-size: 21px; line-height: 1;
-}
-.sb-tempo-settings button:last-child { padding-inline: 8px; font-size: 13px; }
-.sb-tempo-settings button:enabled:hover { background: var(--brand-surface); color: var(--brand-highlight); }
-.sb-page .sb-tempo-settings button:disabled { cursor: default; opacity: .45; }
+.sb-drawer-trigger { display: none; color: var(--brand-ivory); border: 1px solid var(--color-border-strong); }
+.sb-drawer-trigger:hover, .sb-drawer-trigger[aria-expanded=true] { color: var(--sb-gold); border-color: currentColor; }
 
 .sb-page[data-loop-state] { --sb-loop-h: 46px; }
 .sb-loop-guide, .sb-loop-guide [role=status] { display: flex; align-items: center; }
@@ -315,9 +287,9 @@
   /* Keep the playing video pinned through the site footer. */
   .sb-page[data-video=true] .sb-tools { margin-bottom: -540px; z-index: 23; }
 }
-@media screen and (max-height: 850px) {
-  /* Let an idle video scroll with the tools when the dock leaves little room. */
-  .sb-page[data-mobile=false][data-video=false] .sb-tools:has(.sb-listen[data-expanded=true]) {
+@media screen and (max-height: 900px) {
+  /* Keep lower tools reachable beside an idle video or expanded loop controls. */
+  .sb-page[data-mobile=false][data-video=false] .sb-tools:has(.sb-listen[data-expanded=true], .sb-speed-panel:not([hidden]) .sb-ramp) {
     overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
     .sb-tool-body { overflow: visible; flex: none; }
   }

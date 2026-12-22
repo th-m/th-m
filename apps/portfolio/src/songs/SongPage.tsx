@@ -186,7 +186,10 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
   const printView = <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />;
   const printRhythm = <PrintButton name="Rhythm" print={() => print("Rhythm")} />;
   const printTabs = <PrintButton name="Guitar Tab" print={() => print("Tabs")} />;
-  const practiceKeys = <PracticeKeys player={player} lesson={lesson} loop={toggleLoop} />;
+  const practiceControls = <>
+    <PracticeKeys player={player} lesson={lesson} loop={toggleLoop} />
+    {player.source !== "YouTube" && <Tempo player={player} lesson={lesson} bpm={song.bpm} />}
+  </>;
   return (
     <div ref={root} className="sb-page" data-song={song.slug} data-drawer={drawer} data-video={keepVideo}
       data-mobile={mobile} data-console={expanded} data-detail={detail}
@@ -246,7 +249,7 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
               <h2 className="sb-tools-title">Practice tools</h2>
               {printView}
             </div>
-            {practiceKeys}
+            {practiceControls}
             <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
           </>}
           <div id="sb-tool-Listen" className="sb-listen" data-expanded={open.Listen} data-ready={video.ready}>
@@ -259,8 +262,7 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
           </div>
           <div className="sb-tool-body" id="sb-tool-content">
             {mobile && <>
-              {practiceKeys}
-              {player.source !== "YouTube" && <Tempo player={player} lesson={lesson} bpm={song.bpm} mobile />}
+              {practiceControls}
               {!detail && <ToolGrid select={toggle} resources={!!links} />}
             </>}
             {open.Listen && <div className="sb-player-info">
