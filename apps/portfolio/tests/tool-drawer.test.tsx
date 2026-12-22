@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { ToolLauncher } from "@th-m/ui";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToolDrawer } from "../src/tools/ToolDrawer";
@@ -28,15 +29,6 @@ vi.mock("@th-m/set-theory-visualization", () => ({
   exportSetAtlasSvg: async () => "svg",
 }));
 
-function OpenEmbeddingButton() {
-  const { openTool } = useToolDrawer();
-  return (
-    <button type="button" onClick={() => openTool("embedding-explorer")}>
-      Open embeddings
-    </button>
-  );
-}
-
 function OpenGraphButton() {
   const { openTool } = useToolDrawer();
   return (
@@ -50,46 +42,41 @@ function DrawerHarness() {
   return (
     <ToolDrawerProvider>
       <ToolDrawer />
-      <OpenEmbeddingButton />
+      <ToolLauncher toolId="embedding-explorer" href="/embedding-space" label="Open embeddings" />
       <OpenGraphButton />
     </ToolDrawerProvider>
   );
 }
 
-describe("global tool drawer", () => {
+describe("article tool drawer", () => {
   beforeEach(() => GraphExplorerMock.mockClear());
 
-  it("opens the embedding explorer from the global tab and closes on Escape", async () => {
+  it("has no standalone Tools trigger", () => {
+    render(<DrawerHarness />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open tool drawer" })).not.toBeInTheDocument();
+  });
+
+  it("opens from an article link and returns focus to it on Escape", async () => {
     const user = userEvent.setup();
     render(<DrawerHarness />);
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Open tool drawer" }));
+    const launcher = screen.getByRole("button", { name: "Open embeddings" });
+    await user.click(launcher);
 
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleName(/embedding explorer/i);
     expect(screen.getByRole("heading", { name: "Embedding explorer" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Search embedding entries" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open tool drawer" })).toHaveFocus();
-  });
-
-  it("opens a tool programmatically through the provider context", async () => {
-    const user = userEvent.setup();
-    render(<DrawerHarness />);
-
-    await user.click(screen.getByRole("button", { name: "Open embeddings" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(screen.getByRole("heading", { name: "Embedding explorer" })).toBeInTheDocument();
-    expect(dialog).toHaveAccessibleName(/embedding explorer/i);
+    expect(launcher).toHaveFocus();
   });
 
   it("lets the reader search the curated embedding dataset", async () => {
     const user = userEvent.setup();
     render(<DrawerHarness />);
-    await user.click(screen.getByRole("button", { name: "Open tool drawer" }));
+    await user.click(screen.getByRole("button", { name: "Open embeddings" }));
     await screen.findByRole("dialog");
 
     await user.type(screen.getByRole("searchbox", { name: "Search embedding entries" }), "king");
@@ -100,7 +87,7 @@ describe("global tool drawer", () => {
     const user = userEvent.setup();
     render(<DrawerHarness />);
 
-    await user.click(screen.getByRole("button", { name: "Open tool drawer" }));
+    await user.click(screen.getByRole("button", { name: "Open embeddings" }));
     await screen.findByRole("dialog");
     await user.click(screen.getByRole("button", { name: "Semantic composition" }));
 
@@ -118,7 +105,7 @@ describe("global tool drawer", () => {
     const user = userEvent.setup();
     render(<DrawerHarness />);
 
-    await user.click(screen.getByRole("button", { name: "Open tool drawer" }));
+    await user.click(screen.getByRole("button", { name: "Open embeddings" }));
     await screen.findByRole("dialog");
 
     await user.click(screen.getByRole("button", { name: "Relationship graph" }));
@@ -134,7 +121,7 @@ describe("global tool drawer", () => {
     const user = userEvent.setup();
     render(<DrawerHarness />);
 
-    await user.click(screen.getByRole("button", { name: "Open tool drawer" }));
+    await user.click(screen.getByRole("button", { name: "Open embeddings" }));
     await screen.findByRole("dialog");
 
     await user.click(screen.getByRole("button", { name: "Set atlas" }));

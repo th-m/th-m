@@ -2,10 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open tool drawer" }).click();
-  await page.getByRole("button", { name: "Set atlas" }).click();
-  await expect(page.getByRole("heading", { name: "Set atlas" })).toBeVisible();
+  await page.goto("/writing/truth-and-inference");
+  await page.getByRole("button", { name: "Open the semantic composition tool" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Set atlas" }).click();
+  await expect(dialog.getByRole("heading", { name: "Set atlas" })).toBeVisible();
 });
 
 test("explores a curated TypeScript set atlas from the tool drawer", async ({ page }) => {

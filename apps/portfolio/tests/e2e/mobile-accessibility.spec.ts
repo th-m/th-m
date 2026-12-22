@@ -39,7 +39,7 @@ test.describe("mobile accessibility and reflow", () => {
     });
   }
 
-  test("home graph, law filters, tools, and footer remain usable at phone width", async ({ page }, testInfo) => {
+  test("home graph, law filters, navigation, and footer remain usable at phone width", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "Mobile viewport contract");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
@@ -60,10 +60,9 @@ test.describe("mobile accessibility and reflow", () => {
     }
     await page.setViewportSize({ width: 390, height: 844 });
 
-    const tools = page.locator(".site-header-tools");
-    await expect(tools).toBeVisible();
-    await expect(page.locator(".tool-drawer-tab")).toBeHidden();
-    expect(await tools.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    const projects = page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Projects" });
+    await expect(projects).toBeVisible();
+    expect(await projects.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
 
     await page.goto("/laws");
     const firstFilter = page.locator(".home-laws__pill").first();
@@ -79,12 +78,6 @@ test.describe("mobile accessibility and reflow", () => {
     await expect(dock).toBeVisible();
     expect(await dock.evaluate((element) => getComputedStyle(element).position)).toBe("static");
 
-    await tools.focus();
-    await tools.click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(tools).toBeFocused();
+    await expect(page.getByRole("button", { name: "Open tool drawer" })).toHaveCount(0);
   });
 });

@@ -1,5 +1,7 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { loadPublishedArticle } from "../content/blog-content";
+import { ToolDrawer } from "../tools/ToolDrawer";
+import { ToolDrawerProvider } from "../tools/ToolDrawerProvider";
 import { ArticleContent } from "../writing/ArticleContent";
 
 const siteOrigin = "https://th-m.netlify.app";
@@ -54,7 +56,10 @@ function ArticlePage() {
     <div className="writing-page">
       <article className="article-page">
         <Link className="article-back" to="/writing">← All writing</Link>
-        <ArticleContent article={article} />
+        <ToolDrawerProvider key={article.slug}>
+          <ArticleContent article={article} />
+          <ToolDrawer />
+        </ToolDrawerProvider>
       </article>
     </div>
   );

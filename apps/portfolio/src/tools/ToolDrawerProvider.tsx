@@ -6,7 +6,7 @@ import {
 } from "@th-m/ui";
 
 /**
- * Application-side provider for the global tool drawer. The context and the
+ * Article-scoped provider for the tool drawer. The context and the
  * `useToolDrawer` hook live in `@th-m/ui` so React article pages (which may
  * import only from `@th-m/ui` and THOM visualization libraries) can open a
  * drawer tool alongside the prose; this provider supplies the values from the

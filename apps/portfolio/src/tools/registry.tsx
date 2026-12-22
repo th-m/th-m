@@ -46,7 +46,7 @@ const SemanticCompositionExplorer = lazy(() =>
 );
 
 /**
- * Registry of auxiliary interactives available in the global tool drawer.
+ * Registry of auxiliary interactives available from article links.
  * The drawer is the designated home for small interactive experiences that
  * help readers digest dense articles alongside the prose.
  */

@@ -6,7 +6,7 @@ Dense articles need context placed where the reader's attention already is —
 not dumped in their way. This document is the canonical decision rule for the
 contextual components available to canonical MDX articles (`@th-m/ui`
 primitives and the portfolio tool drawer): when to use a tooltip, a hover card,
-a card, a modal, or the global right-side drawer, and how each one must look so
+a card, a modal, or the article drawer, and how each one must look so
 the writing stays unmistakably THOM.
 
 The MDX article and tagged-asset contract is documented in
@@ -81,9 +81,8 @@ formatting wrappers.
    affordance, or `useToolDrawer().openTool(id, options)` when the tool should
    start on specific content — for example
    `openTool("relationship-graph", { graphId: "weather-kolob" })` opens the
-   relationship graph explorer on that graph. The global right-edge tab opens
-   the drawer anywhere; a switcher row inside the drawer header moves between
-   tools without closing it.
+   relationship graph explorer on that graph. Readers can switch tools in the
+   drawer header. The site navigation links to Projects for standalone tools.
 
 ### Inline figures and interactives (exception to the drawer rule)
 

@@ -8,8 +8,6 @@ import monoCss from "@fontsource/ibm-plex-mono/400.css?url";
 import monoItalicCss from "@fontsource/ibm-plex-mono/400-italic.css?url";
 import appCss from "../styles.css?url";
 import { Layout } from "../layout/Layout";
-import { ToolDrawer } from "../tools/ToolDrawer";
-import { ToolDrawerProvider } from "../tools/ToolDrawerProvider";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -40,12 +38,9 @@ export const Route = createRootRoute({
 function RootLayout() {
   const preview = useHydrated() && window.self !== window.top && window.name.startsWith("project-preview-");
   return (
-    <ToolDrawerProvider>
-      <Layout preview={preview}>
-        <Outlet />
-      </Layout>
-      {!preview && <ToolDrawer />}
-    </ToolDrawerProvider>
+    <Layout preview={preview}>
+      <Outlet />
+    </Layout>
   );
 }
 

@@ -41,8 +41,8 @@ React article modules are compiled from the same canonical MDX, sibling modules,
 and local `components/` modules in the generated
 `src/generated/blog-pages/` tree (gitignored and rebuilt by `prepare:content`);
 the `/writing/:slug` route requires a generated MDX entry for every published
-slug. The global tool drawer and its tool registry are portfolio
-composition; the `@th-m/ui` primitives they compose live in the library.
+slug. Mount the tool drawer and its provider only on the article route.
+The portfolio owns the tool registry and composes primitives from `@th-m/ui`.
 Generated brand and content files must remain reproducible, every public route
 must hydrate, and Netlify publication must use `dist/client` without a server
 function.

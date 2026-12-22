@@ -6,8 +6,11 @@ test("navigate to Projects, interact with the ornament and open its standalone p
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
   const projects = page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Projects" });
+  const tools = page.getByRole("button", { name: "Open tool drawer", includeHidden: true });
+  await expect(tools).toHaveCount(0);
   await projects.click();
   await expect(projects).toHaveAttribute("aria-current", "page");
+  await expect(tools).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
   const orbit = page.getByRole("article", { name: "Santa Orbit" });
   const preview = orbit.frameLocator("iframe");

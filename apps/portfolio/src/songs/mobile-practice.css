@@ -2,7 +2,6 @@
    reader, then let the song title and mix stay with the music. */
 @media screen and (max-width: 980px), screen and (max-height: 640px) {
   body:has(.sb-page) .site-header { position: absolute; }
-  body:has(.sb-page) :is(.site-header-tools,.tool-drawer-tab) { display: none; }
   .sb-page[data-mobile] { width: min(900px,100%); }
   .sb-page .sb-view { display: block; }
   .sb-page .sb-pager { padding: 0 12px 6px; }

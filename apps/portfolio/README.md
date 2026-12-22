@@ -38,6 +38,7 @@ audit captures are evidence rather than runtime authority.
 ## Routing and Publication
 
 - `/` renders the minimal THOM mark and writings index.
+- `/projects` pairs interactive previews with links to the full projects.
 - `/brand` renders the full THOM brand, portfolio, reference experience, and
   canonical color system.
 - `/design-system` provides a direct route to the same shared color-system
@@ -54,15 +55,12 @@ audit captures are evidence rather than runtime authority.
 - `/writing` lists published articles.
 - `/writing/:slug` renders the article's generated MDX module with the shared
   prose component vocabulary and its typed article-asset registry.
-- The global right-side **tool drawer** (the fixed "TOOLS" tab on every route)
-  hosts auxiliary interactives such as the embedding explorer, the compact
-  relationship graph explorer, and the set atlas explorer; article pages open a
-  tool with `useToolDrawer().openTool(id, options)` (for example
-  `openTool("relationship-graph", { graphId })`).
+  Inline `ToolLink` buttons open explorers alongside the prose. The article
+  route owns the tool drawer so it closes when the reader leaves that article.
 - `/_shell.html` is a Netlify fallback artifact, not a navigable content page.
 
-The shared header links the THOM mark to `/brand` and exposes only the
-`Writings` navigation link on every route. A global **floating dock** (an
+The shared header links to Writings, Projects, and Songs. The THOM mark
+opens `/brand` from the home page and returns home elsewhere. A global **floating dock** (an
 Aceternity-style icon dock composed from `@th-m/ui`) sits in the footer so it
 never obscures page content: it exposes icon buttons for LinkedIn, GitHub, X,
 and email (`thomvaladez@gmail.com`). The
