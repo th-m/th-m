@@ -143,11 +143,15 @@ export class Instruments {
     this.refill?.(now < pass.origin ? -Infinity : pass.from);
   }
 
-  mix(mode: Mode, accompaniment: boolean) {
+  mix(mode: Mode, accompaniment: boolean, { chords = true, melody = true } = {}) {
     const at = this.context.currentTime;
-    this.buses.piano.gain.setTargetAtTime(mode === "Melody" ? 3.8 : 0, at, .008);
-    this.buses.guitar.gain.setTargetAtTime(mode === "Melody" ? (accompaniment ? .95 : 0) : 2.4, at, .008);
-    this.buses.instrumental.gain.setTargetAtTime(2.4, at, .008);
+    // A song mute includes instrumental passages. Tab examples play independently.
+    const guitar = mode === "Tabs" || chords;
+    const backing = guitar && (mode !== "Melody" || accompaniment);
+    const level = mode === "Melody" ? .95 : 2.4;
+    this.buses.piano.gain.setTargetAtTime(mode === "Melody" && melody ? 3.8 : 0, at, .008);
+    this.buses.guitar.gain.setTargetAtTime(backing ? level : 0, at, .008);
+    this.buses.instrumental.gain.setTargetAtTime(guitar ? 2.4 : 0, at, .008);
   }
 
   private sample(name: string) {

@@ -3,11 +3,54 @@ import { expect, test, type Page } from "@playwright/test";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 const position = (page: Page) => page.getByRole("slider", { name: "Playback position" });
+const mobile = () => test.info().project.name === "mobile";
 
 async function drawer(page: Page, open: boolean) {
+  if (!mobile()) return;
   const trigger = page.locator(".sb-drawer-trigger");
-  if (await trigger.isVisible() && await trigger.getAttribute("aria-expanded") !== String(open)) {
-    await trigger.click();
+  await expect(trigger).toBeVisible();
+  if (await trigger.getAttribute("aria-expanded") !== String(open)) await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", String(open));
+}
+
+// The Rhythm playback mode and the Rhythm chart are distinct controls.
+function tool(page: Page, name: string) {
+  return page.locator(mobile() ? ".sb-tool-grid" : "#sb-tools").getByRole("button", { name, exact: true });
+}
+
+async function switchMode(page: Page, name: "Melody" | "Rhythm") {
+  if (!mobile()) return button(page, "Switch to " + name).click();
+  const wasOpen = await page.locator(".sb-drawer-trigger").getAttribute("aria-expanded") === "true";
+  await drawer(page, true);
+  const mode = page.locator(".sb-palette").getByRole("button", { name, exact: true });
+  await mode.click();
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  if (!wasOpen) await drawer(page, false);
+}
+
+async function startLoop(page: Page) {
+  await drawer(page, true);
+  await button(page, "Loop").click();
+}
+
+async function swipeDrawer(page: Page, delta: number, area = ".sb-tool-head") {
+  const header = page.locator(area);
+  await expect(header).toBeInViewport();
+  await (await header.elementHandle())!.waitForElementState("stable");
+  const box = (await header.boundingBox())!;
+  const x = box.x + 48;
+  const y = box.y + box.height / 2;
+  const client = await page.context().newCDPSession(page);
+  try {
+    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (const fraction of [0.25, 0.5, 1]) {
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchMove", touchPoints: [{ x, y: y + delta * fraction }],
+      });
+    }
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } finally {
+    await client.detach();
   }
 }
 
@@ -111,6 +154,106 @@ test("Christmas labels and shareable filter preserve the original song numbers",
   await expect(tracks).toHaveText(included);
 });
 
+test("mobile practice drawer expands by touch and keeps tempo and audio selections", async ({ page }) => {
+  test.skip(!mobile(), "Phone practice console");
+  await page.goto("/songs/o-come-all-you-unfaithful");
+  await expect(position(page)).toBeEnabled();
+  const reader = page.locator(".sb-page");
+  const dock = page.locator(".sb-dock");
+  const tools = dock.getByRole("button", { name: "Tools", exact: true });
+  await expect(dock.getByRole("button")).toHaveCount(2);
+  await expect(tools).toHaveAttribute("aria-expanded", "false");
+
+  const guitar = button(page, "Chord audio");
+  const piano = button(page, "Melody audio");
+  await expect(guitar).toHaveAttribute("aria-pressed", "true");
+  await expect(piano).toHaveAttribute("aria-pressed", "true");
+  await piano.tap();
+  await expect(piano).toHaveAttribute("aria-pressed", "false");
+  await expect(guitar).toHaveAttribute("aria-pressed", "true");
+  await piano.tap();
+  await guitar.tap();
+  await expect(guitar).toHaveAttribute("aria-pressed", "false");
+  await expect(piano).toHaveAttribute("aria-pressed", "true");
+
+  const settings = page.locator(".sb-palette");
+  const keys = settings.getByRole("button");
+  const tempo = page.locator(".sb-tempo-toggle:visible");
+  const slider = page.getByRole("slider", { name: "Practice tempo" });
+  const grid = page.locator(".sb-tool-grid");
+  await tools.tap();
+  await expect(reader).toHaveAttribute("data-console", "false");
+  await expect(tempo).toHaveAttribute("aria-expanded", "false");
+  await expect(slider).toBeHidden();
+  await expect(keys).toHaveCount(6);
+  for (const name of ["Melody", "Rhythm", "Loop", "Guided practice", "Sing & Strum", "Play from memory"]) {
+    await expect(settings.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", /^(true|false)$/);
+  }
+  for (const name of ["Listen", "Rhythm", "Tabs", "Chord Shapes"]) await expect(tool(page, name)).toBeVisible();
+  await swipeDrawer(page, -120);
+  await expect(reader).toHaveAttribute("data-console", "true");
+  await expect(button(page, "Collapse to quick drawer")).toBeVisible();
+  await expect(tempo).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(() => keys.evaluateAll(items => {
+    const boxes = items.map(item => item.getBoundingClientRect());
+    return boxes.every(box => box.width >= 80 && box.height >= 70) &&
+      boxes[0].y === boxes[2].y && boxes[3].y === boxes[5].y && boxes[3].y >= boxes[0].bottom;
+  })).toBe(true);
+  await expect(grid).toBeInViewport({ ratio: 1 });
+  await tempo.tap();
+  await button(page, "Decrease tempo by 5 percentage points").tap();
+  await expect(slider).toHaveValue("95");
+  await expect(slider).toHaveAttribute("aria-valuetext", "95%, 53.2 BPM");
+  await swipeDrawer(page, 115);
+  await expect(reader).toHaveAttribute("data-console", "false");
+  await expect(tools).toHaveAttribute("aria-expanded", "true");
+  await swipeDrawer(page, 115);
+  await expect(tools).toHaveAttribute("aria-expanded", "false");
+  await expect(guitar).toHaveAttribute("aria-pressed", "false");
+  await tools.tap();
+  await expect(tempo).toHaveAttribute("aria-expanded", "false");
+  await expect(tempo).toContainText("95%");
+  await expect(tempo).toContainText("53.2 BPM");
+  await tempo.tap();
+  await expect(slider).toHaveAttribute("aria-valuetext", "95%, 53.2 BPM");
+  await tempo.tap();
+  await button(page, "Expand practice tools").tap();
+  await expect(reader).toHaveAttribute("data-console", "true");
+  await button(page, "Close practice tools").tap();
+  await expect(tools).toHaveAttribute("aria-expanded", "false");
+  await tools.tap();
+  await swipeDrawer(page, -100, ".sb-palette");
+  await expect(reader).toHaveAttribute("data-console", "true");
+  await expect(dock).toHaveAttribute("data-source", "Melody");
+});
+
+test("mobile practice controls fit a narrow screen without sacrificing touch targets", async ({ page }) => {
+  test.skip(!mobile(), "Phone practice console");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/songs/hallelujah");
+  await expect(position(page)).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  await drawer(page, true);
+  const controls = page.locator(".sb-palette button:visible, .sb-tool-grid button:visible, .sb-tempo-toggle:visible");
+  for (const full of [false, true]) {
+    if (full) await button(page, "Expand practice tools").tap();
+    await expect(page.locator(".sb-page")).toHaveAttribute("data-console", String(full));
+    await expect.poll(() => controls.evaluateAll(items => {
+      const boxes = items.map(item => item.getBoundingClientRect());
+      return boxes.length >= 11 && boxes.every((box, i) =>
+        box.width >= 44 && box.height >= 44 && box.x >= 0 && box.right <= innerWidth + 1 &&
+        boxes.slice(0, i).every(other => box.right <= other.x || other.right <= box.x ||
+          box.bottom <= other.y || other.bottom <= box.y));
+    })).toBe(true);
+    await expect(page.locator(".sb-tool-grid")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await tool(page, "Chord Shapes").tap();
+  await expect(page.locator(".sb-shape-choices")).toBeVisible();
+  await button(page, "Back to practice tools").tap();
+  await expect(tool(page, "Listen")).toBeVisible();
+});
+
 test("all songs have compact chords, playable practice tools and printable sheets", async ({ page }, info) => {
   test.setTimeout(240_000);
   await page.goto("/songs");
@@ -143,13 +286,15 @@ test("all songs have compact chords, playable practice tools and printable sheet
       await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.05);
       await drawer(page, true);
       await expect(button(page, "Print Sheet Music")).toBeEnabled();
-      await button(page, "Rhythm").click();
+      await tool(page, "Rhythm").click();
       await expect(page.locator(".sb-patterns svg").first()).toBeVisible();
+      if (mobile()) await expect(page.locator(".sb-tools .sb-print")).toHaveAccessibleName("Print Rhythm");
       await button(page, "Play rhythm").click();
       await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Rhythm");
       await expect(button(page, "Pause rhythm")).toBeVisible();
       await button(page, "Pause playback").click();
-      await button(page, "Tabs").click();
+      if (mobile()) await button(page, "Back to practice tools").click();
+      await tool(page, "Tabs").click();
       await expect(page.locator(".sb-parts pre").first()).toBeVisible();
       await expect(button(page, "Print Guitar Tab")).toBeEnabled();
       if (info.project.name === "desktop") await checkPrint(page, "Rhythm");
@@ -177,7 +322,7 @@ test("Christmas resources open the correct arrangements and printable bell parts
     const href = "/songbook/" + slug + "-handbells.html";
     await expect(guide).toHaveAttribute("href", href);
     await drawer(page, true);
-    await button(page, "Song resources").click();
+    await tool(page, "Song resources").click();
     const links = page.locator("#sb-tool-Resources");
     await expect(links.getByRole("link", { name: /Ultimate Guitar/ })).toBeVisible();
     await expect(links.getByRole("link", { name: /handbell guide/ })).toHaveAttribute("href", href);
@@ -191,7 +336,7 @@ test("Christmas resources open the correct arrangements and printable bell parts
   }
   await page.goto("/songs/marys-lullaby");
   await drawer(page, true);
-  await button(page, "Song resources").click();
+  await tool(page, "Song resources").click();
   const links = page.locator("#sb-tool-Resources");
   await expect(links.getByRole("link", { name: /Lyrics/ })).toHaveAttribute("href", /childrens-songbook\/marys-lullaby/);
   await expect(links.getByRole("link", { name: /Ultimate Guitar/ })).toHaveCount(0);
@@ -211,7 +356,8 @@ test("note highlighting, shared position, independent tabs and keyboard navigati
   await tab(page, "Chords").press("ArrowRight");
   await expect(tab(page, "Sheet Music")).toBeFocused();
   await page.getByLabel("Melody section").selectOption({label:"Verse 1"});
-  await page.getByLabel("Guitar during vocals").uncheck();
+  if (mobile()) await button(page, "Chord audio").click();
+  else await page.getByLabel("Guitar during vocals").uncheck();
   await button(page, "Play melody").click();
   const head = page.locator("g.sb-playing-note");
   await expect(head).toHaveCount(1);
@@ -219,33 +365,45 @@ test("note highlighting, shared position, independent tabs and keyboard navigati
   await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.7);
   await button(page, "Pause playback").click();
   const paused = await position(page).inputValue();
-  await button(page, "Switch to Rhythm").click();
+  await switchMode(page, "Rhythm");
+  if (mobile()) await expect(button(page, "Melody audio")).toBeDisabled();
   await expect(head).toHaveCount(0);
   await expect(button(page, "Start playback")).toBeVisible();
   await expect(position(page)).toHaveValue(paused);
   await button(page, "Start playback").click();
-  await button(page, "Switch to Melody").click();
+  await switchMode(page, "Melody");
+  if (mobile()) {
+    await expect(button(page, "Melody audio")).toBeEnabled();
+    await expect(button(page, "Chord audio")).toHaveAttribute("aria-pressed", "false");
+  }
   await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(Number(paused));
   await expect(head).toHaveCount(1);
-  await page.getByLabel("Guitar during vocals").check();
+  if (mobile()) await button(page, "Chord audio").click();
+  else await page.getByLabel("Guitar during vocals").check();
   await tab(page, "Sheet Music").press("Home");
   await expect(button(page, "Pause playback")).toBeVisible();
   await tab(page, "Chords").press("End");
   await expect(head).toHaveCount(1);
   await drawer(page, true);
-  await button(page, "Tabs").click();
+  await tool(page, "Tabs").click();
   const example = page.locator("#sb-tool-Tabs .sb-action").first();
   await example.click();
   await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.3);
   await button(page, "Pause playback").click();
   const saved = await position(page).inputValue();
   await drawer(page, false);
+  if (mobile()) {
+    await expect(button(page, "Melody audio")).toBeDisabled();
+    await expect(button(page, "Chord audio")).toBeDisabled();
+  }
   await button(page, "Play melody").click();
   expect(Number(await position(page).inputValue())).toBeGreaterThanOrEqual(Number(paused));
   await drawer(page, true);
+  if (mobile()) await tool(page, "Tabs").click();
   await example.click();
   expect(Number(await position(page).inputValue())).toBeGreaterThanOrEqual(Number(saved));
   await page.keyboard.press("Escape");
+  await drawer(page, false);
   await page.getByRole("link", { name: /^Next song/ }).click();
   await expect(tab(page, "Chords")).toHaveAttribute("aria-selected", "true");
   await expect(button(page, "Start playback")).toBeEnabled();
@@ -264,7 +422,7 @@ test("a pending melody cannot take playback back from a tab example", async ({ p
   await button(page, "Start playback").click();
   await expect(page.locator(".sb-now")).toContainText("Loading");
   await drawer(page, true);
-  await button(page, "Tabs").click();
+  await tool(page, "Tabs").click();
   await page.locator("#sb-tool-Tabs .sb-action").first().click();
   await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(.1);
   await button(page, "Pause playback").click();
@@ -308,14 +466,15 @@ test("a native video start silences practice and keeps the same visible embed", 
   await page.goto("/songs/away-in-a-manger");
   await button(page, "Start playback").click();
   await drawer(page, true);
-  await button(page, "Listen").click();
+  await tool(page, "Listen").click();
   const frame = page.locator(".sb-listen iframe");
   const original = await frame.elementHandle();
   await frame.contentFrame().getByText("Play video").click();
   await expect(page.locator(".sb-dock")).toHaveAttribute("data-source","YouTube");
   await expect(page.locator(".sb-tempo-toggle")).toHaveCount(0);
   await expect(position(page)).toHaveValue("12");
-  await button(page, "Listen").click();
+  if (mobile()) await button(page, "Back to practice tools").click();
+  else await tool(page, "Listen").click();
   await drawer(page, false);
   await tab(page,"Sheet Music").click();
   await expect(frame).toBeInViewport({ratio:1});
@@ -329,7 +488,7 @@ test("a native video start silences practice and keeps the same visible embed", 
       await drawer(page, true);
       await expect(frame).toBeInViewport({ ratio: 1 });
       const guide = (await button(page, "Guided practice").boundingBox())!;
-      const listen = (await button(page, "Listen").boundingBox())!;
+      const listen = (await tool(page, "Listen").boundingBox())!;
       expect(guide.y + guide.height).toBeLessThanOrEqual(listen.y);
       const size = await frame.boundingBox();
       expect(Math.min(size!.width, size!.height)).toBeGreaterThanOrEqual(200);
@@ -345,7 +504,7 @@ test("a native video start silences practice and keeps the same visible embed", 
   await expect(page.locator(".sb-dock")).toHaveAttribute("data-source","Melody");
   await expect(frame).toBeHidden();
   await drawer(page, true);
-  await button(page, "Listen").click();
+  await tool(page, "Listen").click();
   expect(await frame.evaluate((node, first) => node === first, original)).toBe(true);
 });
 
@@ -382,7 +541,17 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
   await expect(current.locator("..").locator("h2")).toHaveText("Dobro solo");
   await expect(current.locator("mark")).toHaveCount(0);
   await visibleLine();
-  await button(page, "Switch to Rhythm").click();
+  if (mobile()) {
+    await drawer(page, true);
+    await seek(132);
+    await expect.poll(() => current.evaluate(line => {
+      const rect = line.getBoundingClientRect();
+      return rect.top >= document.querySelector(".sb-controls")!.getBoundingClientRect().bottom &&
+        rect.bottom <= document.querySelector(".sb-tools")!.getBoundingClientRect().top;
+    })).toBe(true);
+    await drawer(page, false);
+  }
+  await switchMode(page, "Rhythm");
   await expect(dock).toHaveAttribute("data-source", "Rhythm");
   await seek(132);
   // The A7 splits the printed word across two adjacent chord cells.
@@ -394,17 +563,17 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
   await visibleLine();
   await button(page, "Pause playback").click();
   const saved = await current.innerText();
-  await button(page, "Switch to Melody").click();
+  await switchMode(page, "Melody");
   await expect(current).toHaveText(saved, { useInnerText: true });
   await tab(page, "Sheet Music").click();
   await expect(page.locator(".sb-current-lyric")).toHaveCount(1);
   await expect(page.locator(".sb-staff .sb-current-chord")).toHaveCount(1);
-  await button(page, "Switch to Rhythm").click();
+  await switchMode(page, "Rhythm");
   await expect(page.locator(".sb-current-lyric")).toHaveCount(1);
   await tab(page, "Chords").click();
   await expect(current).toContainText("manger");
   await drawer(page, true);
-  await button(page, "Tabs").click();
+  await tool(page, "Tabs").click();
   await page.locator("#sb-tool-Tabs .sb-action").first().click();
   await expect(current).toHaveCount(0);
   await expect(chord).toHaveCount(0);
@@ -447,7 +616,7 @@ test("chord previews do not seek, and chord and split-word clicks keep the play 
   await baby.first().press("Space");
   await expect(position(page)).toHaveValue("26.82");
 
-  await button(page, "Switch to Rhythm").click();
+  await switchMode(page, "Rhythm");
   await button(page, "Start playback").click();
   await expect.poll(async () => Number(await position(page).inputValue())).toBeGreaterThan(26.9);
   await chord.click();
@@ -478,7 +647,7 @@ test("capo diagrams and section jumps use the written arrangement", async ({ pag
   await tab(page, "Sheet Music").click();
   await expect(page.getByLabel("Melody section").locator("option:checked")).toHaveText("Full song");
   await drawer(page, true);
-  await button(page, "Rhythm").click();
+  await tool(page, "Rhythm").click();
   await page.locator(".sb-bars b").nth(3).click();
   await expect(position(page)).toHaveValue("5.22");
 });
@@ -488,11 +657,10 @@ test("a mixed loop wraps, stays in time across modes and clears without stopping
   const line = page.locator(".sb-line").first();
   const first = line.locator("b[data-shape=Am]");
   const end = line.locator("[data-word=know]");
-  const loop = button(page, "Loop");
   const progress = position(page);
   await expect(progress).toBeEnabled();
   const original = await progress.getAttribute("max");
-  await loop.click();
+  await startLoop(page);
   await expect(page.getByRole("status")).toContainText("Pick a starting");
   if (info.project.name === "mobile") {
     await first.tap();
@@ -503,18 +671,22 @@ test("a mixed loop wraps, stays in time across modes and clears without stopping
     await end.press("Space");
   }
   await expect(button(page, "Pause playback")).toBeVisible();
-  await expect(loop).toHaveAttribute("aria-pressed", "true");
+  await drawer(page, true);
+  await expect(button(page, "Loop")).toHaveAttribute("aria-pressed", "true");
+  await drawer(page, false);
   await expect(end).toHaveAttribute("data-loop", "end");
   // Both marks start on the same beat. Include "know" for six eighths.
   expect(Number(await progress.getAttribute("max"))).toBeCloseTo(6 * 30 / 85);
   await expect.poll(async () => Number(await progress.inputValue())).toBeGreaterThan(.2);
   await button(page, "Pause playback").click();
   const paused = await progress.inputValue();
-  await button(page, "Switch to Rhythm").click();
+  await switchMode(page, "Rhythm");
   await expect(progress).toHaveValue(paused);
   await button(page, "Start playback").click();
-  await expect.poll(async () => Number(await progress.inputValue())).toBeGreaterThan(1.4);
-  await expect.poll(async () => Number(await progress.inputValue())).toBeLessThan(.8);
+  // The default one-second polling interval can skip the end of this two-second loop.
+  const loopPosition = async () => Number(await progress.inputValue());
+  await expect.poll(loopPosition, { intervals: [100] }).toBeGreaterThan(1.4);
+  await expect.poll(loopPosition, { intervals: [100] }).toBeLessThan(.8);
   await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Rhythm");
   await expect(line.locator("mark")).toHaveText("know");
   await button(page, "Clear loop").click();
@@ -522,18 +694,18 @@ test("a mixed loop wraps, stays in time across modes and clears without stopping
   await expect(progress).toHaveAttribute("max", original!);
   await expect(button(page, "Pause playback")).toBeVisible();
   await button(page, "Pause playback").click();
-  await loop.click();
+  await startLoop(page);
   await first.click();
   await page.keyboard.press("Escape");
-  await expect(loop).toHaveAttribute("aria-pressed", "false");
+  await drawer(page, true);
+  await expect(button(page, "Loop")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("[data-loop]")).toHaveCount(0);
 });
 
 test("single words, score notes and rhythm cells can be selected for practice", async ({ page }) => {
   await page.goto("/songs/mary-did-you-know");
-  const loop = button(page, "Loop");
   const length = async () => Number(await position(page).getAttribute("max"));
-  await loop.click();
+  await startLoop(page);
   const baby = page.locator(".sb-line").nth(4).locator("[data-word=baby]");
   await baby.first().dblclick();
   await expect(page.locator("[data-loop=both]")).toHaveCount(2);
@@ -543,8 +715,9 @@ test("single words, score notes and rhythm cells can be selected for practice", 
   const sections = page.getByLabel("Melody section");
   await expect(sections).toHaveValue("loop");
   await sections.selectOption({ label: "Full song" });
-  await expect(loop).toHaveAttribute("aria-pressed", "false");
-  await loop.click();
+  await drawer(page, true);
+  await expect(button(page, "Loop")).toHaveAttribute("aria-pressed", "false");
+  await button(page, "Loop").click();
   // Every note has multiple verse rows. Select the first verse on both notes.
   const notes = page.locator(".abcjs-note");
   await notes.first().locator(".abcjs-lyric tspan[data-seek]").first().press("Enter");
@@ -553,9 +726,9 @@ test("single words, score notes and rhythm cells can be selected for practice", 
   expect(await length()).toBeCloseTo(4 * 30 / 85);
   await button(page, "Clear loop").click();
   await drawer(page, true);
-  await button(page, "Rhythm").click();
+  await tool(page, "Rhythm").click();
   await button(page, "Play rhythm").click();
-  await loop.click();
+  await button(page, "Loop").click();
   const bars = page.locator(".sb-bars b");
   await bars.nth(1).click();
   await bars.first().click();
@@ -577,6 +750,7 @@ test("practice tempo keeps the loop and musical position through playback, pause
   const minus = button(page, "Decrease tempo by 5 percentage points");
   await expect(progress).toBeEnabled();
   const full = await length();
+  await drawer(page, true);
   await button(page, "Tempo 100%").click();
   await expect(plus).toBeDisabled();
   await speed.press("Home");
@@ -590,6 +764,10 @@ test("practice tempo keeps the loop and musical position through playback, pause
   const original = 15 * 30 / 85;
   expect(await length()).toBeCloseTo(original * 2);
   await expect.poll(seconds).toBeGreaterThan(.35);
+  if (mobile()) {
+    await drawer(page, true);
+    await button(page, "Tempo 50%").click();
+  }
   await plus.click();
   await expect(speed).toHaveValue("55");
   await expect(button(page, "Pause playback")).toBeVisible();
@@ -597,7 +775,7 @@ test("practice tempo keeps the loop and musical position through playback, pause
   expect(await length()).toBeCloseTo(original / .55);
   await button(page, "Pause playback").click();
   const beat = await seconds() * .55;
-  await button(page, "Switch to Rhythm").click();
+  await switchMode(page, "Rhythm");
   await speed.press("ArrowRight");
   await expect(speed).toHaveValue("56");
   await minus.click();
@@ -621,7 +799,7 @@ test("chord pins survive animation, changing views and cue hiding", async ({ pag
   await page.goto("/songs/as-the-world-caves-in");
   await expect(position(page)).toBeEnabled();
   await drawer(page, true);
-  const shapes = button(page, "Chord Shapes");
+  const shapes = tool(page, "Chord Shapes");
   const pins = page.getByRole("group", { name: "Pinned fretboards" });
   await shapes.click();
   for (const name of ["C6", "C#m7b5"]) {
@@ -630,7 +808,8 @@ test("chord pins survive animation, changing views and cue hiding", async ({ pag
     await expect(choice).toHaveAttribute("aria-pressed", "true");
   }
   await expect(pins.getByRole("img")).toHaveCount(2);
-  await shapes.click();
+  if (mobile()) await button(page, "Back to practice tools").click();
+  else await shapes.click();
   await shapes.click();
   await page.getByLabel("Animate chord changes").check();
   await expect(page.locator(".sb-shape-preview svg")).toHaveCount(2);
@@ -653,6 +832,7 @@ test("chord pins survive animation, changing views and cue hiding", async ({ pag
   await button(page, "Show all").click();
   await expect(chord).toHaveAttribute("aria-label", "Jump to C6 chord");
   await drawer(page, true);
+  if (mobile()) await shapes.click();
   await expect(pins.getByRole("img")).toHaveCount(2);
   await page.locator(".sb-shape-choices").getByRole("button", { name: "C6", exact: true }).click();
   await expect(pins.getByRole("img")).toHaveCount(1);
@@ -669,10 +849,12 @@ test("guided practice reuses one loop for shapes, voice, automatic tempo and rec
   const stage = page.locator(".sb-lesson-name");
   await expect(position(page)).toBeEnabled();
   await drawer(page, true);
-  const tools = page.locator("#sb-tools .sb-tool-toggle");
-  const guide = tools.first();
-  await expect(guide).toHaveAccessibleName("Guided practice");
-  await expect(tools.nth(1)).toHaveAccessibleName("Listen");
+  const guide = button(page, "Guided practice");
+  if (!mobile()) {
+    const tools = page.locator("#sb-tools .sb-tool-toggle");
+    await expect(tools.first()).toHaveAccessibleName("Guided practice");
+    await expect(tools.nth(1)).toHaveAccessibleName("Listen");
+  }
   await expect(guide).toHaveAttribute("aria-pressed", "false");
   await guide.click();
   await expect(stage).toContainText("Choose a passage");
@@ -703,11 +885,12 @@ test("guided practice reuses one loop for shapes, voice, automatic tempo and rec
   await expect(button(page, "Original loop")).toBeVisible();
   const duration = async () => Number(await position(page).getAttribute("max"));
   expect(await duration()).toBeGreaterThan(6 * 30 / 85);
-  await button(page, "Switch to Rhythm").click();
+  await switchMode(page, "Rhythm");
   await button(page, "Original loop").click();
   await expect(button(page, "Expand loop")).toBeVisible({ timeout: 10000 });
   expect(await duration()).toBeCloseTo(6 * 30 / 85);
   await button(page, "Pause playback").click();
+  await drawer(page, false);
   await next.click();
   await button(page, "Recall").click();
   await expect(first).not.toHaveAttribute("data-masked", "true");
@@ -738,14 +921,14 @@ test("the second refrain stays selected across hints, sheet seeks and a tab inte
   const line = page.locator(".sb-line").filter({ has: page.locator("[data-word=Care]") });
   const start = line.locator("[data-word=Care]");
   const end = line.locator("[data-word=die]");
-  await button(page, "Loop").click();
+  await startLoop(page);
   await start.click();
   await end.click();
   await button(page, "Pause playback").click();
   await expect(page.locator(".sb-now")).toContainText("Chorus 2");
   const max = await position(page).getAttribute("max");
   await drawer(page, true);
-  await button(page, "Tabs").click();
+  await tool(page, "Tabs").click();
   await page.locator("#sb-tool-Tabs .sb-action").first().click();
   await drawer(page, false);
   await expect(page.locator(".sb-dock")).toHaveAttribute("data-source", "Tabs");
@@ -774,14 +957,33 @@ test("song details share the view switch and the tools header prints the selecte
   await expect(position(page)).toBeEnabled();
   const controls = page.locator("article.sb-paper .sb-controls");
   const views = controls.getByRole("tablist");
-  await expect(views.getByRole("tab")).toHaveText(["Chords", "Sheet Music"]);
+  await expect(views.getByRole("tab")).toHaveCount(2);
+  for (const name of ["Chords", "Sheet Music"]) {
+    const view = views.getByRole("tab", { name, exact: true });
+    if (mobile()) await expect(view.locator("svg")).toBeVisible();
+    else await expect(view).toHaveText(name);
+  }
   await expect(controls.locator("dt")).toHaveText(["Key", "Capo", "Time", "Tempo"]);
   await expect(controls.locator("dl")).toBeVisible();
   await expect(controls.locator(".sb-print")).toHaveCount(0);
   const tabs = (await views.boundingBox())!;
   const details = (await controls.locator("dl").boundingBox())!;
-  expect(Math.abs(tabs.y + tabs.height / 2 - details.y - details.height / 2)).toBeLessThan(5);
-  expect(tabs.x + tabs.width).toBeLessThanOrEqual(details.x);
+  if (mobile()) {
+    expect(tabs.y + tabs.height).toBeLessThanOrEqual(details.y);
+    const guitar = (await button(page, "Chord audio").boundingBox())!;
+    const piano = (await button(page, "Melody audio").boundingBox())!;
+    expect(guitar.x).toBeGreaterThanOrEqual(details.x + details.width);
+    expect(piano.x).toBeGreaterThanOrEqual(guitar.x + guitar.width);
+    for (const part of [guitar, piano]) {
+      expect(Math.abs(part.y + part.height / 2 - details.y - details.height / 2)).toBeLessThan(5);
+      expect(part.width).toBeGreaterThanOrEqual(44);
+      expect(part.height).toBeGreaterThanOrEqual(44);
+      expect(part.x + part.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+  } else {
+    expect(Math.abs(tabs.y + tabs.height / 2 - details.y - details.height / 2)).toBeLessThan(5);
+    expect(tabs.x + tabs.width).toBeLessThanOrEqual(details.x);
+  }
   expect(details.x + details.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 
   await page.evaluate(() => { window.print = () => {}; });
@@ -793,7 +995,10 @@ test("song details share the view switch and the tools header prints the selecte
     await drawer(page, true);
     const head = page.locator(".sb-tool-head");
     await expect(head).toHaveText("Practice tools");
-    await expect(head.getByRole("button")).toHaveCount(1);
+    if (mobile()) {
+      await expect(button(page, "Expand practice tools")).toBeVisible();
+      await expect(button(page, "Close practice tools")).toBeVisible();
+    } else await expect(head.getByRole("button")).toHaveCount(1);
     const print = head.getByRole("button", { name: "Print " + name, exact: true });
     await expect(print.locator("svg")).toBeVisible();
     expect((await print.innerText()).trim()).toBe("");

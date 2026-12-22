@@ -36,7 +36,7 @@ async function prepare(song: Song): Promise<Music> {
 
 const inSong = (source: Source) => source === "Melody" || source === "Rhythm";
 
-export function usePractice(song: Song, mounted: boolean) {
+export function usePractice(song: Song, mounted: boolean, mobile = false) {
   const [music, setMusic] = useState<Music>();
   const [source, setSource] = useState<Source>("Melody");
   const [status, setStatus] = useState<Status>("idle");
@@ -51,6 +51,9 @@ export function usePractice(song: Song, mounted: boolean) {
     && (ramp.tempo === 100 || ramp.expanded || ramp.expansionPending);
   const [tab, setTab] = useState(0);
   const [accompany, setAccompany] = useState(true);
+  const [parts, setParts] = useState({ chords: true, melody: true });
+  const songParts = mobile ? parts : undefined;
+  const guitarDuringVocals = mobile || accompany;
   const [exampleTempo, setExampleTempo] = useState<number>();
   const tempo = source === "Tabs" ? exampleTempo ?? ramp.tempo : ramp.tempo;
   const [position, setPosition] = useState(0);
@@ -103,6 +106,11 @@ export function usePractice(song: Song, mounted: boolean) {
     setError("");
   });
 
+  // Mode, part and layout changes leave both tracks running on the same clock.
+  useEffect(() => {
+    if (source !== "YouTube") instrument.current?.mix(source, guitarDuringVocals, songParts);
+  }, [source, guitarDuringVocals, songParts]);
+
   function start(mode: Mode, index: number, from: number, end: number, phrase?: LoopRange, progress = ramp) {
     if (!music) return;
     if (mounted) video.pause();
@@ -123,7 +131,7 @@ export function usePractice(song: Song, mounted: boolean) {
       engine.stop();
       const speed = mode === "Tabs" ? exampleTempo ?? progress.tempo : progress.tempo;
       engine.setUnit(originalUnit / (speed / 100));
-      engine.mix(mode, accompany);
+      engine.mix(mode, guitarDuringVocals, songParts);
       const plan = phrase && {
         originalUnit, selection: phrase, wider: expandLoop(music.chart, phrase), ramp: progress,
       };
@@ -163,11 +171,7 @@ export function usePractice(song: Song, mounted: boolean) {
     const sameTrack = example ? source === mode && tab === index : inSong(source) && index === section;
     if (sameTrack && active) {
       if (mode === source) pauseLocal();
-      else {
-        // Leave both tracks running. Only the mix changes, even mid-note.
-        instrument.current?.mix(mode, accompany);
-        setSource(mode);
-      }
+      else setSource(mode);
       return;
     }
     if (active) pauseLocal();
@@ -195,14 +199,7 @@ export function usePractice(song: Song, mounted: boolean) {
 
   function changeMode() {
     if (!inSong(source)) return;
-    const mode = source === "Melody" ? "Rhythm" : "Melody";
-    instrument.current?.mix(mode, accompany);
-    setSource(mode);
-  }
-
-  function toggleGuitar() {
-    if (!isVideo) instrument.current?.mix(source, !accompany);
-    setAccompany(!accompany);
+    setSource(source === "Melody" ? "Rhythm" : "Melody");
   }
 
   // Take the hardware clock's state when a control lands during a boundary.
@@ -355,7 +352,11 @@ export function usePractice(song: Song, mounted: boolean) {
     elapsed: isVideo ? video.position : (cursorTime - selected.start) * unit,
     duration: isVideo ? video.duration : (selected.end - selected.start) * unit,
     label: isVideo ? song.reference.artist : source === "Tabs" || status === "idle" ? selected.name : current?.name ?? selected.name,
-    play, chooseSection, toggleGuitar, changeMode, seek, jump, chart, targets: music?.targets,
+    play, chooseSection, changeMode, seek, jump, chart, targets: music?.targets,
+    toggleGuitar: () => setAccompany(value => !value),
+    chordsOn: parts.chords, melodyOn: parts.melody,
+    toggleChords: () => setParts(p => ({ ...p, chords: !p.chords })),
+    toggleMelody: () => setParts(p => ({ ...p, melody: !p.melody })),
     loop, beginLoop, clearLoop, unit, tempo, changeTempo,
     position, gestures: music?.gestures, follow: music?.follow,
     auto: ramp.auto, toggleAuto, repeats: ramp.repeats, setRepeats, passes: ramp.passes, wraps: ramp.wraps,

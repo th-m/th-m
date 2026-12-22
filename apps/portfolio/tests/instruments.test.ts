@@ -84,6 +84,38 @@ function mockAudio() {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("practice audio clock", () => {
+  it("mutes song parts independently across breaks and leaves tab examples audible", async () => {
+    const { sources, clock } = mockAudio();
+    const player = new Instruments(0.25);
+    await player.start({ duration: 4, events: [
+      { start: 0, duration: 2, midi: 60, voice: "piano" },
+      { start: 0, duration: 2, midi: 48, voice: "guitar" },
+      { start: 2, duration: 2, midi: 52, voice: "instrumental" },
+    ] }, 0, 4);
+    clock.currentTime += .25;
+    const position = player.position;
+    const audible = () => sources.map(source => source.audible);
+    player.mix("Melody", true, { chords: false });
+    expect(audible()).toEqual([true, false, false]);
+    player.mix("Melody", true, { chords: false, melody: false });
+    expect(audible()).toEqual([false, false, false]);
+    player.mix("Melody", true, { melody: false });
+    expect(audible()).toEqual([false, true, true]);
+    player.mix("Rhythm", true, { chords: false });
+    expect(audible()).toEqual([false, false, false]);
+    player.mix("Melody", false);
+    expect(audible()).toEqual([true, false, true]);
+    expect(player.position).toBe(position);
+    for (const source of sources) expect(source.start).toHaveBeenCalledOnce();
+
+    player.mix("Tabs", true, { chords: false, melody: false });
+    await player.start(exampleTrack({ duration: 1, notes: [
+      { start: 0, duration: 1, midi: 48 },
+    ] }), 0, 1);
+    expect(sources.at(-1)?.audible).toBe(true);
+    player.dispose();
+  });
+
   it("changes the mix without restarting or silencing an instrumental passage", async () => {
     const { sources } = mockAudio();
     const player = new Instruments(0.25);

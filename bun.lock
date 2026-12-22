@@ -66,6 +66,7 @@
         "@th-m/thom-brand": "workspace:*",
         "@th-m/ui": "workspace:*",
         "abcjs": "6.7.3",
+        "lucide-react": "1.86.0",
         "motion": "latest",
         "react": "latest",
         "react-dom": "latest",

@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { ChevronDown, Gauge, SlidersHorizontal } from "lucide-react";
+import { useRef, type ReactNode } from "react";
 import type { LessonControls } from "./GuidedPractice";
 import type { Practice } from "./usePractice";
 import type { Song } from "./types";
@@ -97,11 +98,13 @@ function AutoTempo({ player: p }: { player: Practice }) {
   </div>;
 }
 
-function Tempo({ player, bpm, lesson }: { player: Practice; bpm: number; lesson: LessonControls }) {
+export function Tempo({ player, bpm, lesson, mobile = false }: {
+  player: Practice; bpm: number; lesson: LessonControls; mobile?: boolean;
+}) {
   const { tempoOpen: open, setTempoOpen: setOpen } = lesson;
   const button = useRef<HTMLButtonElement>(null);
   const { tempo, changeTempo } = player;
-  const speed = bpm * tempo / 100;
+  const speed = Math.round(bpm * tempo) / 100;
   return <div className="sb-tempo" onKeyDown={event => {
     if (open && event.key === "Escape") {
       event.stopPropagation();
@@ -109,13 +112,16 @@ function Tempo({ player, bpm, lesson }: { player: Practice; bpm: number; lesson:
       button.current?.focus({ preventScroll: true });
     }
   }}>
-    <button ref={button} type="button" className="sb-tempo-toggle" aria-expanded={open}
+    <button ref={button} type="button" className="sb-tempo-toggle" aria-expanded={open} aria-label={"Tempo " + tempo + "%"}
       aria-controls="sb-tempo-settings" data-slow={tempo < 100} onClick={() => setOpen(!open)}>
-      Tempo <strong>{tempo}%</strong>
+      {mobile && <Gauge size={20} />}Tempo
+      {mobile && <span className="sb-bpm" aria-hidden="true"><b>{speed}</b> BPM</span>}
+      <strong>{tempo}%</strong>
+      {mobile && <ChevronDown size={18} />}
     </button>
     <div id="sb-tempo-settings" className="sb-speed-panel" role="group" aria-label="Practice tempo" hidden={!open}>
       <div className="sb-tempo-settings">
-      <span aria-live="polite">{speed} BPM</span>
+      {!mobile && <span aria-live="polite">{speed} BPM</span>}
       <button type="button" aria-label="Decrease tempo by 5 percentage points"
         disabled={tempo === 50} onClick={() => changeTempo(tempo - 5)}>−</button>
       <input type="range" aria-label="Practice tempo" min={50} max={100} step={1}
@@ -132,8 +138,9 @@ function Tempo({ player, bpm, lesson }: { player: Practice; bpm: number; lesson:
   </div>;
 }
 
-export function Dock({ player, song, drawer, toggleDrawer, lesson }: {
+export function Dock({ player, song, drawer, toggleDrawer, lesson, mobile, chord }: {
   lesson: LessonControls;
+  mobile: boolean; chord?: ReactNode;
   player: Practice; song: Song; drawer: boolean; toggleDrawer: () => void;
 }) {
   const { source, label, playing, duration, elapsed, loading } = player;
@@ -149,11 +156,15 @@ export function Dock({ player, song, drawer, toggleDrawer, lesson }: {
         aria-label={playing ? "Pause playback" : "Start playback"} onClick={player.toggle}>
         <PlayIcon pause={playing} />
       </button>
-      <div className="sb-now" aria-live="polite">
+      {!mobile && <div className="sb-now" aria-live="polite">
         <div><b>{source}</b><span>{loading ? "Loading…" : label}</span></div>
         <strong>{song.title}</strong>
-      </div>
+      </div>}
       <div className="sb-progress">
+        {mobile && <div className="sb-now">
+          {lesson.local && chord}
+          <span aria-live="polite">{loading ? "Loading…" : source === "YouTube" ? "YouTube" : label}</span>
+        </div>}
         <time>{display(elapsed)}</time>
         <input type="range" aria-label="Playback position" aria-valuetext={time} min="0"
           max={duration || 1} step=".01" value={Math.min(duration,elapsed)} disabled={!ready || !duration}
@@ -161,6 +172,7 @@ export function Dock({ player, song, drawer, toggleDrawer, lesson }: {
           onChange={e => player.seek(Number(e.target.value))} />
         <time>{display(duration)}</time>
       </div>
+      {!mobile && <>
       {source !== "YouTube" && <Tempo player={player} bpm={song.bpm} lesson={lesson} />}
       <button type="button" className="sb-loop-toggle" aria-label="Loop" disabled={!player.ready}
         aria-pressed={!!player.loop} title={player.loop ? "Exit loop" : "Loop a passage"}
@@ -177,9 +189,10 @@ export function Dock({ player, song, drawer, toggleDrawer, lesson }: {
         </svg>
         {other}
       </button>}
-      <button type="button" className="sb-drawer-trigger" aria-expanded={drawer} aria-controls="sb-tools" onClick={toggleDrawer}>
-        {drawer ? "Close" : "Tools"} <span aria-hidden="true">{drawer ? "⌄" : "⌃"}</span>
-      </button>
+      </>}
+      {mobile && <button type="button" className="sb-drawer-trigger" aria-expanded={drawer} aria-controls="sb-tools" onClick={toggleDrawer}>
+        <SlidersHorizontal size={19} />Tools
+      </button>}
     </div>
   </div>;
 }

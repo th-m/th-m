@@ -18,14 +18,19 @@ export function SectionTitle({ name, cue, cueFreeName }: { name: string; cue?: s
 // Leave the next line in view whenever possible. Only follow a new line
 // or a viewport change, so reading ahead doesn't fight the audio clock.
 function followLine(line: Element | null | undefined) {
-  if (!line) return;
-  const dock = document.querySelector(".sb-dock")!;
+  if (!line?.isConnected) return;
+  const page = line.closest(".sb-page")!;
+  const dock = page.querySelector(".sb-dock")!;
+  const tools = page.querySelector(".sb-tools")!;
+  const controls = page.querySelector(".sb-controls")!;
   function reveal() {
     if (!line?.isConnected || window.matchMedia("print").matches) return;
-    const controls = document.querySelector(".sb-controls")!;
+    const drawer = page.matches("[data-mobile=true][data-drawer=true]");
+    if (drawer && page.matches("[data-console=true]")) return;
     const header = getComputedStyle(controls).position === "sticky" ? controls.getBoundingClientRect().bottom : 0;
     const top = header + 12 + (guide?.getBoundingClientRect().height ?? 0);
-    const bottom = dock.getBoundingClientRect().top - 12;
+    const bottom = dock.getBoundingClientRect().top - (drawer ? tools.getBoundingClientRect().height : 0) - 12;
+    if (bottom <= top) return;
     const rect = line.getBoundingClientRect();
     const room = Math.max(0, bottom - top - rect.height);
     if (rect.top >= top && rect.bottom + Math.min(48, room * .15) <= bottom) return;
@@ -36,12 +41,17 @@ function followLine(line: Element | null | undefined) {
   // The tempo controls can change the reading area during a held note.
   const observer = new ResizeObserver(reveal);
   observer.observe(dock, { box: "border-box" });
+  observer.observe(controls, { box: "border-box" });
+  if (page.matches("[data-mobile=true]")) observer.observe(tools, { box: "border-box" });
+  const drawerChanges = new MutationObserver(reveal);
+  drawerChanges.observe(page, { attributeFilter: ["data-drawer", "data-console"] });
   const guide = document.querySelector(".sb-guidance");
   if (guide) observer.observe(guide, { box: "border-box" });
   window.addEventListener("resize", reveal);
   return () => {
     window.removeEventListener("resize", reveal);
     observer.disconnect();
+    drawerChanges.disconnect();
   };
 }
 

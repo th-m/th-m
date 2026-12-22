@@ -1,6 +1,7 @@
 import { Link, useHydrated, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Dock, PlayPart, PrintButton } from "./PlayerControls";
+import { Dock, PlayPart, PrintButton, Tempo } from "./PlayerControls";
+import { AudioParts, DrawerHead, PracticeKeys, ToolGrid, ViewIcon, useDrawerSwipe, useMobilePractice, type Tool } from "./MobilePractice";
 import { useLyricCopy } from "./LyricEditor";
 import { usePractice } from "./usePractice";
 import { Arrow, Star } from "./Artwork";
@@ -16,13 +17,13 @@ import type { Song } from "./types";
 const tabs = ["Chords", "Sheet Music"] as const;
 type Tab = typeof tabs[number];
 
-function SongDetails({ song }: { song: Song }) {
+function SongDetails({ song, rate }: { song: Song; rate?: number }) {
   return (
     <dl>
       <div><dt>Key</dt><dd>{song.key}</dd></div>
       {song.capo > 0 && <div><dt>Capo</dt><dd>{song.capo}</dd></div>}
       <div><dt>Time</dt><dd>{song.meter}</dd></div>
-      <div><dt>Tempo</dt><dd>{song.pulse ?? "♩"} = {song.bpm}</dd></div>
+      <div><dt>Tempo</dt><dd>{song.pulse ?? "♩"} {rate ? Math.round(song.bpm * rate) / 100 : "= " + song.bpm}</dd></div>
     </dl>
   );
 }
@@ -67,8 +68,6 @@ function Heading({ song, printOnly, lyrics }: { song: Song; printOnly?: boolean;
     </section>}
   </>;
 }
-
-type Tool = "Listen" | "Rhythm" | "Tabs" | "Shapes" | "Resources";
 
 function ToolButton({ name, open, toggle }: { name: Tool; open: boolean; toggle: () => void }) {
   const glyph = {
@@ -121,13 +120,17 @@ function SongPager({ index }: { index: number }) {
 
 function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics: ReactNode }) {
   const [tab, setTab] = useState<Tab>("Chords");
-  const [open, setOpen] = useState({ Listen: false, Rhythm: false, Tabs: false, Shapes: false, Resources: false });
+  const [panels, setOpen] = useState({ Listen: false, Rhythm: false, Tabs: false, Shapes: false, Resources: false });
   const links = resources[song.slug];
   const [mounted, setMounted] = useState(false);
-  const [drawer, setDrawer] = useState(false);
   const [ready, setReady] = useState(true);
   const root = useRef<HTMLDivElement>(null);
-  const player = usePractice(song, mounted);
+  const { mobile, expanded, open: drawer, detail, show } = useMobilePractice(root);
+  const open = mobile ? {
+    Listen: detail === "Listen", Rhythm: detail === "Rhythm", Tabs: detail === "Tabs",
+    Shapes: detail === "Shapes", Resources: detail === "Resources",
+  } : panels;
+  const player = usePractice(song, mounted, mobile);
   const { video } = player;
   const { id, artist, note, start } = song.reference;
   const keepVideo = player.source === "YouTube" && video.playing;
@@ -137,20 +140,29 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
     if (body && header) body.scrollTop += header.getBoundingClientRect().top - body.getBoundingClientRect().top;
   });
   function showShapes() {
+    if (mobile) return show("full", "Shapes");
     setOpen(current => ({ ...current, Shapes: true }));
-    if (window.matchMedia("(max-width:980px), (max-height:640px)").matches) setDrawer(true);
     scrollTool("Shapes");
   }
-  const lesson = useLesson(song, player, showShapes, () => setDrawer(false));
+  function closeDrawer() {
+    if (!mobile) return;
+    lesson.setTempoOpen(false);
+    show("closed");
+  }
+  const lesson = useLesson(song, player, showShapes, closeDrawer, mobile ? () => show("quick") : undefined);
+  const resizeDrawer = () => show(expanded ? "quick" : "full");
+  const swipe = useDrawerSwipe(expanded, resizeDrawer, closeDrawer);
   const { mask } = lesson;
   const toggle = (name: Tool) => {
     if (name === "Listen") setMounted(true);
-    else if (!open[name]) scrollTool(name);
+    if (mobile) return show("full", name);
+    if (name !== "Listen" && !open[name]) scrollTool(name);
     setOpen(previous => ({ ...previous, [name]: !previous[name] }));
   };
 
   function select(next: Tab) {
     if (tab === next) return;
+    if (expanded) closeDrawer();
     setReady(next !== "Sheet Music");
     setTab(next);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -161,12 +173,10 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
     window.print();
   }
 
-  function toggleDrawer() {
-    setDrawer(previous => !previous);
-    requestAnimationFrame(() => {
-      const button = drawer ? ".sb-drawer-trigger" : ".sb-tool-toggle:enabled";
-      root.current?.querySelector<HTMLButtonElement>(button)?.focus({ preventScroll: true });
-    });
+  function toggleLoop() {
+    if (player.loop) return player.clearLoop();
+    player.beginLoop();
+    if (detail !== "Rhythm") closeDrawer();
   }
 
   useEffect(() => {
@@ -175,23 +185,36 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
     return () => window.removeEventListener("afterprint", reset);
   }, []);
 
+  const liveChord = player.chord && (!mask || mask.chords.has(player.chordStart!)) &&
+    <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
+      data-seek={player.chordStart} role="button" aria-label={"Jump to current chord " + player.chord}>
+      {player.chord}
+    </span>;
+  const printView = <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />;
+  const printRhythm = <PrintButton name="Rhythm" print={() => print("Rhythm")} />;
+  const printTabs = <PrintButton name="Guitar Tab" print={() => print("Tabs")} />;
   return (
     <div ref={root} className="sb-page" data-song={song.slug} data-drawer={drawer} data-video={keepVideo}
+      data-mobile={mobile} data-console={expanded} data-detail={detail}
       data-loop-state={player.loop?.phase} data-recall={mask?.stage}
       onKeyDown={event => {
         if (event.key !== "Escape") return;
-        if (player.loop && player.loop.phase !== "active") player.clearLoop();
-        else if (drawer) toggleDrawer();
+        if (drawer && lesson.tempoOpen) lesson.setTempoOpen(false);
+        else if (detail) show("full");
+        else if (expanded) show("quick");
+        else if (drawer) closeDrawer();
+        else if (player.loop && player.loop.phase !== "active") player.clearLoop();
       }}>
       <SongPager index={index} />
       <div className="sb-view">
         <article className="sb-paper" data-tab={tab} data-lyric-cues={links?.lyrics && song === songs[index] ? true : undefined}>
           <Heading song={song} lyrics={lyrics} />
           <div className="sb-controls">
+            {mobile && <h1>{song.title}</h1>}
             <div role="tablist" aria-label="Song views" className="sb-tabs">
               {tabs.map((name, i) => (
                 <button key={name} type="button" id={`sb-tab-${i}`} aria-selected={tab === name}
-                  role="tab" aria-controls="sb-panel" tabIndex={tab === name ? 0 : -1}
+                  role="tab" aria-controls="sb-panel" aria-label={name} title={name} tabIndex={tab === name ? 0 : -1}
                   onClick={() => select(name)}
                   onKeyDown={(event) => {
                     const to = { ArrowRight: i+1, ArrowLeft: i-1, Home: 0, End: tabs.length-1 }[event.key];
@@ -201,16 +224,13 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
                     select(tabs[next]);
                     document.getElementById(`sb-tab-${next}`)?.focus({ preventScroll: true });
                   }}>
-                  {name}
+                  {mobile ? <ViewIcon score={i === 1} /> : name}
                 </button>
               ))}
             </div>
-            {player.chord && (!mask || mask.chords.has(player.chordStart!)) &&
-              <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
-                data-seek={player.chordStart} role="button" aria-label={"Jump to current chord " + player.chord}>
-                {player.chord}
-              </span>}
-            <SongDetails song={song} />
+            {!mobile && liveChord}
+            <SongDetails song={song} rate={mobile ? player.tempo : undefined} />
+            {mobile && <AudioParts player={player} />}
           </div>
           <Guidance lesson={lesson} player={player} song={song} />
           <div role="tabpanel" id="sb-panel" aria-labelledby={`sb-tab-${tabs.indexOf(tab)}`}>
@@ -223,14 +243,19 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
           </div>
           <footer><span>th-m.dev/songs/{song.slug}</span><span>{tab}</span></footer>
         </article>
-        <aside id="sb-tools" className="sb-tools" aria-label="Practice tools">
+        <aside id="sb-tools" className="sb-tools" aria-label="Practice tools" {...(mobile && swipe)}>
+          {mobile ? <DrawerHead expanded={expanded} detail={detail}
+            close={closeDrawer} resize={resizeDrawer} back={() => show("full")}>
+            {open.Rhythm ? printRhythm : open.Tabs ? printTabs : printView}
+          </DrawerHead> : <>
           <div className="sb-tool-head">
             <h2 className="sb-tools-title">Practice tools</h2>
-            <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />
+            {printView}
           </div>
           <PracticeSwitch label="Guided practice" checked={!!lesson.step} toggle={lesson.guide}
             disabled={!player.ready} icon="M10 5Q6 3 2 4v12q4-1 8 1 4-2 8-1V4q-4-1-8 1v12" />
           <ToolButton name="Listen" open={open.Listen} toggle={() => toggle("Listen")} />
+          </>}
           <div id="sb-tool-Listen" className="sb-listen" data-expanded={open.Listen} data-ready={video.ready}>
             {mounted && !video.ready && !video.error && <p role="status">Loading video…</p>}
             {mounted && <iframe title={`${song.title} — ${artist}`} ref={video.ref}
@@ -239,18 +264,23 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
               src={`https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(window.location.origin)}${start ? "&start=" + start : ""}`} />}
             {video.error && <p role="alert">{video.error}</p>}
           </div>
-          <div className="sb-tool-body">
+          <div className="sb-tool-body" id="sb-tool-content">
+            {mobile && <>
+              <PracticeKeys player={player} lesson={lesson} loop={toggleLoop} />
+              {player.source !== "YouTube" && <Tempo player={player} lesson={lesson} bpm={song.bpm} mobile />}
+              {!detail && <ToolGrid select={toggle} resources={!!links} />}
+            </>}
             {open.Listen && <div className="sb-player-info">
               <strong>{artist}</strong>
               <p>{note}</p>
               <a href={`https://www.youtube.com/watch?v=${id}${start ? "&t=" + start + "s" : ""}`} target="_blank" rel="noopener">Open on YouTube ↗</a>
             </div>}
-            <ToolButton name="Rhythm" open={open.Rhythm} toggle={() => toggle("Rhythm")} />
+            {!mobile && <ToolButton name="Rhythm" open={open.Rhythm} toggle={() => toggle("Rhythm")} />}
             <div id="sb-tool-Rhythm" hidden={!open.Rhythm}>
               {open.Rhythm && <>
                 <div className="sb-tool-controls">
                   <PlayPart player={player} mode="Rhythm" />
-                  <PrintButton name="Rhythm" print={() => print("Rhythm")} />
+                  {!mobile && printRhythm}
                 </div>
                 <div className="sb-paper" data-tab="Rhythm">
                   <Heading song={song} printOnly />
@@ -259,25 +289,27 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
                 </div>
               </>}
             </div>
-            <ToolButton name="Tabs" open={open.Tabs} toggle={() => toggle("Tabs")} />
+            {!mobile && <ToolButton name="Tabs" open={open.Tabs} toggle={() => toggle("Tabs")} />}
             <div id="sb-tool-Tabs" hidden={!open.Tabs}>
               {open.Tabs && <div className="sb-paper" data-tab="Tabs">
                 <Heading song={song} printOnly />
-                <PrintButton name="Guitar Tab" print={() => print("Tabs")} />
+                {!mobile && printTabs}
                 <GuitarTab song={song} player={player} />
               </div>}
             </div>
-            <ToolButton name="Shapes" open={open.Shapes} toggle={() => toggle("Shapes")} />
+            {!mobile && <ToolButton name="Shapes" open={open.Shapes} toggle={() => toggle("Shapes")} />}
             <div id="sb-tool-Shapes" hidden={!open.Shapes}>
               <ChordShapes song={song} player={player} animate={lesson.animate}
                 setAnimate={lesson.setAnimate} masked={!!mask} />
             </div>
+            {!mobile && <>
             <PracticeSwitch label="Sing & Strum" checked={lesson.coordinate} toggle={lesson.toggleCoordination}
               icon="M2 8v4m4-8v12m4-14v16m4-12v8m4-6v4" />
             <PracticeSwitch label="Play from memory" checked={lesson.memory} toggle={lesson.toggleMemory}
               icon="M2 3h16v14H2zM6 7h8M6 10h5M6 13h2" />
+            </>}
             {links && <>
-              <ToolButton name="Resources" open={open.Resources} toggle={() => toggle("Resources")} />
+              {!mobile && <ToolButton name="Resources" open={open.Resources} toggle={() => toggle("Resources")} />}
               <div id="sb-tool-Resources" hidden={!open.Resources}>
                 {links.bells && <a href={links.bells} target="_blank" rel="noopener">Printable handbell guide ↗</a>}
                 {links.links.map(({ label, href, media }) => (
@@ -286,11 +318,12 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
                 ))}
               </div>
             </>}
-            <a className="sb-credits" href="/songbook/credits.txt" target="_blank" rel="noopener">Instrument credits ↗</a>
+            {(!mobile || open.Listen) && <a className="sb-credits" href="/songbook/credits.txt" target="_blank" rel="noopener">Instrument credits ↗</a>}
           </div>
         </aside>
       </div>
-      <Dock player={player} song={song} drawer={drawer} toggleDrawer={toggleDrawer} lesson={lesson} />
+      <Dock player={player} song={song} drawer={drawer} mobile={mobile} chord={liveChord}
+        toggleDrawer={drawer ? closeDrawer : () => show("quick")} lesson={lesson} />
       <SheetActions root={root} jump={player.jump} capo={song.capo} loop={player.loop} />
     </div>
   );

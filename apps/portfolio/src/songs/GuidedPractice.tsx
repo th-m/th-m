@@ -8,7 +8,7 @@ import type { Practice } from "./usePractice";
 const lessons = ["Chord changes", "Sing & Strum", "Build speed", "Play from memory"] as const;
 type Lesson = typeof lessons[number];
 
-export function useLesson(song: Song, player: Practice, showShapes: () => void, closeDrawer: () => void) {
+export function useLesson(song: Song, player: Practice, showShapes: () => void, closeDrawer: () => void, showTempo?: () => void) {
   const [step, setStep] = useState<Lesson>();
   const [animate, setAnimate] = useState(false);
   const [coordinate, setCoordinate] = useState(false);
@@ -38,7 +38,8 @@ export function useLesson(song: Song, player: Practice, showShapes: () => void, 
     setCoordinate(next === "Sing & Strum");
     setMemory(next === "Play from memory");
     chooseStage("Learn");
-    if (next !== "Chord changes" || !looped) closeDrawer();
+    if (next === "Build speed" && showTempo) showTempo();
+    else if (next !== "Chord changes" || !looped) closeDrawer();
   }
 
   // The second endpoint can be selected long after entering the lesson.
