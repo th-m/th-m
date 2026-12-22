@@ -1,6 +1,6 @@
 import { BookOpen, Brain, ChevronDown, Drum, Gauge, Guitar, MicVocal, Music2, Piano, Repeat2,
   SlidersHorizontal } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import type { LessonControls } from "./GuidedPractice";
 import type { Practice } from "./usePractice";
 import type { Song } from "./types";
@@ -172,12 +172,17 @@ export function Tempo({ player, bpm, lesson }: {
   </div>;
 }
 
-export function Dock({ player, song, drawer, toggleDrawer, lesson, mobile, chord }: {
+export function Dock({ player, song, drawer, toggleDrawer, lesson, mobile }: {
   lesson: LessonControls;
-  mobile: boolean; chord?: ReactNode;
+  mobile: boolean;
   player: Practice; song: Song; drawer: boolean; toggleDrawer: () => void;
 }) {
-  const { source, label, playing, duration, elapsed, loading } = player;
+  const { source, label, playing, duration, elapsed, loading, chord, chordStart } = player;
+  const liveChord = lesson.local && chord && chordStart !== undefined && (!lesson.mask || lesson.mask.chords.has(chordStart)) &&
+    <span className="sb-live-chord" data-shape={chord} tabIndex={0}
+      data-seek={chordStart} role="button" aria-label={"Jump to current chord " + chord}>
+      {chord}
+    </span>;
   const display = player.loop?.phase === "active" ? precise : clock;
   const time = display(elapsed) + " of " + display(duration);
   const ready = source === "YouTube" ? player.video.ready : player.ready;
@@ -189,13 +194,16 @@ export function Dock({ player, song, drawer, toggleDrawer, lesson, mobile, chord
         aria-label={playing ? "Pause playback" : "Start playback"} onClick={player.toggle}>
         <PlayIcon pause={playing} />
       </button>
-      {!mobile && <div className="sb-now" aria-live="polite">
-        <div><b>{source}</b><span>{loading ? "Loading…" : label}</span></div>
-        <strong>{song.title}</strong>
+      {!mobile && <div className="sb-track-info">
+        {liveChord}
+        <div className="sb-now" aria-live="polite">
+          <div><b>{source}</b><span>{loading ? "Loading…" : label}</span></div>
+          <strong>{song.title}</strong>
+        </div>
       </div>}
       <div className="sb-progress">
         {mobile && <div className="sb-now">
-          {lesson.local && chord}
+          {liveChord}
           <span aria-live="polite">{loading ? "Loading…" : source === "YouTube" ? "YouTube" : label}</span>
         </div>}
         <time>{display(elapsed)}</time>

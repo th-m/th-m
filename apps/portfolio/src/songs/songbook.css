@@ -246,7 +246,9 @@
 .sb-transport { width: min(1250px,94vw); margin: auto; height: 77px; gap: 18px; }
 .sb-transport-play { flex: none; justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
 .sb-transport-play svg { width: 21px; height: 21px; }
-.sb-now { width: 28%; min-width: 0; }
+.sb-track-info { display: flex; align-items: center; gap: 16px; width: 32%; }
+.sb-track-info .sb-live-chord { display: grid; place-items: center; flex: 0 0 4.25em; min-height: 44px; }
+.sb-now { min-width: 0; }
 .sb-now div { display: flex; gap: 10px; color: var(--sb-muted); font-size: 12px; align-items: baseline; }
 .sb-now b { color: var(--sb-gold); font: 550 12px/1.6 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
 .sb-now span, .sb-now strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

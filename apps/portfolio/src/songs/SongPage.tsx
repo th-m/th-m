@@ -178,11 +178,6 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
     return () => window.removeEventListener("afterprint", reset);
   }, []);
 
-  const liveChord = player.chord && (!mask || mask.chords.has(player.chordStart!)) &&
-    <span className="sb-live-chord" data-shape={player.chord} tabIndex={0}
-      data-seek={player.chordStart} role="button" aria-label={"Jump to current chord " + player.chord}>
-      {player.chord}
-    </span>;
   const printView = <PrintButton name={tab} disabled={!ready} print={() => print(tab)} />;
   const printRhythm = <PrintButton name="Rhythm" print={() => print("Rhythm")} />;
   const printTabs = <PrintButton name="Guitar Tab" print={() => print("Tabs")} />;
@@ -225,7 +220,6 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
                 </button>
               ))}
             </div>
-            {!mobile && liveChord}
             <SongDetails song={song} rate={player.tempo} />
             <AudioParts player={player} />
           </div>
@@ -311,7 +305,7 @@ function SongReader({ song, index, lyrics }: { song: Song; index: number; lyrics
           </div>
         </aside>
       </div>
-      <Dock player={player} song={song} drawer={drawer} mobile={mobile} chord={liveChord}
+      <Dock player={player} song={song} drawer={drawer} mobile={mobile}
         toggleDrawer={drawer ? closeDrawer : () => show("quick")} lesson={lesson} />
       <SheetActions root={root} jump={player.jump} capo={song.capo} loop={player.loop} />
     </div>

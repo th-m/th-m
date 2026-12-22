@@ -527,6 +527,7 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
   const current = page.locator(".sb-columns [aria-current=step]");
   const chord = page.locator(".sb-columns .sb-current-chord");
   const dock = page.locator(".sb-dock");
+  const liveChord = dock.locator(".sb-live-chord");
   const seek = async (seconds: number) => {
     await position(page).evaluate((input, next) => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -542,11 +543,14 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
     })).toBe(true);
   }
   await expect(chord).toHaveText("D");
+  await expect(liveChord).toHaveText(["D"]);
+  await expect(page.locator(".sb-controls .sb-live-chord")).toHaveCount(0);
   await expect(current).toHaveClass("sb-changes");
   await seek(15);
   await expect(current).toContainText("manger");
   await expect(current.locator("mark").first()).toBeVisible();
   await expect(chord).toHaveText("G");
+  await expect(liveChord).toHaveText("G");
   await visibleLine();
 
   await seek(89);
@@ -575,11 +579,20 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
   await visibleLine();
   await button(page, "Pause playback").click();
   const saved = await current.innerText();
+  const pausedChord = await liveChord.innerText();
   await switchMode(page, "Melody");
   await expect(current).toHaveText(saved, { useInnerText: true });
   await tab(page, "Sheet Music").click();
   await expect(page.locator(".sb-current-lyric")).toHaveCount(1);
   await expect(page.locator(".sb-staff .sb-current-chord")).toHaveCount(1);
+  await expect(liveChord).toBeVisible();
+  await expect(liveChord).toHaveAccessibleName("Jump to current chord " + pausedChord);
+  const play = (await dock.locator(".sb-transport-play").boundingBox())!;
+  const box = (await liveChord.boundingBox())!;
+  const gap = box.x - (play.x + play.width);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(play.width);
+  expect(Math.abs(box.y + box.height / 2 - (play.y + play.height / 2))).toBeLessThan(play.height / 2);
   await switchMode(page, "Rhythm");
   await expect(page.locator(".sb-current-lyric")).toHaveCount(1);
   await tab(page, "Chords").click();
@@ -589,6 +602,7 @@ test("the chord sheet follows playback through seeks, solos, repeats and view ch
   await page.locator("#sb-tool-Tabs .sb-action").first().click();
   await expect(current).toHaveCount(0);
   await expect(chord).toHaveCount(0);
+  await expect(liveChord).toHaveCount(0);
 });
 
 test("chord previews do not seek, and chord and split-word clicks keep the play state", async ({ page }, info) => {
