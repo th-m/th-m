@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toolProjects } from "../tools/catalog";
 import "../projects.css";
 
-type Project = { href: string; id: string; title: string; description?: string };
+type Project = { href: string; id: string; title: string; description?: string; tool?: boolean };
 
 // Vite discovers the standalone projects without bundling their HTML.
 declare const __PROJECT_PAGES__: string[];
@@ -34,6 +35,9 @@ const projects: Project[] = [
     href: "/relationship-graph", id: "relationship-graph", title: "Relationship Graph",
     description: "Map an argument in three dimensions. Add a claim, connect it to another and turn the graph to inspect the relationships.",
   },
+  ...toolProjects.map(({ slug, title, description }) => ({
+    href: `/projects/${slug}`, id: slug, title, description, tool: true,
+  })),
 ];
 
 export const Route = createFileRoute("/projects/")({
@@ -62,8 +66,8 @@ function ProjectsPage() {
           ))}
         </nav>
       </header>
-      {projects.map(({ href, id, title, description }, index) => (
-        <article key={href} id={id} aria-labelledby={`title-${id}`}>
+      {projects.map(({ href, id, title, description, tool }, index) => (
+        <article key={href} id={id} data-tool={tool} aria-labelledby={`title-${id}`}>
           <header>
             <h2 id={`title-${id}`}><a href={href}>{title}</a></h2>
             {description && <p>{description}</p>}

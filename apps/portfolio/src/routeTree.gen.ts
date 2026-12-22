@@ -21,6 +21,7 @@ import { Route as RelationshipGraphRouteImport } from './routes/relationship-gra
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as SpaShellRouteImport } from './routes/spa-shell'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
+import { Route as ProjectsSlugRouteImport } from './routes/projects.$slug'
 import { Route as SongsIndexRouteImport } from './routes/songs.index'
 import { Route as SongsSlugRouteImport } from './routes/songs.$slug'
 import { Route as WritingIndexRouteImport } from './routes/writing.index'
@@ -86,6 +87,11 @@ const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   path: '/projects/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsSlugRoute = ProjectsSlugRouteImport.update({
+  id: '/projects/$slug',
+  path: '/projects/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SongsIndexRoute = SongsIndexRouteImport.update({
   id: '/songs/',
   path: '/songs/',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/relationship-graph': typeof RelationshipGraphRoute
   '/resume': typeof ResumeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/projects/$slug': typeof ProjectsSlugRoute
   '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/relationship-graph': typeof RelationshipGraphRoute
   '/resume': typeof ResumeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/projects/$slug': typeof ProjectsSlugRoute
   '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
   '/projects': typeof ProjectsIndexRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/relationship-graph': typeof RelationshipGraphRoute
   '/resume': typeof ResumeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/projects/$slug': typeof ProjectsSlugRoute
   '/songs/$slug': typeof SongsSlugRoute
   '/writing/$slug': typeof WritingSlugRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/relationship-graph'
     | '/resume'
     | '/spa-shell'
+    | '/projects/$slug'
     | '/songs/$slug'
     | '/writing/$slug'
     | '/projects/'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/relationship-graph'
     | '/resume'
     | '/spa-shell'
+    | '/projects/$slug'
     | '/songs/$slug'
     | '/writing/$slug'
     | '/projects'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/relationship-graph'
     | '/resume'
     | '/spa-shell'
+    | '/projects/$slug'
     | '/songs/$slug'
     | '/writing/$slug'
     | '/projects/'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   RelationshipGraphRoute: typeof RelationshipGraphRoute
   ResumeRoute: typeof ResumeRoute
   SpaShellRoute: typeof SpaShellRoute
+  ProjectsSlugRoute: typeof ProjectsSlugRoute
   SongsSlugRoute: typeof SongsSlugRoute
   WritingSlugRoute: typeof WritingSlugRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/$slug': {
+      id: '/projects/$slug'
+      path: '/projects/$slug'
+      fullPath: '/projects/$slug'
+      preLoaderRoute: typeof ProjectsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/songs/': {
       id: '/songs/'
       path: '/songs'
@@ -367,6 +387,7 @@ const rootRouteChildren: RootRouteChildren = {
   RelationshipGraphRoute: RelationshipGraphRoute,
   ResumeRoute: ResumeRoute,
   SpaShellRoute: SpaShellRoute,
+  ProjectsSlugRoute: ProjectsSlugRoute,
   SongsSlugRoute: SongsSlugRoute,
   WritingSlugRoute: WritingSlugRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,

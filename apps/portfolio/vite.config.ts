@@ -9,6 +9,7 @@ import react from "@vitejs/plugin-react";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import type { PreviewServer, ViteDevServer } from "vite";
+import { toolProjects } from "./src/tools/catalog.ts";
 
 // Discover only published entry points. Keep the HTML (including embedded
 // media) out of the gallery's JavaScript bundle.
@@ -67,6 +68,10 @@ function publishedPages() {
     { path: "/laws", prerender: { enabled: true, outputPath: "/laws/index.html" } },
     { path: "/login", prerender: { enabled: true, outputPath: "/login/index.html" } },
     { path: "/projects", prerender: { enabled: true, outputPath: "/projects/index.html" } },
+    ...toolProjects.map(({ slug }) => ({
+      path: `/projects/${slug}`,
+      prerender: { enabled: true, outputPath: `/projects/${slug}/index.html` },
+    })),
     { path: "/relationship-graph", prerender: { enabled: true, outputPath: "/relationship-graph/index.html" } },
     { path: "/resume", prerender: { enabled: true, outputPath: "/resume/index.html" } },
     { path: "/songs", prerender: { enabled: true, outputPath: "/songs/index.html" } },

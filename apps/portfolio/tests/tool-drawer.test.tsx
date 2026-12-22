@@ -66,7 +66,7 @@ describe("article tool drawer", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveAccessibleName(/embedding explorer/i);
     expect(screen.getByRole("heading", { name: "Embedding explorer" })).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Search embedding entries" })).toBeInTheDocument();
+    expect(await screen.findByRole("searchbox", { name: "Search embedding entries" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -79,7 +79,7 @@ describe("article tool drawer", () => {
     await user.click(screen.getByRole("button", { name: "Open embeddings" }));
     await screen.findByRole("dialog");
 
-    await user.type(screen.getByRole("searchbox", { name: "Search embedding entries" }), "king");
+    await user.type(await screen.findByRole("searchbox", { name: "Search embedding entries" }), "king");
     expect(await screen.findByRole("button", { name: /king/i })).toBeInTheDocument();
   });
 

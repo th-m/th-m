@@ -3,7 +3,7 @@
   margin-inline: auto;
   padding: clamp(100px, 12svh, 138px) 0 60px;
 }
-.projects-index, .projects-index nav, .projects-index a {
+.projects-index, .projects-index a {
   display: flex;
   align-items: center;
 }
@@ -13,7 +13,13 @@
   padding-bottom: 12px;
 }
 .projects-index h1 { font-size: 12px; }
-.projects-index nav { flex-wrap: wrap; gap: 0 clamp(18px, 3vw, 54px); }
+.projects-index nav {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  width: 100%;
+  justify-content: space-between;
+  column-gap: clamp(14px, 1.5vw, 24px);
+}
 .projects-index a, .projects-return { font-size: 13px; min-height: 44px; }
 .projects-index a { gap: 8px; }
 .projects-index span { font: 11px var(--font-mono); color: var(--brand-muted); }
@@ -28,7 +34,7 @@
   padding-block: clamp(24px, 4svh, 48px);
   border-bottom: 1px solid var(--line);
 }
-.projects-page h2 {
+.projects-page h2, .tool-project h1 {
   margin: 0;
   font: 420 clamp(44px, 4.5vw, 65px)/1 var(--font-display);
   letter-spacing: -.05em;
@@ -36,7 +42,7 @@
   overflow-wrap: anywhere;
 }
 .projects-page h2 a:hover { color: var(--brand-gold); }
-.projects-page article p {
+.projects-page article p, .tool-project > header p {
   margin: 18px 0 0;
   max-width: 38em;
   color: var(--brand-muted);
@@ -56,17 +62,51 @@
   letter-spacing: .1em;
 }
 .project-open:hover { border-color: currentColor; }
-.projects-page :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 5px; }
+.projects-page :focus-visible, .tool-project > header a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 5px; }
 .projects-page iframe {
   width: 100%;
   height: clamp(500px, 72svh, 800px);
   border: 1px solid var(--line);
   background: var(--brand-surface);
 }
+.tool-project {
+  width: min(1080px, 90vw);
+  margin: auto;
+  padding-block: clamp(104px, 12svh, 138px) 60px;
+}
+.tool-project > header { margin-bottom: 32px; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
+.tool-project > header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-gold);
+  font: 500 12px/1.5 var(--font-mono);
+}
+.tool-project > header a:hover { color: var(--brand-highlight); }
+.tool-project h1 { margin-top: 16px; }
+.tool-project > header p { max-width: 62ch; }
+.site-preview .tool-project { width: auto; padding: clamp(12px, 3vw, 32px); }
+.site-preview .tool-project > header { display: none; }
+.tool-project .embedding-explorer__search:focus-within { border-color: var(--brand-gold); }
+.tool-project .embedding-explorer__search input { font-size: 16px; }
+.tool-project .embedding-explorer__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); column-gap: 24px; }
+.tool-project .embedding-explorer__list button { min-height: 44px; }
+.tool-project :is(.set-figure__bar, .graph-explorer__bar) { flex-wrap: wrap; }
+.tool-project :is(.set-figure__bar, .graph-explorer__bar) label { min-width: 0; }
+.tool-project :is(.set-figure__bar, .graph-explorer__bar) select { min-width: 0; }
+.tool-project .gen-transport { flex-wrap: wrap; }
+.tool-project .graph-explorer__canvas { height: clamp(320px, 56svh, 600px); }
+.site-preview .tool-project .graph-explorer__canvas { height: calc(100svh - 192px); }
+@media (max-width: 650px) {
+  .tool-project :is(.gen-header, .tr-header) { flex-direction: column; }
+  .tool-project :is(.gen-status, .tr-status) { align-items: flex-start; }
+  .tool-project .gen-transport { padding: 12px; }
+  .tool-project :is(.set-figure__bar button, .set-figure select, .gen-speed select) { min-height: 44px; }
+}
 @media (max-width: 960px) {
   .projects-page { padding-top: 104px; }
   .projects-index { flex-direction: column; align-items: start; gap: 6px; }
-  .projects-index nav { gap: 0 20px; }
+  .projects-index nav { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 20px; }
   .projects-index a { font-size: 12px; min-height: 38px; }
   .projects-page article { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .projects-page article header {
@@ -82,9 +122,14 @@
 }
 @media (max-width: 480px) {
   .projects-page { padding-top: 86px; }
-  .projects-index nav { display: grid; grid-template-columns: auto auto; column-gap: 12px; width: 100%; }
+  .projects-index nav { column-gap: 12px; justify-content: space-between; }
   .projects-index a { gap: 5px; font-size: clamp(10px, 3.1vw, 12px); }
-  .projects-page h2 { font-size: clamp(30px, 9vw, 42px); }
+  .projects-page h2, .tool-project h1 { font-size: clamp(30px, 9vw, 42px); }
+  .projects-page article[data-tool] header { display: block; }
+  .projects-page article[data-tool] .project-open { margin-top: 4px; }
+  .tool-project .gen-controls { width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .tool-project .gen-controls button { width: 100%; height: 44px; padding: 0; }
+  .tool-project .gen-play span { display: none; }
   .projects-page article { padding-block: 18px; }
 }
 @media (max-width: 360px) {

@@ -39,6 +39,8 @@ audit captures are evidence rather than runtime authority.
 
 - `/` renders the minimal THOM mark and writings index.
 - `/projects` pairs interactive previews with links to the full projects.
+- `/projects/:slug` gives each article explorer a standalone page. The gallery,
+  article tool registry, and static build share [the explorer catalog](src/tools/catalog.ts).
 - `/brand` renders the full THOM brand, portfolio, reference experience, and
   canonical color system.
 - `/design-system` provides a direct route to the same shared color-system
