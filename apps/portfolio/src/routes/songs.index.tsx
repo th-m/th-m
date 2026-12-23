@@ -1,8 +1,10 @@
-import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
-import { christmasSongs, songs, songSearch } from "../songs/catalog";
-import type { SongLabel } from "../songs/types";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { songs, songSearch } from "../songs/catalog";
 import { Guitar, Arrow } from "../songs/Artwork";
 import "../songs/songbook.css";
+
+const christmasSongbook = "https://songbook.soundsculpt.app/?filter=christmas";
 
 export const Route = createFileRoute("/songs/")({
   validateSearch: songSearch,
@@ -17,15 +19,14 @@ export const Route = createFileRoute("/songs/")({
 });
 
 function Songbook() {
-  const navigate = Route.useNavigate();
-  const search = Route.useSearch();
-  // Static HTML always contains the full catalog, including on shared links.
-  const filter = useHydrated() ? search.filter : undefined;
-  const visible = filter ? christmasSongs : songs;
+  const { filter } = Route.useSearch();
 
-  function select(next?: SongLabel) {
-    void navigate({ search: previous => ({ ...previous, filter: next }), resetScroll: false });
-  }
+  // Returning from an individual song can bypass the Netlify redirect.
+  useEffect(() => {
+    if (filter === "christmas") {
+      window.location.replace(christmasSongbook);
+    }
+  }, [filter]);
 
   return (
     <div className="sb-catalog">
@@ -37,16 +38,16 @@ function Songbook() {
       </header>
       <div className="sb-contents sb-label">
         <h2>Contents</h2>
-        <div className="sb-filters" role="group" aria-label="Filter songs">
-          <button type="button" aria-pressed={!filter} onClick={() => select()}>All songs</button>
-          <button type="button" aria-pressed={filter === "christmas"} onClick={() => select("christmas")}>Christmas</button>
-        </div>
-        <span aria-live="polite">{visible.length} songs</span>
+        <nav className="sb-filters" aria-label="Song collections">
+          <Link to="/songs" search={{}}>All songs</Link>
+          <a href={christmasSongbook}>Christmas</a>
+        </nav>
+        <span>{songs.length} songs</span>
       </div>
-      <ol style={{ gridTemplateRows: `repeat(${Math.ceil(visible.length / 2)}, auto)` }}>
-        {visible.map(song => (
+      <ol style={{ gridTemplateRows: `repeat(${Math.ceil(songs.length / 2)}, auto)` }}>
+        {songs.map(song => (
           <li key={song.slug} value={Number(song.track)}>
-            <Link to="/songs/$slug" params={{ slug: song.slug }} search={{ filter }}>
+            <Link to="/songs/$slug" params={{ slug: song.slug }}>
               <span className="sb-track">{song.track}</span>
               <span className="sb-name">
                 <span className="sb-title">{song.title}</span>

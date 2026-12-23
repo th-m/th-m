@@ -126,9 +126,11 @@ test("songbook entries read down balanced columns without clipping or overlap", 
   }
 });
 
-test("Christmas labels and shareable filter preserve the original song numbers", async ({ page }) => {
-  const all = button(page, "All songs");
-  const christmas = button(page, "Christmas");
+test("the full catalog keeps its labels and sends the Christmas selection to SoundSculpt", async ({ page }) => {
+  const destination = "https://songbook.soundsculpt.app/?filter=christmas";
+  await page.route("https://songbook.soundsculpt.app/**", route => route.fulfill({ body: "Songbook" }));
+  const all = page.getByRole("link", { name: "All songs", exact: true });
+  const christmas = page.getByRole("link", { name: "Christmas", exact: true });
   const entries = page.locator(".sb-catalog li");
   const tracks = entries.locator("a .sb-track");
   const count = page.locator(".sb-contents span");
@@ -136,7 +138,8 @@ test("Christmas labels and shareable filter preserve the original song numbers",
   const excluded = ["as-the-world-caves-in", "be-thou-my-vision", "going-home", "hallelujah", "the-sound-of-silence"];
 
   await page.goto("/songs/");
-  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(all).toHaveAttribute("aria-current", "page");
+  await expect(christmas).toHaveAttribute("href", destination);
   await expect(tracks).toHaveText(numbers);
   const slugs = await entries.locator("a").evaluateAll(links =>
     links.map(link => new URL((link as HTMLAnchorElement).href).pathname.split("/")[2]));
@@ -144,23 +147,24 @@ test("Christmas labels and shareable filter preserve the original song numbers",
   await expect(entries.locator(".sb-tag:visible")).toHaveText(included.map(() => "Christmas"));
   await expect(entries.filter({ has: page.locator(".sb-tag") }).locator(".sb-track")).toHaveText(included);
 
-  await christmas.click();
-  await expect(page).toHaveURL(url => url.searchParams.get("filter") === "christmas");
-  await expect(count).toHaveText(/^16\b/);
-  await expect(tracks).toHaveText(included);
-  await page.reload();
-  await expect(christmas).toHaveAttribute("aria-pressed", "true");
-  await expect(tracks).toHaveText(included);
-
-  await all.click();
-  await expect(page).toHaveURL(url => !url.searchParams.has("filter"));
-  await expect(christmas).toHaveAttribute("aria-pressed", "false");
   await expect(count).toHaveText("21 songs");
+  await christmas.click();
+  await expect(page).toHaveURL(destination);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/songs\/?$/);
   await expect(tracks).toHaveText(numbers);
+});
 
-  await page.goto("/songs/?filter=christmas");
-  await expect(tracks).toHaveText(included);
-  await entries.first().getByRole("link").click();
+test("Christmas catalog links redirect while other filters and individual songs stay local", async ({ page }) => {
+  const destination = "https://songbook.soundsculpt.app/?filter=christmas";
+  await page.route("https://songbook.soundsculpt.app/**", route => route.fulfill({ body: "Songbook" }));
+  for (const path of ["/songs?filter=christmas", "/songs/?filter=christmas", "/songs/?source=qr&filter=Christmas"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(destination);
+  }
+  await page.goto("/songs/?filter=other");
+  await expect(page.locator(".sb-catalog li")).toHaveCount(21);
+  await page.goto("/songs/angels-we-have-heard-on-high/?filter=christmas");
   const pager = page.getByRole("navigation", { name: "Songbook" });
   await expect(pager).toContainText("01 / 16");
   await pager.getByRole("link", { name: "Next song, Away in a Manger" }).click();
@@ -168,7 +172,7 @@ test("Christmas labels and shareable filter preserve the original song numbers",
   await page.reload();
   await expect(pager).toContainText("02 / 16");
   await pager.getByRole("link", { name: "Christmas songs" }).click();
-  await expect(tracks).toHaveText(included);
+  await expect(page).toHaveURL(destination);
 });
 
 test("mobile practice drawer expands by touch and keeps tempo and audio selections", async ({ page }) => {
