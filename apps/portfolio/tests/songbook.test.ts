@@ -4,7 +4,7 @@ import { songs } from "../src/songs/catalog";
 
 describe("songbook", () => {
   it("has one public route per arrangement and one recording per song", () => {
-    expect(songs).toHaveLength(20);
+    expect(songs).toHaveLength(21);
     expect(new Set(songs.map((song) => song.slug)).size).toBe(songs.length);
     expect(new Set(songs.map((song) => song.reference.id)).size).toBe(songs.length);
   });

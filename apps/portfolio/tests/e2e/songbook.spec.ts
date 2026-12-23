@@ -77,7 +77,11 @@ async function checkPrint(page: Page, name: "Chords" | "Rhythm") {
   await expect(paper.locator(".sb-heading dl")).toBeVisible();
   await expect(page.locator(".sb-page :is(button,iframe,footer,.sb-practice,.sb-dock):visible")).toHaveCount(0);
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g), name).toHaveLength(1);
+  const content = pdf.toString("latin1");
+  expect(content.match(/\/Type\s*\/Page\b/g), name).toHaveLength(1);
+  // A panel that unmounts when Chromium switches to paper width still
+  // yields one page, but that blank page has no embedded text fonts.
+  expect(content, name + " must include printed text").toMatch(/\/FontDescriptor\b/);
   await page.emulateMedia({ media: "screen" });
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 }
@@ -128,12 +132,15 @@ test("Christmas labels and shareable filter preserve the original song numbers",
   const entries = page.locator(".sb-catalog li");
   const tracks = entries.locator("a .sb-track");
   const count = page.locator(".sb-contents span");
-  const numbers = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0"));
-  const included = numbers.filter(number => !["02", "05", "09", "19"].includes(number));
+  const numbers = Array.from({ length: 21 }, (_, i) => String(i + 1).padStart(2, "0"));
+  const excluded = ["as-the-world-caves-in", "be-thou-my-vision", "going-home", "hallelujah", "the-sound-of-silence"];
 
   await page.goto("/songs/");
   await expect(all).toHaveAttribute("aria-pressed", "true");
   await expect(tracks).toHaveText(numbers);
+  const slugs = await entries.locator("a").evaluateAll(links =>
+    links.map(link => new URL((link as HTMLAnchorElement).href).pathname.split("/")[2]));
+  const included = numbers.filter((_, i) => !excluded.includes(slugs[i]));
   await expect(entries.locator(".sb-tag:visible")).toHaveText(included.map(() => "Christmas"));
   await expect(entries.filter({ has: page.locator(".sb-tag") }).locator(".sb-track")).toHaveText(included);
 
@@ -148,7 +155,7 @@ test("Christmas labels and shareable filter preserve the original song numbers",
   await all.click();
   await expect(page).toHaveURL(url => !url.searchParams.has("filter"));
   await expect(christmas).toHaveAttribute("aria-pressed", "false");
-  await expect(count).toHaveText("20 songs");
+  await expect(count).toHaveText("21 songs");
   await expect(tracks).toHaveText(numbers);
 
   await page.goto("/songs/?filter=christmas");
@@ -263,7 +270,7 @@ test("all songs have compact chords, playable practice tools and printable sheet
   test.setTimeout(240_000);
   await page.goto("/songs");
   const catalog = page.locator(".sb-catalog li a");
-  await expect(catalog).toHaveCount(20);
+  await expect(catalog).toHaveCount(21);
   const paths = await catalog.evaluateAll(links => links.map(link => link.getAttribute("href")!));
   let examples = 0;
   for (const path of paths) {
@@ -317,7 +324,28 @@ test("all songs have compact chords, playable practice tools and printable sheet
       await expect(page.locator(".sb-page [role=alert]")).toHaveCount(0);
     });
   }
-  expect(examples).toBe(55);
+  expect(examples).toBe(60);
+});
+
+test("Going Home offers the complete chart and matching rehearsal downloads", async ({ page }) => {
+  await page.goto("/songs/going-home");
+  await expect(page.locator(".sb-columns .sb-line")).toHaveCount(29);
+  await expect(page.locator(".sb-columns .sb-line b")).toHaveCount(87);
+  await drawer(page, true);
+  await tool(page, "Song resources").click();
+  const links = page.locator("#sb-tool-Resources");
+  for (const [label, file, signature] of [
+    ["MP3", "going-home.mp3", "ID3"],
+    ["MIDI", "going-home.mid", "MThd"],
+    ["MusicXML", "going-home.musicxml", "<?xml"],
+    ["Set8", "set8-chords.pdf", "%PDF"],
+  ]) {
+    const href = "/songbook/going-home/" + file;
+    await expect(links.getByRole("link", { name: new RegExp(label) })).toHaveAttribute("href", href);
+    const response = await page.request.get(href);
+    expect(response.ok()).toBe(true);
+    expect((await response.body()).subarray(0, signature.length).toString()).toBe(signature);
+  }
 });
 
 test("Christmas resources open the correct arrangements and printable bell parts", async ({ page }) => {

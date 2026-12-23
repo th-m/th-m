@@ -25,6 +25,9 @@ export function useMobilePractice(root: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const media = window.matchMedia("(max-width:980px), (max-height:640px)");
     const sync = () => {
+      // Paper width can trip the phone breakpoint during print layout.
+      // Keep the selected rhythm or tab panel mounted until printing ends.
+      if (window.matchMedia("print").matches) return;
       setMobile(media.matches);
       setLevel("closed");
       setDetail(undefined);

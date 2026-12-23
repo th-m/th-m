@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <work><work-title>Going Home</work-title></work>
+  <identification>
+    <creator type="composer">Antonín Dvořák</creator>
+    <creator type="lyricist">William Arms Fisher</creator>
+    <creator type="arranger">Chords by Set8 · THOM Songbook</creator>
+    <source>https://th-m.dev/songs/going-home/</source>
+  </identification>
+  <part-list>
+    <score-part id="P1">
+      <part-name>Voice</part-name>
+      <score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument>
+      <midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>2</divisions><key><fifths>1</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>
+      <direction placement="above"><direction-type><rehearsal>Verse 1</rehearsal></direction-type></direction>
+      <direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>80</per-minute></metronome></direction-type><sound tempo="80"/></direction>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Go</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>home,</text></lyric></note>
+    </measure>
+    <measure number="2">
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>go</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>home</text></lyric></note>
+    </measure>
+    <measure number="3">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>I</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>am</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>go</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+    </measure>
+    <measure number="4">
+      <harmony><root><root-step>D</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>home</text></lyric></note>
+    </measure>
+    <measure number="5">
+      <print new-system="yes"/>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Qui</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>et</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>like,</text></lyric></note>
+    </measure>
+    <measure number="6">
+      <harmony><root><root-step>B</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>some</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>still</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>day</text></lyric></note>
+    </measure>
+    <measure number="7">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>I</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>am</text></lyric></note>
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>go</text></lyric></note>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+    </measure>
+    <measure number="8">
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>home</text></lyric></note>
+    </measure>
+    <measure number="9">
+      <print new-system="yes"/>
+      <direction placement="above"><direction-type><rehearsal>Verse 2</rehearsal></direction-type></direction>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>It’s</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>not</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>far,</text></lyric></note>
+    </measure>
+    <measure number="10">
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>just</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>close</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>by</text></lyric></note>
+    </measure>
+    <measure number="11">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>Through</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>an</text></lyric></note>
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>begin</syllabic><text>o</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>end</syllabic><text>pen</text></lyric></note>
+    </measure>
+    <measure number="12">
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>door</text></lyric></note>
+    </measure>
+    <measure number="13">
+      <print new-system="yes"/>
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>Work</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>all</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>done,</text></lyric></note>
+    </measure>
+    <measure number="14">
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>care</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>laid</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>by</text></lyric></note>
+    </measure>
+    <measure number="15">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>begin</syllabic><text>Go</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>in’</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>to</text></lyric></note>
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>fear</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>no</text></lyric></note>
+    </measure>
+    <measure number="16">
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>more</text></lyric></note>
+    </measure>
+    <measure number="17">
+      <print new-system="yes"/>
+      <direction placement="above"><direction-type><rehearsal>Verse 3</rehearsal></direction-type></direction>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Moth</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>er’s</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>there</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>begin</syllabic><text>ex</text></lyric></note>
+    </measure>
+    <measure number="18">
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>middle</syllabic><text>pect</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>me</text></lyric></note>
+    </measure>
+    <measure number="19">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Fa</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ther’s</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>wait</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+    </measure>
+    <measure number="20">
+      <harmony><root><root-step>D</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>too</text></lyric></note>
+    </measure>
+    <measure number="21">
+      <print new-system="yes"/>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>Lots</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>of</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>begin</syllabic><text>fa</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>end</syllabic><text>ces</text></lyric></note>
+    </measure>
+    <measure number="22">
+      <harmony><root><root-step>B</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>gath</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ered</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>there</text></lyric></note>
+    </measure>
+    <measure number="23">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>All</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>the</text></lyric></note>
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>friends</text></lyric></note>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>I</text></lyric></note>
+    </measure>
+    <measure number="24">
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>knew</text></lyric></note>
+    </measure>
+    <measure number="25">
+      <print new-system="yes"/>
+      <direction placement="above"><direction-type><rehearsal>Verse 4</rehearsal></direction-type></direction>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>No</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>more</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>fear,</text></lyric></note>
+    </measure>
+    <measure number="26">
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>no</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>more</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>pain</text></lyric></note>
+    </measure>
+    <measure number="27">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>No</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>more</text></lyric></note>
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>begin</syllabic><text>stum</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>end</syllabic><text>bling</text></lyric></note>
+    </measure>
+    <measure number="28">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>by</text></lyric></note>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>the</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><notations><slur type="start"/></notations><lyric><syllabic>single</syllabic><text>way</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>2</duration><type>quarter</type><notations><slur type="stop"/></notations></note>
+    </measure>
+    <measure number="29">
+      <print new-system="yes"/>
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>No</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>more</text></lyric></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>begin</syllabic><text>long</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+    </measure>
+    <measure number="30">
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>for</text></lyric></note>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>the</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><notations><slur type="start"/></notations><lyric><syllabic>single</syllabic><text>day</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>2</duration><type>quarter</type><notations><slur type="stop"/></notations></note>
+    </measure>
+    <measure number="31">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>begin</syllabic><text>Go</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>to</text></lyric></note>
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>run</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>no</text></lyric></note>
+    </measure>
+    <measure number="32">
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>more</text></lyric></note>
+    </measure>
+    <measure number="33">
+      <print new-system="yes"/>
+      <direction placement="above"><direction-type><rehearsal>Verse 5</rehearsal></direction-type></direction>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Morn</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>star</text></lyric></note>
+    </measure>
+    <measure number="34">
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>light</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>the</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>way</text></lyric></note>
+    </measure>
+    <measure number="35">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Rest</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>less</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>dreams</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>all</text></lyric></note>
+    </measure>
+    <measure number="36">
+      <harmony><root><root-step>D</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>gone</text></lyric></note>
+    </measure>
+    <measure number="37">
+      <print new-system="yes"/>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Shad</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ows</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>gone,</text></lyric></note>
+    </measure>
+    <measure number="38">
+      <harmony><root><root-step>B</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>break</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>of</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>day</text></lyric></note>
+    </measure>
+    <measure number="39">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>Real</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>life</text></lyric></note>
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>has</text></lyric></note>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>begin</syllabic><text>be</text></lyric></note>
+    </measure>
+    <measure number="40">
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>end</syllabic><text>gun</text></lyric></note>
+    </measure>
+    <measure number="41">
+      <print new-system="yes"/>
+      <direction placement="above"><direction-type><rehearsal>Verse 6</rehearsal></direction-type></direction>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>There’s</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>no</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>break,</text></lyric></note>
+    </measure>
+    <measure number="42">
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>there’s</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>no</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>end</text></lyric></note>
+    </measure>
+    <measure number="43">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>Just</text></lyric></note>
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>begin</syllabic><text>liv</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+    </measure>
+    <measure number="44">
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>on</text></lyric></note>
+    </measure>
+    <measure number="45">
+      <print new-system="yes"/>
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>Wide</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>begin</syllabic><text>a</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>end</syllabic><text>wake,</text></lyric></note>
+    </measure>
+    <measure number="46">
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>with</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type><lyric><syllabic>single</syllabic><text>a</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>smile</text></lyric></note>
+    </measure>
+    <measure number="47">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>begin</syllabic><text>Go</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>on</text></lyric></note>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>and</text></lyric></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>on,</text></lyric></note>
+    </measure>
+    <measure number="48">
+      <harmony><root><root-step>B</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>begin</syllabic><text>go</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>on</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>and</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>on</text></lyric></note>
+    </measure>
+    <measure number="49">
+      <print new-system="yes"/>
+      <direction placement="above"><direction-type><rehearsal>Verse 7</rehearsal></direction-type></direction>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Go</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>home,</text></lyric></note>
+    </measure>
+    <measure number="50">
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>go</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>home</text></lyric></note>
+    </measure>
+    <measure number="51">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>I</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>am</text></lyric></note>
+      <harmony><root><root-step>C</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>go</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+    </measure>
+    <measure number="52">
+      <harmony><root><root-step>D</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>single</syllabic><text>home</text></lyric></note>
+    </measure>
+    <measure number="53">
+      <print new-system="yes"/>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>Shad</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ows</text></lyric></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>gone,</text></lyric></note>
+    </measure>
+    <measure number="54">
+      <harmony><root><root-step>B</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>break</text></lyric></note>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>of</text></lyric></note>
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>half</type><lyric><syllabic>single</syllabic><text>day</text></lyric></note>
+    </measure>
+    <measure number="55">
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>Real</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>life</text></lyric></note>
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>has</text></lyric></note>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>begin</syllabic><text>be</text></lyric></note>
+    </measure>
+    <measure number="56">
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><lyric><syllabic>end</syllabic><text>gun</text></lyric></note>
+    </measure>
+    <measure number="57">
+      <print new-system="yes"/>
+      <direction placement="above"><direction-type><rehearsal>Ending</rehearsal></direction-type></direction>
+      <harmony><root><root-step>A</root-step></root><kind text="m">minor</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>single</syllabic><text>I’m</text></lyric></note>
+      <note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>single</syllabic><text>just</text></lyric></note>
+      <harmony><root><root-step>D</root-step></root><kind text="7">dominant</kind></harmony>
+      <note><pitch><step>A</step><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>go</text></lyric></note>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>1</duration><type>eighth</type><lyric><syllabic>end</syllabic><text>ing</text></lyric></note>
+    </measure>
+    <measure number="58">
+      <harmony><root><root-step>G</root-step></root><kind text="">major</kind></harmony>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>whole</type><notations><fermata/></notations><lyric><syllabic>single</syllabic><text>home</text></lyric></note>
+      <barline location="right"><bar-style>light-heavy</bar-style></barline>
+    </measure>
+  </part>
+</score-partwise>

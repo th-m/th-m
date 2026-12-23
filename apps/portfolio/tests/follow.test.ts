@@ -57,6 +57,16 @@ describe("songbook playback highlighting", () => {
     return { ...chart, ...follow, song, wordAt };
   }
 
+  it("aligns all 87 Going Home chord changes with the vocal staff, including the extended lines", () => {
+    const { bars, melody, changes, wordAt } = track("going-home");
+    expect(bars).toHaveLength(58);
+    expect(changes).toHaveLength(87);
+    expect(melody.filter(n => n.chordNote === n.note).map(n => n.start)).toEqual(changes.map(c => c.start));
+    expect(wordAt(3 * 64 + 28)).toBe("way");
+    expect(wordAt(5 * 64 + 56)).toBe("going");
+    expect(wordAt(7 * 64 + 8)).toBe("home");
+  });
+
   it("turns to the incoming line on its pickup while the previous chord still sounds", () => {
     // Absolute eighths include any introduction and each repeated passage.
     const pickups = [
