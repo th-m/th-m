@@ -76,13 +76,16 @@ export const resources: Partial<Record<string, Resources>> = {
   },
   "going-home": {
     links: [
+      { label: "Video score in G · Ricky Valadez · PDF", href: "https://www.rickyvaladez.com/api/download/going-home" },
       { label: "Piano and guitar in G · MP3", href: "/songbook/going-home/going-home.mp3", media: true },
+      { label: "Piano melody only in G · MP3", href: "/songbook/going-home/going-home-melody.mp3", media: true },
+      { label: "Guitar backing only in G · MP3", href: "/songbook/going-home/going-home-guitar.mp3", media: true },
       { label: "Melody and guitar tracks · MIDI", href: "/songbook/going-home/going-home.mid" },
       { label: "Vocal score in G · MusicXML", href: "/songbook/going-home/going-home.musicxml" },
       { label: "Set8 · Chords and alternate keys · PDF", href: "/songbook/going-home/set8-chords.pdf" },
       { label: "Fisher’s 1922 score in C · PDF", href: "https://urresearch.rochester.edu/fileDownloadForInstitutionalItem.action?itemFileId=62409&itemId=18412" },
-      { label: "Ricky Valadez · Score in G · PDF", href: "https://www.rickyvaladez.com/api/download/going-home" },
-      { label: "Ricky Valadez with Blake Dastrup · Video", href: "https://www.youtube.com/watch?v=PPvcUZAoQmM", media: true },
+      { label: "Largo in G · Violin and piano play-along", href: "https://echomere.org/pieces/new-world-largo/violin", media: true },
+      { label: "Libera in E♭ · Live in Leiden", href: "https://www.youtube.com/watch?v=TvThHk-wMRk", media: true },
       { label: "New World Symphony · Largo", href: "https://www.youtube.com/watch?v=ASlch7R1Zvo", media: true },
       { label: "The story of Goin’ Home", href: "https://americanmusicpreservation.com/GoinHome.htm" },
     ],

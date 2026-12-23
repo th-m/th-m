@@ -332,10 +332,19 @@ test("Going Home offers the complete chart and matching rehearsal downloads", as
   await expect(page.locator(".sb-columns .sb-line")).toHaveCount(29);
   await expect(page.locator(".sb-columns .sb-line b")).toHaveCount(87);
   await drawer(page, true);
+  await tool(page, "Listen").click();
+  await expect(page.locator("#sb-tool-Listen iframe")).toHaveAttribute("src", /embed\/PPvcUZAoQmM\?/);
+  await expect(page.locator(".sb-player-info")).toContainText("In G, no capo");
+  if (mobile()) await button(page, "Back to practice tools").click();
+  else await tool(page, "Listen").click();
   await tool(page, "Song resources").click();
   const links = page.locator("#sb-tool-Resources");
+  await expect(links.getByRole("link", { name: /Video score in G/ })).toHaveAttribute("href",
+    "https://www.rickyvaladez.com/api/download/going-home");
   for (const [label, file, signature] of [
-    ["MP3", "going-home.mp3", "ID3"],
+    ["Piano and guitar", "going-home.mp3", "ID3"],
+    ["Piano melody only", "going-home-melody.mp3", "ID3"],
+    ["Guitar backing only", "going-home-guitar.mp3", "ID3"],
     ["MIDI", "going-home.mid", "MThd"],
     ["MusicXML", "going-home.musicxml", "<?xml"],
     ["Set8", "set8-chords.pdf", "%PDF"],

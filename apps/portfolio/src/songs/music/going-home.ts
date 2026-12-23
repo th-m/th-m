@@ -22,9 +22,9 @@ export default {
   meter: "4/4",
   bpm: 80,
   reference: {
-    id: "TvThHk-wMRk",
-    artist: "Libera · Live in Leiden",
-    note: "Listen for the choir’s phrasing and the extra ending after verse 3. Libera sings in E♭. Use Melody or Rhythm to play along in G.",
+    id: "PPvcUZAoQmM",
+    artist: "Ricky Valadez feat. Blake Dastrup",
+    note: "In G, no capo. The video uses different chords and adds a chorus. Follow the video score in Song resources, or play Melody at 80 BPM for the seven verses here. Mute the guitar to hear the tune alone.",
   },
   sections: [
     { name: "Verse 1", cue: "Softly, two bars per line", lines: [
