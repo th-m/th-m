@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sugar Plum — Thomas Valadez</title>
+<meta name="description" content="A 2:09 animated family Christmas music video made with Higgsfield and AI agents, and what it taught about wasted renders.">
+<link rel="canonical" href="https://th-m.dev/projects/sugar-plum/">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#050505;--surface:#0c0b09;--ink:#f2e5cf;--muted:#a99b87;--gold:#d6b06a;--line:#30291f}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 ui-sans-serif,system-ui,-apple-system,sans-serif}
+main{width:min(760px,90vw);margin:auto;padding:48px 0 96px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:420;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(38px,8vw,64px);margin:16px 0}h2{font-size:32px;margin:64px 0 16px;border-top:1px solid var(--line);padding-top:32px}h3{font-size:23px;margin:36px 0 8px}
+a{color:var(--gold)}a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.back{font-size:13px;display:inline-block;min-height:32px}.lede,.note{color:var(--muted)}.note{font-size:14px}
+video{display:block;width:100%;aspect-ratio:16/9;background:var(--surface);border:1px solid var(--line);margin:28px 0 8px}
+.tag{font:500 11px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--bg);background:var(--gold);padding:4px 7px;border-radius:3px;vertical-align:middle;margin-left:8px;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);padding:16px;font-size:13px}code{font-size:.9em;overflow-wrap:anywhere}p,li{overflow-wrap:break-word}blockquote{margin:16px 0;padding-left:16px;border-left:2px solid var(--gold);color:var(--muted)}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="/projects/#sugar-plum">← All projects</a>
+<h1>Sugar Plum</h1>
+<p class="lede">A 2:09 animated music video about a day in the life of my family, made with Higgsfield video and image models and AI agents.</p>
+<video controls playsinline preload="none" poster="/projects/sugar-plum/poster.jpg" aria-label="Sugar Plum, the finished music video">
+  <source src="/projects/sugar-plum/sugar-plum.mp4" type="video/mp4">
+</video>
+
+<section id="author">
+<h2>Is AI going to kill creativity?</h2>
+<p>Here are some of the thoughts I’d like to start with. Is AI going to kill creativity? Are technical professionals no longer needed, now that AI can do all the technical work? This project made it clearer to me that the answer to both is no.</p>
+<p>The song is my favorite Christmas piece, the Dance of the Sugar Plum Fairy. The idea of that high note being sung by my daughter, screaming in the middle of the night at the top of the stairs, had been in my head for over a year. That led me to think about how fun it would be to make a chaotic video showing our family at Christmas, and it was something I kept coming back to. Now I think image generation tools, coding tools and LLMs have reached a point where we can do almost anything we can imagine.</p>
+<p>On this project I learned more about being a director: a lot of technical terms for camera movements, scene transitions, acting, expressions and composition. I ended up needing to create a 3D model of my home, character sheets and 3D models of my family, so I could stage scenes virtually and then use camera angles to get the right animation template.</p>
+<p>So there was a lot of technical learning needed to express the vision accurately. There’s no possible way the vision I imagined could have been expressed without direct reference to technical terms, and to people and things that exist in the world that AI has no idea about.</p>
+<p>And finally, as I was working through the details and learning these technical things I hadn’t been aware of, each one was coupled with attention to a specific family member, or a feeling I had for my family. What anime style, impact frame or effect would express the energy, feeling or emotion that I associate with my son, my daughter or my wife? It was really cool to have the satisfaction of learning a technical skill at a really high level, while also keeping in mind the person I was making this for and what I wanted to communicate to them.</p>
+<p>In the end, some of my family had tears of joy and laughter, as well as tears of sentiment and love. That’s something special.</p>
+</section>
+
+<section id="summary">
+<h2>What the next developer should know</h2>
+<p><strong>The project.</strong> Sugar Plum is a hand-drawn style Christmas Eve story: 3,096 frames at 24 fps, built between December 18 and 25, 2026. The pipeline ran storyboard, then character sheets, paintings and rough 3D staging, then a written sheet for each shot, batch renders, take picking, and assembly in code. Kling 4.5 Preview inside Higgsfield made most of the moving picture. Claude Code and Codex did the building, writing, reviewing and editing.</p>
+<p><strong>The spend.</strong> Renders used 5,339.75 Higgsfield credits, about 85% of them on Kling 4.5. Depending on the rate, that is roughly $68 to $254; the actual charge was not checked. Agent tokens came to about 4.83 billion, roughly $2,800 at list price, which is an estimate and not a bill. About 98% of those tokens were old context being read again.</p>
+<p><strong>The waste.</strong> The main shot-by-shot batch held 179 takes, about 3,230 credits. By rough cut 48, at least 22 of them were on screen, about 415 credits or 13%. Some of the rest is the price of choosing, but much of it could have been avoided.</p>
+<h3>How to avoid paying for renders you will not use</h3>
+<ol>
+<li><strong>Do not buy both prompt modes for every shot.</strong> All 73 shots were rendered in both Precision and Director. Pilot a handful, pick a default, and render the other mode only where the first fails. Precision carries at least 76% of the final screen time, though Director still won some shots.</li>
+<li><strong>Test the hardest shot first.</strong> The opening flight through the house ran to take 12. One take cost 99.25 credits, and a full 3D flight was thrown out. The answer was a short flight to a window, then a zoom and whip pan made in code.</li>
+<li><strong>Make reference sheets for everything that recurs, animals included.</strong> The cow drifted in style until it had a sheet of its own.</li>
+<li><strong>Keep prompts consistent.</strong> Boots and a jacket changed color because prompts disagreed. State the color and name one picture as the style guide.</li>
+<li><strong>Paint the first and last frame when a shot must land exactly.</strong> A room that changed mid-shot was fixed this way, with a locked camera, for about 12 credits.</li>
+<li><strong>Do not ask text to do physics.</strong> Running looked like jogging in place until a real running clip drove the motion.</li>
+<li><strong>Fix small faults in code before buying a retake.</strong> A painted-out cow head, a still pair of boots and a steady light fade cost nothing.</li>
+<li><strong>Track the cut as data.</strong> Record each take, its cost and whether it is in the film, so unused spend shows up early. Export render history too, because late prompts exist only in Higgsfield.</li>
+<li><strong>Start fresh agent threads.</strong> Long threads made every later change cost more, and tokens dwarfed render credits.</li>
+</ol>
+</section>
+
+<section id="spend">
+<h2>Spend and time</h2>
+<p>This was done in about a week, December 18 to 25, juggled between several other projects. Every share and hour below is an estimate except the Higgsfield credits.</p>
+<h3>Share of each subscription used</h3>
+<div class="scroll"><table><thead><tr><th>Subscription</th><th>Used</th></tr></thead><tbody><tr><td>Codex</td><td>About 325% of one weekly limit</td></tr><tr><td>Higgsfield</td><td>59% of credits (5,339.75 of 9,010)</td></tr><tr><td>Claude</td><td>Up to 35% of one week</td></tr></tbody></table></div>
+<p class="note">Codex is added up over several limit windows, about half on a Pro plan and half on a Business plan. The Claude figure covers the whole account from December 22, including other work, and the days before that are unknown.</p>
+<h3>Where the Higgsfield credits went</h3>
+<div class="scroll"><table><thead><tr><th>Use</th><th>Credits</th><th>Share</th><th>Renders</th></tr></thead><tbody><tr><td>First try of a video shot</td><td>1,801.5</td><td>34%</td><td>101</td></tr><tr><td>Planned second version in the other prompt mode</td><td>1,520</td><td>28%</td><td>84</td></tr><tr><td>Redos</td><td>1,253</td><td>23%</td><td>91</td></tr><tr><td>Still images, including repaints</td><td>450.75</td><td>8%</td><td>368</td></tr><tr><td>Drafts and tests</td><td>234.5</td><td>4%</td><td>22</td></tr><tr><td>Could not identify</td><td>80</td><td>1%</td><td>5</td></tr><tr><td><strong>Total</strong></td><td><strong>5,339.75</strong></td><td></td><td><strong>671</strong></td></tr></tbody></table></div>
+<p class="note">The totals are exact. The split between kinds of video render is an estimate.</p>
+<h3>Where the agent tokens went</h3>
+<div class="scroll"><table><thead><tr><th>Kind of work</th><th>Codex</th><th>Claude</th></tr></thead><tbody><tr><td>Review: viewing frames, testing, checks</td><td>37%</td><td>32%</td></tr><tr><td>Code: app, tools and 3D scenes</td><td>37%</td><td>31%</td></tr><tr><td>Managing helper agents</td><td>9%</td><td>6%</td></tr><tr><td>Image generation: preparing and running</td><td>5%</td><td>10%</td></tr><tr><td>Video renders: preparing and running</td><td>5%</td><td>9%</td></tr><tr><td>Story and storyboard planning</td><td>5%</td><td>7%</td></tr><tr><td>Assembling rough cuts</td><td>not separated</td><td>3%</td></tr><tr><td>Writing prompts</td><td>2%</td><td>1%</td></tr><tr><td>Chat only</td><td>under 1%</td><td>1%</td></tr><tr><td><strong>Total tokens</strong></td><td><strong>3.71B</strong></td><td><strong>1.12B</strong></td></tr></tbody></table></div>
+<p class="note">The logs do not label the kind of work, so steps were sorted by the commands and files they touched.</p>
+<p>A lot of the Codex code spend was 3D modeling used to set up scenes. By a rough count, about 37% of the Codex code tokens (about 510 million) went to 3D work such as models, scene staging and cameras. Depending on how strictly it is counted, that is at least about a third and possibly about half, not including the time spent reviewing 3D results.</p>
+<h3>My hands-on time</h3>
+<div class="scroll"><table><thead><tr><th>Day</th><th>Hours</th></tr></thead><tbody><tr><td>Fri, Dec 18</td><td>0.7</td></tr><tr><td>Sat, Dec 19</td><td>1.4</td></tr><tr><td>Sun, Dec 20</td><td>5.7</td></tr><tr><td>Mon, Dec 21</td><td>10.7</td></tr><tr><td>Tue, Dec 22</td><td>15.8</td></tr><tr><td>Wed, Dec 23</td><td>0.8</td></tr><tr><td>Thu, Dec 24</td><td>16.3</td></tr><tr><td>Fri, Dec 25</td><td>12.5</td></tr><tr><td><strong>Total</strong></td><td><strong>About 64 (likely 47 to 79)</strong></td></tr></tbody></table></div>
+<p class="note">Estimated from the times of my messages, so it misses some watching and thinking and may count some breaks.</p>
+<h3>When in the day I worked</h3>
+<div class="scroll"><table><thead><tr><th>Mountain time</th><th>Hours</th></tr></thead><tbody><tr><td>Midnight to 6 AM</td><td>about 21</td></tr><tr><td>6 AM to noon</td><td>about 12</td></tr><tr><td>Noon to 6 PM</td><td>about 20</td></tr><tr><td>6 PM to midnight</td><td>about 10</td></tr></tbody></table></div>
+<p class="note">Rounded, so these add to 63. The longest unbroken session was about 7 hours 15 minutes, on December 22.</p>
+</section>
+
+<section id="components">
+<h2>The components, most useful first</h2>
+<p class="note">The order is a judgment from making the film and from the audits, not a controlled test.</p>
+
+<h3>1. Character reference sheets <span class="tag">Most useful</span></h3>
+<p>Turnarounds, expression drawings and costume sheets define each character before any video is bought. Prompts attach them as numbered pictures, at most ten, about 8.5 on average, and give every picture exactly one job: this one sets the face, that one only closed eyes, another only the grip on a cookie. A line says what to ignore. The most repeated sentence in the prompts was “Use each image only for its assigned role.” Why it mattered: it is what kept the same people recognizable across dozens of separately generated clips. Where a sheet was missing, as with the cow, style drifted.</p>
+
+<h3>2. 3D staging and redraws <span class="tag">Most useful</span></h3>
+<p>3D models of the home and the family let scenes be staged virtually: place people and props, choose the camera angle, then use that view as the template for the animation. It held geometry and continuity across shots, and Kling 4.0 redrew rough 3D animations as 2D. Why it ranks this high: it is how the imagined shot got from the director’s head into the prompt. It was not cheap. The house models and studio took about 219 million tokens, the redraws 318 credits for about four seconds, and one 3D opening flight was rejected.</p>
+
+<h3>3. Fixes in code <span class="tag">Most useful</span></h3>
+<p>Python build scripts assemble the film from takes, and they can also repair it. Frames were retimed, panels slid, a drifting cow’s head painted out, crib rails drawn in, a one-frame flash removed, stepped dimming turned into one smooth fade, and the opening’s zoom and whip pan built from still renders. None of this spent a credit. It is exact, repeatable and reversible, which a new render never is. Why it mattered: every fix done here was a retake not bought, and it avoided the risk that a retake repairs one fault and introduces another somewhere else.</p>
+
+<h3>4. Painted start and end frames</h3>
+<p>Instead of describing a destination in words, paint the first and last picture and let the video model move between them. This pinned down the present carry, where a room had been repainting itself, and the closing shot, where exactly five people and one nativity stable had to stay put. Prompts for these shots became much shorter. The limit is that the model still invents whatever lies between two very different spaces, which is why the opening morphed between rooms. Why it mattered: it turns a gamble on composition into something you can approve before paying for motion.</p>
+
+<h3>5. Kling 4.5 Precision prompting</h3>
+<p>Precision mode takes timed cues instead of a description of a performance. A typical prompt had an opening paragraph, beats written to the thousandth of a second with one action each, holds counted in frames, and a closing list of what each reference picture is for. Recorded prompts ran 338 to 639 words. It accounts for at least 76% of screen time. It could run up to a second long with late cues, so end on a hold you can trim. Why it mattered: it gave the closest control over acting and timing of anything tried here.</p>
+
+<h3>6. Shot handoff sheets</h3>
+<p>Each shot got one page holding its numbered pictures, timed beats, the movement to match, a prompt ready to copy and a list of checks. The same story was written twice, once for Director mode and once for Precision, so takes could be compared fairly. No music timing went into prompts; the edit handled that. Why it mattered: any agent or later session could pick up a shot without the conversation that created it, and spending could be approved against something written down. The double version is also where much of the unused render spend came from.</p>
+
+<h3>7. Song-timed storyboard</h3>
+<p>Work began with a bare sketch storyboard timed to the song, then grew into an editor where slides could move and notes synced to files that agents could read. It set the frame numbers everything else referred to, and it was the cheapest place to change the story. Its weakness showed late: the finished cut came to live in assembly scripts instead, so the board and the film disagreed. Why it mattered: it kept a two-minute piece coherent. Next time, make the cut a data file both the board and the renderer read.</p>
+
+<h3>8. Take review and picking</h3>
+<p>Side-by-side players and a review desk let takes be scrubbed together, and eight agents each judged a block of scenes without seeing earlier verdicts, followed by one pass for continuity. Their picks were 48 Precision and 25 Director, with 12 changes from earlier verdicts. They judged from frame sheets and said plainly that nobody watched at full speed or with sound. Why it mattered: it caught swapped seats, changing cuffs and a room that lit differently. It does not replace a person watching the cut, whose timestamped notes drove the last dozens of revisions.</p>
+
+<h3>9. Motion transfer from real footage</h3>
+<p>For the run across the snow, text prompts produced jogging on the spot. Higgsfield’s Genjutsu motion transfer instead took the movement from a real running clip from Pexels and applied it to the cartoon character against a painted field. It cost about 20 credits and covers 3.8 seconds of the film. Why it mattered: it solved in one step a problem that wording had not. It is narrow, needs a suitable source clip with a license you have checked, and was not needed elsewhere. Reach for it when weight and footfalls have to read.</p>
+
+<h3>10. Claude Code and Codex</h3>
+<p>Two coding agents built the pages and tools, wrote prompts, submitted renders against approved credit caps, reviewed takes and assembled more than fifty rough cuts. Working from timestamped notes was fast, with one rule learned the hard way: change only what was asked. Running many sessions in one project sped things up but left two assembly systems and approvals recorded in code comments. Why it is last here: it made everything else possible, yet it was also the largest cost. Short threads and one shared decision record would cut it.</p>
+
+</section>
+
+<section id="audits">
+<h2>The detailed audits and final review</h2>
+<ul>
+<li><a href="/projects/sugar-plum/audits/production-audit.html">Production audit</a>: credits, models, prompts, a complete example and a shot-by-shot table.</li>
+<li><a href="/projects/sugar-plum/audits/history-and-token-cost.html">History and token cost</a>: what was built each day and what it took.</li>
+<li><a href="/projects/sugar-plum/audits/architecture-review.html">Architecture review</a>: how the app and pipeline fit together, and what to change next time.</li>
+<li><a href="/projects/sugar-plum/audits/codex-final-review.html">Codex final review</a>: director’s notes on the finished cut, with stills and suggested revisions.</li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>
