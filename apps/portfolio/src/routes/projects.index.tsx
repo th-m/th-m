@@ -14,6 +14,12 @@ function standalone(href: string): Project {
       description: "Santa circles the globe once a minute, just ahead of sunrise. Turn this Christmas ornament over or pull the layers apart to see how it works.",
     };
   }
+  if (href === "/projects/sugar-plum/") {
+    return {
+      href, id, title: "Sugar Plum",
+      description: "Watch a two-minute animated Christmas Eve music video, then see how it was made and which renders never reached the screen.",
+    };
+  }
   return { href, id, title: id.replace(/[-_]+/g, " ").replace(/\b\w/g, letter => letter.toUpperCase()) };
 }
 

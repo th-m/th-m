@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sugar Plum production audit — Thomas Valadez</title>
+<meta name="description" content="Sugar Plum production audit">
+<link rel="canonical" href="https://th-m.dev/projects/sugar-plum/audits/production-audit.html">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#050505;--surface:#0c0b09;--ink:#f2e5cf;--muted:#a99b87;--gold:#d6b06a;--line:#30291f}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 ui-sans-serif,system-ui,-apple-system,sans-serif}
+main{width:min(760px,90vw);margin:auto;padding:48px 0 96px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:420;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(38px,8vw,64px);margin:16px 0}h2{font-size:32px;margin:64px 0 16px;border-top:1px solid var(--line);padding-top:32px}h3{font-size:23px;margin:36px 0 8px}
+a{color:var(--gold)}a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.back{font-size:13px;display:inline-block;min-height:32px}.lede,.note{color:var(--muted)}.note{font-size:14px}
+video{display:block;width:100%;aspect-ratio:16/9;background:var(--surface);border:1px solid var(--line);margin:28px 0 8px}
+.tag{font:500 11px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--bg);background:var(--gold);padding:4px 7px;border-radius:3px;vertical-align:middle;margin-left:8px;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);padding:16px;font-size:13px}code{font-size:.9em;overflow-wrap:anywhere}p,li{overflow-wrap:break-word}blockquote{margin:16px 0;padding-left:16px;border-left:2px solid var(--gold);color:var(--muted)}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="/projects/sugar-plum/">← Sugar Plum</a>
+<p class="note">Copy of the working audit with family names, quoted instructions, private links and file locations removed.</p>
+<h1>Sugar Plum production audit</h1>
+<p>As of 25 December 2026, about 7:50 PM Mountain. Figures describe <strong>rough cut 59</strong>, approved as <strong>the final film</strong> at 7:49 PM (2 min 9 s, 3,096 frames at 24 fps).</p>
+<h2>The short version</h2>
+<ul>
+<li><strong>5,339.75 Higgsfield credits</strong> spent. 9,010 were granted and 3,670.25 remain.</li>
+<li>That is roughly <strong>$68</strong> at the Ultra plan rate listed on 25 December, or about <strong>$254</strong> at that day’s top-up pack rate. The actual charge was not checked.</li>
+<li><strong>85% of credits went to one video model</strong>, Kling 4.5 Preview.</li>
+<li><strong>Precision prompting made the film.</strong> At least 76% of screen time comes from Precision renders. Director adds 10%.</li>
+<li>Only a small share of renders reached the screen: at least 22 of 179 takes in the big shot-by-shot batch were in cut 48.</li>
+<li>The account opened on 21 December. The rough cuts went from 1 to 59 on 25 December alone.</li>
+</ul>
+<h2>From cut 51 to the final cut 59</h2>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right">Cut</th><th align="right">About (Mountain)</th><th>What changed</th><th>Credits</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">52</td><td align="right">early afternoon</td><td>Bedtime rebuilt: the toddler laid in the crib, the daughter tugs, the son with his book, one reading shot until both sleep. One-frame flash removed</td><td>about 23</td></tr>
+<tr><td align="right">53</td><td align="right">1:36 PM</td><td>The toddler’s landing and scream as one shot, cow scene steadied, and a 3D house flight for the opening</td><td>flight about 49; the toddler about 11</td></tr>
+<tr><td align="right">54</td><td align="right">1:47 PM</td><td>The 3D flight was rejected, so the earlier opening (take 07) went back</td><td>free</td></tr>
+<tr><td align="right">55</td><td align="right">2:06 PM</td><td>Baking and wrapping drafts replaced with 1080p renders</td><td>52.5</td></tr>
+<tr><td align="right">56</td><td align="right">4:58 PM</td><td>The mom’s light change at 0:28 smoothed</td><td>free</td></tr>
+<tr><td align="right">57</td><td align="right">5:38 PM</td><td>New opening (window, zoom to the family, whip to the band), one steady fade, sharper Dad reading and ornament</td><td>7.5</td></tr>
+<tr><td align="right">58</td><td align="right">5:53 PM</td><td>Opening’s style mismatch at 0:05 fixed</td><td>free</td></tr>
+<tr><td align="right">59</td><td align="right">7:06 PM</td><td>Crib to the daughter join fixed, with front rails drawn on the crib</td><td>7.5</td></tr>
+</tbody>
+</table></div>
+<p>The 1080p master was built from full-size originals where they exist, about 120 of 129 seconds when last measured (cut 57). The rest is enlarged from 720p.</p>
+<h2>How the film was made</h2>
+<ol>
+<li><strong>Design.</strong> Cast turnaround sheets, expression drawings, room paintings and 3D staging were built in the Sugar Plum project folder.</li>
+<li><strong>Handoff sheets.</strong> Shots got numbered reference pictures, timed beats and a prompt, in Precision and often Director form.</li>
+<li><strong>Batch rendering.</strong> All 73 shots were approved for rendering in both modes, up to 2,665 credits.</li>
+<li><strong>Picking.</strong> Takes were reviewed in context and one was picked per shot.</li>
+<li><strong>Assembly.</strong> A full rough cut was built in code from takes, drafts and early board clips, then revised from timestamped notes.</li>
+<li><strong>Fixes.</strong> Problem shots got new takes, painted start and end frames, or free edits in code.</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right">When (Mountain)</th><th align="right">What happened</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">21 Dec, afternoon</td><td align="right">Higgsfield account opened with 9,000 credits</td></tr>
+<tr><td align="right">22 Dec</td><td align="right">Stills only, about 98 credits</td></tr>
+<tr><td align="right">24 Dec</td><td align="right">First video renders, the ballet and the son’s redraws</td></tr>
+<tr><td align="right">25 Dec, around midnight</td><td align="right">The large batch of shot renders</td></tr>
+<tr><td align="right">25 Dec, 4:21 AM</td><td align="right">Whole-film composing started</td></tr>
+<tr><td align="right">25 Dec, 8:40 AM</td><td align="right">Rough cut 37 approved as the base; detail edits from there</td></tr>
+<tr><td align="right">25 Dec, 12:34 PM</td><td align="right">Rough cut 51</td></tr>
+<tr><td align="right">25 Dec, 7:49 PM</td><td align="right">Cut 59 approved as the final film</td></tr>
+</tbody>
+</table></div>
+<h2>Cost</h2>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right">Model or tool</th><th align="right">Used for</th><th>Credits</th><th>Share</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">Kling 4.5 Preview</td><td align="right">Video</td><td>4,523</td><td>84.7%</td></tr>
+<tr><td align="right">Kling 4.0</td><td align="right">The son’s action, redrawn over a 3D guide</td><td>318.25</td><td>6.0%</td></tr>
+<tr><td align="right">Nano Banana Pro</td><td align="right">Stills</td><td>164</td><td>3.1%</td></tr>
+<tr><td align="right">Nano Banana 3</td><td align="right">Stills</td><td>155</td><td>2.9%</td></tr>
+<tr><td align="right">GPT Image 2.6</td><td align="right">Stills, opening paintings</td><td>78.75</td><td>1.5%</td></tr>
+<tr><td align="right">Nano Banana 2</td><td align="right">Stills</td><td>31</td><td>0.6%</td></tr>
+<tr><td align="right">Seedream 5.5</td><td align="right">Stills</td><td>22</td><td>0.4%</td></tr>
+<tr><td align="right">Reframe</td><td align="right">Widening a shot</td><td>21.75</td><td>0.4%</td></tr>
+<tr><td align="right">Genjutsu motion transfer</td><td align="right">The snow run</td><td>20</td><td>0.4%</td></tr>
+<tr><td align="right">Outpaint</td><td align="right">Removing side bars</td><td>6</td><td>0.1%</td></tr>
+<tr><td align="right"><strong>Total</strong></td><td align="right"></td><td><strong>5,339.75</strong></td><td></td></tr>
+</tbody>
+</table></div>
+<p>The total is exact (granted minus balance) as of about 7:50 PM. The split is my hand tally of the transaction list. The 127.25 credits spent since the cut 51 version of this audit match the transactions one for one.</p>
+<p><strong>Money.</strong> Today’s pricing page shows Ultra at $115 a month billed annually for 9,000 credits a month (list price $387), and a 4,000 credit top-up at $190. A Christmas sale started today, so the price on 21 December may have differed.</p>
+<p><strong>Refunds.</strong> Six charges came back: two Kling 4.5 (12.5 each), three Kling 4.0 (87 together) and one still (0.75). At least two were safety filter flags on harmless family shots: a cow milking pail (29B) and a goodnight kiss.</p>
+<p><strong>Not counted.</strong> Claude usage, any other software, and the director’s own time.</p>
+<h2>What got used and what did not</h2>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right"></th><th align="right">Figure</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">Takes recorded with full submission details, all folders</td><td align="right">191</td></tr>
+<tr><td align="right">Takes in the shot-by-shot batch folders</td><td align="right">179, across 82 shot numbers</td></tr>
+<tr><td align="right">Of those, seen in cut 48</td><td align="right">at least 22</td></tr>
+<tr><td align="right">Estimated cost of the batch takes</td><td align="right">about 3,230 credits</td></tr>
+<tr><td align="right">Estimated cost of the ones in the cut</td><td align="right">about 415 credits (13%)</td></tr>
+<tr><td align="right">Most re-rendered shots</td><td align="right">11C, 20A, 31A, 33B, 37A, 38B (4 takes each)</td></tr>
+<tr><td align="right">Kling 4.5 footage bought, estimated from credits</td><td align="right">29 minutes or more, at least 13 times the film length</td></tr>
+</tbody>
+</table></div>
+<p>These estimates use 2.5 credits per second of 1080p. The unused takes were not all waste: they are how shots were chosen.</p>
+<p>The opening was the most reworked stretch, with takes numbered up to 12: painted key views, short linked hops, 3D camera paths and a full 3D house flight that was rejected. Take 05 alone cost 99.25 credits. The final one (take 12) keeps the flight to the window, then zooms and whip pans in code.</p>
+<h2>What worked and what did not</h2>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right">Problem</th><th align="right">What caused it</th><th>What fixed it</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">Room changed mid-shot in the present carry</td><td align="right">Widening with Reframe repainted a moving-camera shot</td><td>A locked camera with painted start and end frames, about 12 credits</td></tr>
+<tr><td align="right">Opening morphed between rooms</td><td align="right">The video model invented the space between paintings</td><td>Stopped asking it to: hold on the window, zoom to the family, whip pan to the band, joined in code</td></tr>
+<tr><td align="right">Sweater stretched at the crib to the daughter join</td><td align="right">Two separate takes met at a cut</td><td>A new take from the first picture only, so the tug happens on screen, then rails drawn on the crib</td></tr>
+<tr><td align="right">Cow scenes drifted in style</td><td align="right">No reference set the drawing style and there was no cow sheet</td><td>A cow sheet was made; prompts now name one picture as the style guide</td></tr>
+<tr><td align="right">Boots and jacket changed color</td><td align="right">Prompts disagreed with each other</td><td>Later prompts state colors and add “never black”</td></tr>
+<tr><td align="right">The run looked like jogging on the spot</td><td align="right">Text prompts alone for running motion</td><td>Motion transfer from a real running clip</td></tr>
+<tr><td align="right">Cuts 19 to 30 slightly darkened</td><td align="right">Re-encoding earlier cuts</td><td>Rebuild from the original takes</td></tr>
+</tbody>
+</table></div>
+<p>Three habits seem worth keeping. Fix small faults in code before paying for a retake. Paint the first and last frame when a shot must land exactly. Test the hardest transition before buying the whole set.</p>
+<h2>Prompt types in the final cut</h2>
+<p><strong>Precision</strong> and <strong>Director</strong> are the two prompt modes of Kling 4.5 used here. <strong>Reference images</strong> tell the model what people and places look like. A <strong>start or end frame</strong> is a painted picture the clip must begin or end on.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right">How the picture was made</th><th align="right">Seconds</th><th>Share</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">Precision (references, painted frames, or finished drafts)</td><td align="right">97.7</td><td>75.7%</td></tr>
+<tr><td align="right">Director</td><td align="right">13.1</td><td>10.1%</td></tr>
+<tr><td align="right">Kling 4.5 from painted frames, mode not recorded</td><td align="right">5.0</td><td>3.9%</td></tr>
+<tr><td align="right">Built in code from existing drawings (no render)</td><td align="right">5.5</td><td>4.3%</td></tr>
+<tr><td align="right">Kling 4.0 redraw of a 3D guide video</td><td align="right">4.0</td><td>3.1%</td></tr>
+<tr><td align="right">Motion transfer from a real running clip</td><td align="right">3.8</td><td>2.9%</td></tr>
+</tbody>
+</table></div>
+<p>Split screens are divided evenly between their panels. The baking and wrapping drafts were finished at 1080p (11.7 seconds, inside the Precision row). These figures adjust the cut 51 count for the changed stretches, so treat them as close estimates. The earlier version of this audit said about 85% Precision in its summary, which did not match its own table (79%).</p>
+<h2>Assets and references</h2>
+<p>Figures from the 23 takes with full records that were in the cut at cut 51. Some shots changed after that. The largest late addition is the baking and wrapping render, which used 10 reference pictures, each given one job.</p>
+<ul>
+<li><strong>195 reference slots filled by 153 different images</strong>, about 8.5 per prompt. The model takes at most 10.</li>
+<li><strong>Most used:</strong> the dad’s turnaround sheet (14 prompts), the mom’s turnaround (9), the dad’s winter outfit (6).</li>
+<li><strong>Other kinds:</strong> single expression drawings, costume sheets, the mom’s tousled hair, room paintings, cropped props (star cookie, plate, milk glass) and 3D staging frames marked as staging only.</li>
+<li><strong>Video guides:</strong> the son’s action used rough 3D animations. The snow run used a real running clip from Pexels (mirrored).</li>
+<li><strong>Outside style references named or uploaded:</strong> Witch Hat Atelier (“delicacy” of the water magic), One Piece episode 1074 timing (one impact frame), a samurai sword draw, a Frieren kick pose for the son, and a Violet Evergarden-like run.</li>
+<li><strong>Library on disk:</strong> 154 images under Cast sheets, and over 1,000 video files and 8,000 images under Production, backups included.</li>
+</ul>
+<h2>Verbiage</h2>
+<p>The 23 recorded prompts run 338 to 639 words, 477 on average, about 11,000 words in total.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right">Phrase</th><th align="right">Prompts using it (of 23)</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">“hand-drawn”</td><td align="right">23</td></tr>
+<tr><td align="right">“silent” and “24 fps”</td><td align="right">23</td></tr>
+<tr><td align="right">“Painted Winter” (the house style name)</td><td align="right">23</td></tr>
+<tr><td align="right">Numbered pictures written as &lt;&lt;&lt;image_1&gt;&gt;&gt;</td><td align="right">23</td></tr>
+<tr><td align="right">“flat cel”</td><td align="right">21</td></tr>
+<tr><td align="right">“locked” (camera)</td><td align="right">21</td></tr>
+<tr><td align="right">“eyes”</td><td align="right">18</td></tr>
+</tbody>
+</table></div>
+<p>The usual recipe was: one opening paragraph (length, frame, who, where, the one thing that happens), a note giving each numbered picture one job, the look, timed beats to the hundredth of a second, and a closing line of things not to do. The most repeated sentence is “Use each image only for its assigned role.”</p>
+<p>Later prompts got much shorter and leaned on a painted first and last frame. A typical opening hop:</p>
+<blockquote>
+<p>Hand-drawn 2D anime film, bold outlines, flat cel colour, silent. One smooth continuous level camera pan to the right over the dining table, no cuts or dissolves. […] Nobody appears from nowhere, fades or duplicates. No text.</p>
+</blockquote>
+<p>The son’s redraws read differently: “Redraw @video_1 as one continuous hand-drawn 2D shot with no cuts. @video_1 is a rough 3D guide.”</p>
+<h3>A complete Precision prompt</h3>
+<p>This is the prompt for 10B, the bite of the star cookie (0:58), exactly as recorded.</p>
+<pre><code class="language-text">The dad in the dining room on Christmas Eve with one of Santa's cookies. Eight seconds, 24 fps, silent, full-frame 16:9, chest up, seen straight on. Hand-drawn Painted Winter, amber lamplight on his crown and cheek, even near-black ink, crisp flat cel shadows, soft gouache wall without outlines. One adult man, one star cookie, one bite, one crumb. No second bite, second cookie, grin, teeth, look to camera, guilty glance, reflection, other person, milk, camera move, cut or text.
+
+0.000–0.875s · Up comes the star
+Camera locked for the whole shot. The whole star rises from the bottom of frame at screen left, held low between thumb and fingers. His eyes reach it before it stops at cheek height.
+
+0.875–2.000s · Admire
+Image 7. His chin dips toward it. Then hold for the last 18 frames. Five points, coarse sugar, easy brows, mouth closed.
+
+2.000–3.000s · Turn
+Only the wrist moves. The star tips a little one way, then back. The sugar catches the light. His eyes travel around the points.
+
+3.000–3.500s · That one
+One tiny nod. The star is still.
+
+3.500–3.875s · Lids
+His eyes sink shut, one shallow curve each, image 3. The star has not reached his mouth.
+
+3.875–4.375s · Lean in
+His head comes forward a little and the star comes the rest of the way. One point goes between his lips, image 8.
+
+4.375–4.625s · Bite
+The jaw closes once, softly. His cheek rounds.
+
+4.625–5.000s · Tug
+One small tug. The star comes free with one point gone, image 9.
+
+5.000–5.625s · Lower
+The star comes down to his chest at screen left, same grip, four points left.
+
+5.625–6.000s · Crumb
+One golden crumb sits in his beard, on the side nearer screen right. Hold for 9 frames. He has no idea.
+
+6.000–7.000s · Chew
+Lids open halfway. His eyes drift past the cookie to nothing. One slow chew, then another, mouth closed.
+
+7.000–7.500s · Breath
+His shoulders come down with a long breath through the nose. The smile arrives last and stays small, image 10.
+
+7.500–8.000s · Savor
+Hold for 12 frames. The crumb stays where it is.
+
+REFERENCE. Use each image only for its assigned role.
+&lt;&lt;&lt;image_1&gt;&gt;&gt; Match this man's face, bald crown, dark brown beard joined to the mustache, and pine henley with two gold buttons. It wins over every pose, except that his sleeves reach his wrists.
+&lt;&lt;&lt;image_2&gt;&gt;&gt; Soft, interested eyes and closed mouth. Turn the look to the cookie at screen left.
+&lt;&lt;&lt;image_3&gt;&gt;&gt; Closed eyes only.
+&lt;&lt;&lt;image_4&gt;&gt;&gt; The contented last face. Lids half lowered, corners of the mouth just lifted.
+&lt;&lt;&lt;image_5&gt;&gt;&gt; Where the mirror and lamps hang. Seen straight on in the shot.
+&lt;&lt;&lt;image_6&gt;&gt;&gt; Big round MIRROR, thin dark frame, dark blue glass, two pale streaks. A cream lamp with a red bow on each side. Not a window. It reflects no one.
+&lt;&lt;&lt;image_7&gt;&gt;&gt; Grip, star height and framing. Ignore the black beard and hard, low brows.
+&lt;&lt;&lt;image_8&gt;&gt;&gt; The bite pose. Ignore the black beard.
+&lt;&lt;&lt;image_9&gt;&gt;&gt; The bitten star only. A clean scalloped bite where one point was.
+&lt;&lt;&lt;image_10&gt;&gt;&gt; The end pose and the place of the crumb. Ignore the black beard.
+</code></pre>
+<h3>Other kinds of wording that made the cut</h3>
+<p><strong>Ending, start and end frame (2:05):</strong></p>
+<blockquote>
+<p>One continuous static shot, locked camera, flat cel cartoon style with bold dark outlines, no lighting or colour change. The toddler walks forward briskly with small steps, face first, to the couch, carrying the small wooden nativity stable in both hands. […] Exactly five people and one stable at all times; nobody is duplicated, appears or disappears.</p>
+</blockquote>
+<p><strong>Style retake, start frame (0:46):</strong></p>
+<blockquote>
+<p>Smooth, fluid hand-drawn animation with natural weight. The tired bald bearded father reads the small red book to the boy and is falling asleep: his eyelids droop, his head sinks slowly, catches and lifts a little, then sinks further […]</p>
+</blockquote>
+<p><strong>Motion transfer, the snow run (1:48):</strong></p>
+<blockquote>
+<p>The bald bearded cartoon father from the character sheet […] runs across the snowy field painting exactly with the motion of the runner in the video, right to left, locked camera, flat cel cartoon style with dark outlines. No photo-real elements.</p>
+</blockquote>
+<h2>Shot by shot</h2>
+<div class="scroll"><table>
+<thead>
+<tr><th align="right">Time</th><th align="right">Seconds</th><th>Shot</th><th>How it was made</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">0:00</td><td align="right">8.5</td><td>Flight to the window, zoom to the family, whip to the band</td><td>Precision flight; window and band from painted start frames; zoom and pan in code</td></tr>
+<tr><td align="right">0:08</td><td align="right">3.0</td><td>Opening panels, the son’s stare, the daughter’s toe and the spark</td><td>Precision, Director, code</td></tr>
+<tr><td align="right">0:11</td><td align="right">8.3</td><td>The two older children side by side</td><td>Kling 4.0 redraw; Director and Precision</td></tr>
+<tr><td align="right">0:19</td><td align="right">2.0</td><td>Card game, take 3 cropped</td><td>Precision</td></tr>
+<tr><td align="right">0:21</td><td align="right">5.0</td><td>The bauble and at the door</td><td>Director, start frame</td></tr>
+<tr><td align="right">0:26</td><td align="right">1.5</td><td>The dad carries the toddler upstairs</td><td>Precision</td></tr>
+<tr><td align="right">0:28</td><td align="right">6.5</td><td>The mom’s cleaning spell, steady light fade</td><td>Precision, fade in code</td></tr>
+<tr><td align="right">0:34</td><td align="right">3.4</td><td>At the crib, then more cleaning, still boots</td><td>Precision, with a free boots fix</td></tr>
+<tr><td align="right">0:37</td><td align="right">2.0</td><td>The raised finger</td><td>Precision, start frame</td></tr>
+<tr><td align="right">0:39</td><td align="right">6.5</td><td>The mom baking</td><td>Precision draft finished at 1080p</td></tr>
+<tr><td align="right">0:46</td><td align="right">3.4</td><td>The dad reads with the son</td><td>Precision, start frame</td></tr>
+<tr><td align="right">0:49</td><td align="right">4.4</td><td>Wrapping and stacking gifts</td><td>Precision draft finished at 1080p</td></tr>
+<tr><td align="right">0:54</td><td align="right">3.7</td><td>Carrying the presents, still camera</td><td>Precision, start and end frames</td></tr>
+<tr><td align="right">0:57</td><td align="right">4.0</td><td>Stars, bite, click, a second of peace</td><td>Director and Precision</td></tr>
+<tr><td align="right">1:01</td><td align="right">5.0</td><td>The toddler on the landing, push-in to the scream</td><td>Start and end frames, then Precision</td></tr>
+<tr><td align="right">1:06</td><td align="right">4.3</td><td>The mom wakes, into mom’s arms</td><td>Director and Precision</td></tr>
+<tr><td align="right">1:10</td><td align="right">4.3</td><td>Crib, the daughter tugs, the son with his book</td><td>Precision, start frame for the daughter; Director for the son</td></tr>
+<tr><td align="right">1:15</td><td align="right">8.8</td><td>Reading until both are asleep</td><td>Precision, start frames</td></tr>
+<tr><td align="right">1:23</td><td align="right">3.2</td><td>Pancakes</td><td>Precision</td></tr>
+<tr><td align="right">1:26</td><td align="right">7.0</td><td>Plate, blanket, couch, the stretch</td><td>Director and Precision</td></tr>
+<tr><td align="right">1:33</td><td align="right">3.8</td><td>On the porch, extended</td><td>Precision</td></tr>
+<tr><td align="right">1:37</td><td align="right">11.5</td><td>Animal panels, steadied cow scene, Santa’s wave</td><td>Precision and Director</td></tr>
+<tr><td align="right">1:48</td><td align="right">9.1</td><td>Snow scene and the one big leap</td><td>Still, motion transfer, Precision</td></tr>
+<tr><td align="right">1:57</td><td align="right">8.0</td><td>Latch, doorway, crumbs, from the doorway</td><td>Precision</td></tr>
+<tr><td align="right">2:04</td><td align="right">1.7</td><td>The ornament</td><td>Precision, start frame</td></tr>
+<tr><td align="right">2:05</td><td align="right">3.2</td><td>The ending, the toddler gives Mom the stable</td><td>Precision, start and end frames</td></tr>
+</tbody>
+</table></div>
+<h2>Other things worth knowing</h2>
+<ul>
+<li><strong>Free fixes did a lot of work:</strong> the cow’s head painted out, one breath retimed into an exhale, the sliding animal panels, the son’s stare, the still boots, the steady light fade, the opening’s zoom and whip pan and the crib rails were all done in code.</li>
+<li><strong>Some older renders are still in the cut:</strong> 0:21 to 0:26 still plays clips assembled for the early scene board.</li>
+<li><strong>Approval trail:</strong> most submission files quote the approval and the credit cap, for example “Render all 73 […] up to 2,665 credits.”</li>
+<li><strong>Record gaps:</strong> renders made late in the project often have no submission file in the folder. Their prompts exist only in Higgsfield’s history, which is worth exporting before you rely on it long term.</li>
+</ul>
+<h2>How this was measured</h2>
+<p>Credits come from the Higgsfield balance and transaction history. Shot sources come from the build scripts up to <code>chain59.py</code>; the scene board’s cut map was not used for the final state, since it is older. Prompt modes, references and wording come from submission files in the project folder, with Higgsfield’s generation history for late renders. I sampled that history rather than reading all of it, so a few shots are classed from project notes. The audit changed nothing in the film and spent no credits.</p>
+<h2>Not included here</h2>
+<p>The working copy also lists the reference pictures used for each of the 23 recorded takes. It is left out because it is mostly descriptions of family members.</p>
+
+</main>
+</body>
+</html>

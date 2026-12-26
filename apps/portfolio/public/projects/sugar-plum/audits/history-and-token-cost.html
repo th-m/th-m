@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sugar Plum history and token cost — Thomas Valadez</title>
+<meta name="description" content="Sugar Plum history and token cost">
+<link rel="canonical" href="https://th-m.dev/projects/sugar-plum/audits/history-and-token-cost.html">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#050505;--surface:#0c0b09;--ink:#f2e5cf;--muted:#a99b87;--gold:#d6b06a;--line:#30291f}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 ui-sans-serif,system-ui,-apple-system,sans-serif}
+main{width:min(760px,90vw);margin:auto;padding:48px 0 96px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:420;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(38px,8vw,64px);margin:16px 0}h2{font-size:32px;margin:64px 0 16px;border-top:1px solid var(--line);padding-top:32px}h3{font-size:23px;margin:36px 0 8px}
+a{color:var(--gold)}a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.back{font-size:13px;display:inline-block;min-height:32px}.lede,.note{color:var(--muted)}.note{font-size:14px}
+video{display:block;width:100%;aspect-ratio:16/9;background:var(--surface);border:1px solid var(--line);margin:28px 0 8px}
+.tag{font:500 11px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--bg);background:var(--gold);padding:4px 7px;border-radius:3px;vertical-align:middle;margin-left:8px;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);padding:16px;font-size:13px}code{font-size:.9em;overflow-wrap:anywhere}p,li{overflow-wrap:break-word}blockquote{margin:16px 0;padding-left:16px;border-left:2px solid var(--gold);color:var(--muted)}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="/projects/sugar-plum/">← Sugar Plum</a>
+<p class="note">Copy of the working audit with family names, quoted instructions, private links and file locations removed.</p>
+<h1>Sugar Plum history audit</h1>
+<p>Code and feature history from Dec 18 to Dec 25, 2026 (Mountain time), through the final film (cut 59, 2:09), with the tokens each piece took.</p>
+<h2>Summary</h2>
+<div class="scroll"><table>
+<thead>
+<tr><th>Area</th><th>Tokens</th><th>List price</th></tr>
+</thead>
+<tbody>
+<tr><td>App and tools features</td><td>1.22B</td><td>$761</td></tr>
+<tr><td>Film work (story, art, renders, edits)</td><td>3.53B</td><td>$2,003</td></tr>
+<tr><td>Setup and admin</td><td>0.09B</td><td>$51</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>4.83B</strong></td><td><strong>about $2,800</strong></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>Codex did 3.71B tokens (Dec 18 to 24) and Claude Code did 1.12B (Dec 21, 22, 24 and 25).</li>
+<li>Only about 15M of the total is output. About 98% is cached context being re-read, so long threads made each later change cost more.</li>
+<li>Token counts are <strong>measured</strong> from local logs. Matching them to features is <strong>my judgment</strong>. Dollar figures are <strong>estimates</strong> at API list price, not what was paid.</li>
+</ul>
+<h2>App and tools features, in the order they were requested</h2>
+<p>Tokens and price cover every request I matched to that feature, including later fixes. The date is the first request. The words after each summarize the request.</p>
+<h3>Dec 18 to 20: storyboard</h3>
+<ul>
+<li><strong>Storyboard page and animatic</strong> (Codex, Dec 18, 30M, $21). A music video for the song about the family on Christmas Eve, as a bare sketch storyboard timed to the music.</li>
+<li><strong>Storyboard editor</strong> (Dec 19, 43M, $27). Move slides, add notes, attach pictures, and sync notes to files so they can be read without exporting.</li>
+<li><strong>Character profile pages</strong> (Dec 20, 25M, $15). Collect examples and information for each family member from reference photos.</li>
+<li><strong>Links between pages and a settings tab</strong> (Dec 20, 32M, $25). Every page links to the others, opens in the same tab and remembers your place.</li>
+<li><strong>Extended family section and notes on art</strong> (Dec 20, 22M, $14). Add relatives by branch of the family, and mark up illustrations like the storyboard.</li>
+</ul>
+<h3>Dec 21: art tools and 3D</h3>
+<ul>
+<li><strong>Expression library</strong> (82M, $45). Build expressions for the five family members from reference photos.</li>
+<li><strong>3D house models and 3D Studio</strong> (219M, $130). The drawn house was wrong, so model it from the floor plans and written annotations.</li>
+<li><strong>Production system and shared asset library</strong> (Claude Code, 166M, $132). A creative direction and animation production brief, then library, palette and reconcile work.</li>
+<li><strong>Note sync and production asset library</strong> (100M, $58). Notes added on any page land in the same file.</li>
+<li><strong>Colour correction tool and swatches</strong> (107M, $64). Fix colour mismatches against the Painted Winter guide.</li>
+</ul>
+<h3>Dec 22: playback and library</h3>
+<ul>
+<li><strong>Scene board</strong> (25M, $16). Scenes in order, one card each, with a sketch, painting and 3D switch.</li>
+<li><strong>Cast pages</strong> (Claude Code, 20M, $8). A page for the whole extended cast, core family on its own tab.</li>
+<li><strong>Reusable 3D library and locations</strong> (Claude Code, 27M, $20). Locations not tied to one scene, then a separate library page.</li>
+<li><strong>3D playback with mouths moving to the music</strong> (26M, $16). The toddler’s scream timing, mouth animation and a playable movie for every scene.</li>
+<li><strong>Animation references page</strong> (Dec 22 to 23, 113M, $60). Find anime reference clips, play them inline, pick favourites and leave notes.</li>
+</ul>
+<h3>Dec 23 to 25: review and rendering tools</h3>
+<ul>
+<li><strong>Review desk</strong> (Dec 23, 27M, $18). Apply a reference to a painting, a scene or a range.</li>
+<li><strong>Per-scene animation prompts</strong> (Dec 23, 66M, $43). An optimized prompt for each scene with its reference materials.</li>
+<li><strong>Approved materials page</strong> (Dec 23, 15M, $9). One place for approved art.</li>
+<li><strong>Reference composer</strong> (Dec 24, 7M, $5). Lay out custom 16:9 reference sheets.</li>
+<li><strong>Take comparison and sync editor</strong> (Dec 24, 14M, $9). Play nine takes at once, scrub them together, splice two.</li>
+<li><strong>Accept takes and Play film</strong> (Dec 24 to 25, 37M, $23). Accept a take from the scene board and play the film with 3D stand-ins for the rest.</li>
+<li><strong>Timestamped edit notes on the rough cut</strong> (Claude Code, Dec 25, 12M, $3). Assemble the scenes and mark corrections by timecode.</li>
+</ul>
+<h2>Film work</h2>
+<div class="scroll"><table>
+<thead>
+<tr><th>Work</th><th>Tokens</th><th>List price</th></tr>
+</thead>
+<tbody>
+<tr><td>Story, storyboard and scene revisions</td><td>1,614M</td><td>$930</td></tr>
+<tr><td>Video renders and take reviews</td><td>935M</td><td>$499</td></tr>
+<tr><td>Character art and turnarounds</td><td>383M</td><td>$212</td></tr>
+<tr><td>Painting reviews and director’s reviews</td><td>209M</td><td>$134</td></tr>
+<tr><td>Director prompts for all scenes</td><td>186M</td><td>$151</td></tr>
+<tr><td>Rough cut edits</td><td>109M</td><td>$28</td></tr>
+<tr><td>Scene paintings</td><td>62M</td><td>$40</td></tr>
+<tr><td>Style tests in Higgsfield</td><td>28M</td><td>$9</td></tr>
+</tbody>
+</table></div>
+<h2>Christmas Day afternoon: to the final film</h2>
+<p>Cut 59 was confirmed as the final film at 7:49 PM on Dec 25. The work since the first version of this audit (about 1 PM) took about 50M more tokens, roughly $15 at list price, and is included above. Times are Mountain.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Time</th><th>Note or request</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>1:43 PM</td><td>The new opening flight was rejected</td><td>Cut 54 went back to the earlier opening</td></tr>
+<tr><td>1:43 PM</td><td>Replace the low-resolution shots with high-quality renders and back everything up</td><td>Cut 55 with full-quality baking and wrapping</td></tr>
+<tr><td>1:44 PM</td><td>Handoff notes for writing about the project</td><td>Handoff notes written</td></tr>
+<tr><td>4:31 PM</td><td>Zoom that brings the main characters into view, then a whip right to the band</td><td>New opening take</td></tr>
+<tr><td>4:44 PM</td><td>Smoother animation of the mom at 0:28 to 0:31</td><td>Cut 56, in-between frames</td></tr>
+<tr><td>5:20 PM</td><td>One continuous dimming of the light, not steps</td><td>Cut 57, steady fade, plus the opening take that was liked</td></tr>
+<tr><td>5:44 PM</td><td>Use opening take 12 and keep the glowing ballet point</td><td>Cut 58</td></tr>
+<tr><td>7:01 PM</td><td>Crib join fix approved</td><td>Cut 59</td></tr>
+<tr><td>7:49 PM</td><td>Final cut confirmed; update the audits</td><td>Cuts 53 to 59 committed at 7:50 PM</td></tr>
+</tbody>
+</table></div>
+<h2>What git shows</h2>
+<p>There are 34 commits, all from Dec 22 to 25 (the first version of this page wrongly said 38). Dates in git are later than the work in two places.</p>
+<ul>
+<li><strong>First commit, Dec 22 2:08 PM.</strong> It saved everything built since Dec 18, so git alone cannot date the storyboard, profiles or first 3D work. The dates above come from the logs.</li>
+<li><strong>Dec 22, 2 to 6 PM.</strong> 3D library and its own page, house and costume models, playable scene movies, the son and the daughter camera moves, the Painted Winter palette.</li>
+<li><strong>Dec 22 evening to Dec 23 1 AM.</strong> Painting audit, extended family redraw, new ink colour, twelve story beats, Review desk and animation studies.</li>
+<li><strong>Dec 24, 10:30 PM.</strong> Two checkpoint commits holding about two days of work, mostly renders and production tools.</li>
+<li><strong>Dec 25, 12:37 to 1 PM.</strong> Three bulk commits from many sessions, with rough cuts, painted takes and bedtime shots.</li>
+<li><strong>Dec 25, 7:50 PM.</strong> One commit with cuts 53 to 59, including the final film.</li>
+</ul>
+<h2>How the numbers were made</h2>
+<ul>
+<li>I read this project’s Claude Code logs, including subagents, and the Codex sessions that worked on Sugar Plum. Unrelated sessions are left out, as is anything that ran off that computer and left no log there, such as the project chat’s coordinator.</li>
+<li>All tokens between one request and the next count toward that request. Where work ran in the background while something else was being requested, some tokens sit under the wrong feature. Treat small gaps between features as noise.</li>
+<li>Prices are per million tokens. Claude: <a href="https://platform.claude.com/docs/en/about-claude/pricing">published rates</a>. OpenAI: third-party listings such as <a href="https://www.morphllm.com/openai-api-pricing">Morph</a>, not OpenAI’s own page. One source says the main Codex model’s cached rate rose from $0.40 to $0.50, which would add about $370.</li>
+<li>Not included: Higgsfield credits, image generation that the logs do not count as tokens, and this audit itself.</li>
+</ul>
+
+</main>
+</body>
+</html>

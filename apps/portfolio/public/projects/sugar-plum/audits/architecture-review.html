@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sugar Plum architecture review — Thomas Valadez</title>
+<meta name="description" content="Sugar Plum architecture review">
+<link rel="canonical" href="https://th-m.dev/projects/sugar-plum/audits/architecture-review.html">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#050505;--surface:#0c0b09;--ink:#f2e5cf;--muted:#a99b87;--gold:#d6b06a;--line:#30291f}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 ui-sans-serif,system-ui,-apple-system,sans-serif}
+main{width:min(760px,90vw);margin:auto;padding:48px 0 96px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:420;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(38px,8vw,64px);margin:16px 0}h2{font-size:32px;margin:64px 0 16px;border-top:1px solid var(--line);padding-top:32px}h3{font-size:23px;margin:36px 0 8px}
+a{color:var(--gold)}a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.back{font-size:13px;display:inline-block;min-height:32px}.lede,.note{color:var(--muted)}.note{font-size:14px}
+video{display:block;width:100%;aspect-ratio:16/9;background:var(--surface);border:1px solid var(--line);margin:28px 0 8px}
+.tag{font:500 11px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--bg);background:var(--gold);padding:4px 7px;border-radius:3px;vertical-align:middle;margin-left:8px;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);padding:16px;font-size:13px}code{font-size:.9em;overflow-wrap:anywhere}p,li{overflow-wrap:break-word}blockquote{margin:16px 0;padding-left:16px;border-left:2px solid var(--gold);color:var(--muted)}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="/projects/sugar-plum/">← Sugar Plum</a>
+<p class="note">Copy of the working audit with family names, quoted instructions, private links and file locations removed.</p>
+<h1>Sugar Plum architecture review and recommendations</h1>
+<p>Dec 26, 2026</p>
+<h2>Findings and advice</h2>
+<p>Sugar Plum has most of the departments a small animation studio has. What it lacks is one shared record of which shots are in the film, what each one needs, and what has been approved. That matters more than any new tool.</p>
+<p>The film is finished. Cut 59 was approved as the final on 25 December (129 s, 1920×1080). The advice below now matters most if the film is reopened or another is started. The scene board’s cut map still shows cut 48.</p>
+<p>Two things to do now:</p>
+<ul>
+<li><strong>Keep a current backup.</strong> Copy the project off the machine after the last change, not before it.</li>
+<li><strong>Make the 1080p build repeatable.</strong> It needs a frame-matching file that I found nowhere in the project folder.</li>
+</ul>
+<p>For a reopened or next film, in this order:</p>
+<ol>
+<li><strong>Turn the cut into a data file.</strong> List every frame range, its source clip and whether it is approved. Let one renderer read it.</li>
+<li><strong>Record approvals in one place.</strong> Scene board, reviews and cut scripts should read and write the same log.</li>
+<li><strong>Adopt one vocabulary</strong> for shot, take, frame and status, plus one id per character.</li>
+<li><strong>Build a shot and asset registry</strong>, read-only at first, generated from the existing files.</li>
+<li><strong>Plan the finish early:</strong> sound effects and mix, titles, and full-size sources for every shot.</li>
+</ol>
+<p>I do not recommend moving to a studio production tracker. Borrow its structure and keep the custom app.</p>
+<h2>How it runs, and its components</h2>
+<p>The files are the database. Two local servers, many scripts and several Claude sessions write to them, with no shared schema in between.</p>
+<p><em>Diagram: Every part of the app meets at the project files (runtime architecture · 8 parts)</em></p>
+<p>Director, in a browser · watch, note, choose<br />
+Local web pages · 36 menu destinations<br />
+Storyboard sync · saves the cut and shots<br />
+Production helper · picks, previews, uploads<br />
+Project files · JSON, media, local git<br />
+Claude sessions · edit files directly<br />
+Build and cut scripts · pages and rough cuts<br />
+Higgsfield · video and image models</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Component</th><th>What it does</th><th>Where it lives</th><th>Observation</th></tr>
+</thead>
+<tbody>
+<tr><td>Story and cut</td><td>Storyboard, editor, scene board, players, cues, notes</td><td><code>Storyboard.json</code>, <code>Work/editor</code>, <code>Production/Storyboard</code></td><td>The frame-numbered spine everything refers to</td></tr>
+<tr><td>Staging</td><td>3D scene studio, model library, scene checker, layout renderer</td><td><code>Work/studio</code>, <code>3D scenes</code></td><td>The most disciplined part: written rules and a validator</td></tr>
+<tr><td>World and cast</td><td>Family, relatives, animals, props, one farm with 18 areas, palette, continuity</td><td><code>Characters</code>, <code>library/studio</code>, <code>continuity.json</code></td><td>122 library models: 48 characters, 69 props, 5 animals</td></tr>
+<tr><td>Visual development</td><td>Paintings, cast sheets, expressions, style guide, reference composer</td><td><code>Home details/Art</code>, <code>Production/Cast sheets</code>, <code>Style guide</code></td><td>A second asset library (palette and expressions) lives here</td></tr>
+<tr><td>Generation</td><td>Shot sheets, prompts, render batches, credit ledger</td><td><code>Production/Higgsfield</code></td><td>407 indexed assets, 273 still marked review</td></tr>
+<tr><td>Review and decisions</td><td>Take review, two film reviews, a director’s review, open questions</td><td><code>library/notes</code>, <code>review-data</code>, Markdown files</td><td>No single owner</td></tr>
+<tr><td>Film assembly</td><td>Scene-board previews and the numbered rough cuts</td><td><code>tools/lib</code>, <code>preview-full-01</code></td><td>Two assembly systems that can disagree</td></tr>
+</tbody>
+</table></div>
+<p>In plain terms: storyboard, scenes and player are story and cut. Scene studio and asset library are staging. Characters and locations are world and cast.</p>
+<h2>Domains, vocabulary and data model</h2>
+<p>Story and cut, generation and review are where this film is won. Staging, cast and visual development support them. Hosting, menus and media storage are generic and should stay plain.</p>
+<p><em>Diagram: Seven domains, with story and cut at the core (domain map · 7 bounded contexts)</em></p>
+<p>Story and cut (core) · frames, cues, notes<br />
+Staging · cameras and poses<br />
+Visual development · paintings and sheets<br />
+World and cast · people, places, props<br />
+Generation · prompts, takes, spend<br />
+Review and decisions · picks and verdicts<br />
+Film assembly · previews, rough cuts</p>
+<p>Four things deserve a single owner and writer each: the <strong>cut</strong>, a <strong>shot</strong> with its takes, a library <strong>asset</strong>, and a <strong>render batch</strong> with its spending approval. The events between them are: cut changed, shot staged, keyframe approved, batch approved, take rendered, take picked, film assembled.</p>
+<h3>Words with more than one meaning</h3>
+<div class="scroll"><table>
+<thead>
+<tr><th>Word</th><th>What it means today</th><th>Suggested rule</th></tr>
+</thead>
+<tbody>
+<tr><td>Shot</td><td>A drawing or 3D file (103), a render unit (13B), a range on the scene board (001–005)</td><td>Drawing, shot (13B only), span</td></tr>
+<tr><td>Take</td><td>A directed beat in <code>Takes.json</code>, or a render attempt</td><td>Beat, take</td></tr>
+<tr><td>Frame</td><td>Film frame, score frame (film minus 96), and a separate ending override</td><td>Store film frames, derive the rest</td></tr>
+<tr><td>Asset library</td><td>The 3D model library, or the palette and expression page</td><td>Model library, look library</td></tr>
+<tr><td>Location</td><td>A 3D area, a painted setting, or the Locations page</td><td>Set, with paintings attached</td></tr>
+<tr><td>Approved</td><td>Also accepted, current, locked, tentative, picked, or a remark in a script</td><td>Draft, review, picked, approved, superseded</td></tr>
+</tbody>
+</table></div>
+<h3>How the records connect</h3>
+<div class="scroll"><table>
+<thead>
+<tr><th>From</th><th>To</th><th>Link</th></tr>
+</thead>
+<tbody>
+<tr><td>Slide (135)</td><td>Drawing</td><td>By id</td></tr>
+<tr><td>Drawing</td><td>3D shot file (147)</td><td>By id</td></tr>
+<tr><td>Drawing</td><td>Scene (38)</td><td>Only by frame range</td></tr>
+<tr><td>Scene</td><td>Direction beat (83)</td><td>By id</td></tr>
+<tr><td>Scene</td><td>Shot sheet (86)</td><td>By id</td></tr>
+<tr><td>Shot sheet</td><td>Render take (179 recorded submissions)</td><td>By folder</td></tr>
+<tr><td>Shot sheet</td><td>Reference pictures</td><td>By file path and crop</td></tr>
+<tr><td>Render take</td><td>Decision</td><td>Spread over several files</td></tr>
+<tr><td>Rough cut</td><td>Render take</td><td>A file path written inside a Python script</td></tr>
+</tbody>
+</table></div>
+<p>The last three rows are the weak joints. Nothing can reliably answer which approved takes are in the film.</p>
+<h2>How the final film is assembled</h2>
+<p>The final film comes from two chains of scripts in <code>Production/Higgsfield/animation/director/preview-full-01</code>, not from the storyboard and the scene board.</p>
+<ul>
+<li><strong>Cut 59</strong> is built by <code>chain59.py</code> at 1280×720: 3,096 frames, 129 s. It replays steps from earlier scripts and reads pixels from earlier rendered cuts.</li>
+<li><strong>The 1080p master</strong> is built by <code>build1080-59.py</code>. Where a full-size original shows the same picture, it uses that and matches the colour. Elsewhere it enlarges the 720p cut.</li>
+<li>A few shots are rebuilt separately, and clips in the <code>hd</code> folder override everything for their frame ranges.</li>
+<li><code>match1080.py</code> finds the matching originals and writes its result to a scratch folder, along with a video list it needs as input. I found neither saved in the project folder.</li>
+<li>Choices are recorded as comments in the scripts. Some older lines still say “not yet approved”, although the final approval now covers cut 59 as a whole.</li>
+<li>The scene board holds 9 tentative picks, and <code>cut-map.js</code> still describes cut 48.</li>
+</ul>
+<p><strong>Why it matters.</strong> The finished file is safe to watch and share. Changing one shot later, or proving what was approved, is much harder than it should be.</p>
+<p><strong>Fix.</strong> Keep one cut file with rows of first frame, last frame, source clip, source frames, adjustment and approval. A single script renders it in one pass from original takes. Each version of that file is then a cut, and the difference between two cuts is readable.</p>
+<h2>Studios, products and gaps</h2>
+<p>Story teams do start from boards. Production is then run from tracked lists of assets and shots, each with steps and reviewed versions, and the editorial timeline says which shots are in the film. A storyboard is one view of the work, not its database.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Stage</th><th>Studio practice</th><th>Sugar Plum</th></tr>
+</thead>
+<tbody>
+<tr><td>Story</td><td>Script and boards</td><td>Outline, song, boards and notes: good</td></tr>
+<tr><td>Edit</td><td>Editorial timeline is the truth</td><td>Split between <code>Storyboard.json</code> and cut scripts</td></tr>
+<tr><td>Breakdown</td><td>List of assets needed per shot</td><td>Only inside each shot sheet</td></tr>
+<tr><td>Assets</td><td>Model, surface, rig, publish</td><td>3D library and cast sheets, no publish step</td></tr>
+<tr><td>Shot work</td><td>Layout, animation, light, composite</td><td>3D blocking, paintings, generated video, script compositing: good</td></tr>
+<tr><td>Review</td><td>Versions, notes, one status</td><td>Thorough notes, many stores</td></tr>
+<tr><td>Finish</td><td>Grade, mix, titles, master</td><td>1080p master done; no separate mix or titles step found</td></tr>
+</tbody>
+</table></div>
+<h3>Compared with known references</h3>
+<div class="scroll"><table>
+<thead>
+<tr><th>Reference</th><th>What it organizes</th><th>What we lack beside it</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://developers.shotgridsoftware.com/cb8926fc/">Flow Production Tracking</a></td><td>Assets, sequences, shots, tasks by pipeline step, published versions</td><td>Tasks, step status, one place to query</td></tr>
+<tr><td><a href="https://kitsu.cg-wire.com/guides/production/">Kitsu</a></td><td>Breakdown and casting, concepts, edits, playlists, budgets, schedules</td><td>Breakdown, saved playlists, schedule</td></tr>
+<tr><td><a href="https://learn.foundry.com/flix/Content/flix_for_story.html">Flix</a></td><td>Story panels with version history and sequence revisions</td><td>Readable differences between cut versions</td></tr>
+<tr><td><a href="https://opentimelineio.readthedocs.io/en/latest/use-cases/shots-added-removed-from-cut.html">OpenTimelineIO</a></td><td>An editorial timeline that tools can compare with the shot list</td><td>A timeline as data</td></tr>
+<tr><td><a href="https://mc.movielabs.com/omc/Overview/ML_Ontology_Pt1_Overview_v2.8.pdf">MovieLabs ontology</a></td><td>Creative work, context, asset, participant, task, infrastructure</td><td>An explicit split of story things and files</td></tr>
+<tr><td><a href="https://forum.aousd.org/t/building-an-asset-pipeline/701">OpenUSD practice</a></td><td>Simple components, assemblies, a publish step</td><td>A publish step. Models and farm areas already match</td></tr>
+<tr><td><a href="https://help.ltx.io/hc/en-us/articles/33578393195922-Introduction-to-Elements">LTX Studio</a></td><td>Reusable characters, objects, locations and styles per project</td><td>Quick reuse. Our characters and continuity are far deeper</td></tr>
+</tbody>
+</table></div>
+<h3>Gaps and whether to close them</h3>
+<div class="scroll"><table>
+<thead>
+<tr><th>Gap</th><th>Today</th><th>Close it?</th></tr>
+</thead>
+<tbody>
+<tr><td>Cut as data</td><td>Python chain</td><td>Yes</td></tr>
+<tr><td>One decision log</td><td>JSON notes, submission files, Markdown, script comments</td><td>Yes</td></tr>
+<tr><td>Shot registry and breakdown</td><td>Implied by ids and folders</td><td>Yes</td></tr>
+<tr><td>Sound design and mix</td><td>The song and a re-timed riser; no effects or ambience found</td><td>Yes, for snow, animals and the scream</td></tr>
+<tr><td>Titles and credits</td><td>No step found in the cut scripts</td><td>Only if wanted</td></tr>
+<tr><td>Music rights</td><td>A commercial recording</td><td>Clear it before posting publicly</td></tr>
+<tr><td>Scheduling, quotas, departments, permissions</td><td>None</td><td>No</td></tr>
+<tr><td>Render farm, rigging, simulation</td><td>Replaced by generation</td><td>No</td></tr>
+</tbody>
+</table></div>
+<h3>Pros and cons of the current design</h3>
+<div class="scroll"><table>
+<thead>
+<tr><th>Strength</th><th>Cost</th></tr>
+</thead>
+<tbody>
+<tr><td>Private, local, plain files any session can read</td><td>No schema, so scripts infer status and answers drift</td></tr>
+<tr><td>Frame-exact locks and music cues</td><td>Several frame systems to convert between</td></tr>
+<tr><td>3D for geometry and paintings for the look, with a checker</td><td>References are assembled by hand for each shot</td></tr>
+<tr><td>Excellent provenance: prompts, hashes, job ids, originals</td><td>Volume: 4.5 GB in the rough-cut folder alone</td></tr>
+<tr><td>Very fast iteration on notes</td><td>The cut is now code with approvals in comments</td></tr>
+<tr><td>Spending needs explicit approval and leaves a ledger</td><td>Approval of picture has no equivalent ledger</td></tr>
+</tbody>
+</table></div>
+<h2>Recommended design and order of work</h2>
+<p>For a reopened or next film, add a small registry, as JSON files or SQLite, that existing pages and scripts read. It replaces no tool.</p>
+<p><em>Diagram: One cut file and one decision log tie the work together (proposed core model · 8 records)</em></p>
+<p>Scene · groups shots<br />
+Shot · one permanent id<br />
+Asset · listed per shot<br />
+Take · file, job, cost<br />
+Decision log · who, when, why<br />
+Step status · stage, paint, render<br />
+Cut file · frames to takes<br />
+One renderer · preview and master</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Step</th><th>Work</th><th>Done when</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Refresh the backup so it holds the last change</td><td>A restore of one film and <code>Storyboard.json</code> works</td></tr>
+<tr><td>2</td><td>Export cut 59 as a cut file and render it with one script</td><td>The new render matches cut 59 frame for frame</td></tr>
+<tr><td>3</td><td>Go through that file and mark each clip approved or not</td><td>You can list what is still open in one view</td></tr>
+<tr><td>4</td><td>Write the glossary and character aliases; use them in new work</td><td>New sessions use one word per thing; nothing old is renamed</td></tr>
+<tr><td>5</td><td>Generate the registry of shots, assets and takes from existing files</td><td>It reports every disagreement between sources</td></tr>
+<tr><td>6</td><td>Point the scene board and reviews at the decision log</td><td>No pick lives only in a note or a comment</td></tr>
+<tr><td>7</td><td>Sound effects, titles, and full-size sources for the enlarged shots</td><td>The master renders from the cut file alone</td></tr>
+<tr><td>8</td><td>Move old studies out of the menu</td><td>The menu shows what you use</td></tr>
+</tbody>
+</table></div>
+<p>Do step 2 before changing any picture, so there is one target to match. An exact match may not be possible where the chain re-encoded earlier cuts; small colour differences are acceptable if the director approves them.</p>
+<h2>What was checked and what was not</h2>
+<p>I read documents, data files, server code and cut scripts without changing the app. The state described is the final cut, checked 26 December 2026.</p>
+<p>Not checked:</p>
+<ul>
+<li>I did not run the app, its tests or any cut script, and I did not watch or listen to the film.</li>
+<li>I read parts of the cut scripts, not all of them. I did not test whether cut 59 or the 1080p master still rebuilds.</li>
+<li>Counts other than sizes come from the first review on 25 December and include superseded items. Product comparisons rest on their public pages, not on using them.</li>
+<li>Cost and the making-of history are covered in a separate audit, not here.</li>
+</ul>
+<p>This document replaces the diagram page of 25 December, which predates the final cut.</p>
+
+</main>
+</body>
+</html>
