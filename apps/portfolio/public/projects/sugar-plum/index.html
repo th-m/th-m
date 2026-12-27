@@ -21,6 +21,7 @@ video{display:block;width:100%;aspect-ratio:16/9;background:var(--surface);borde
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);padding:16px;font-size:13px}code{font-size:.9em;overflow-wrap:anywhere}p,li{overflow-wrap:break-word}blockquote{margin:16px 0;padding-left:16px;border-left:2px solid var(--gold);color:var(--muted)}
 li{margin:6px 0}
+figure.shot{margin:18px 0 24px}figure.shot img{display:block;width:100%;height:auto;border:1px solid var(--line)}figure.shot figcaption{font-size:.85em;opacity:.75;margin-top:6px}
 </style>
 </head>
 <body>
@@ -88,9 +89,11 @@ li{margin:6px 0}
 
 <h3>1. Character reference sheets <span class="tag">Most useful</span></h3>
 <p>Turnarounds, expression drawings and costume sheets define each character before any video is bought. Prompts attach them as numbered pictures, at most ten, about 8.5 on average, and give every picture exactly one job: this one sets the face, that one only closed eyes, another only the grip on a cookie. A line says what to ignore. The most repeated sentence in the prompts was “Use each image only for its assigned role.” Why it mattered: it is what kept the same people recognizable across dozens of separately generated clips. Where a sheet was missing, as with the cow, style drifted.</p>
+<figure class="shot"><img src="/projects/sugar-plum/images/character-sheet-dad.jpg" width="1600" height="900" loading="lazy" alt="Character sheet of the dad from four angles, with face and hand studies"><figcaption>The approved character sheet for the dad.</figcaption></figure>
 
 <h3>2. 3D staging and redraws <span class="tag">Most useful</span></h3>
 <p>3D models of the home and the family let scenes be staged virtually: place people and props, choose the camera angle, then use that view as the template for the animation. It held geometry and continuity across shots, and Kling 4.0 redrew rough 3D animations as 2D. Why it ranks this high: it is how the imagined shot got from the director’s head into the prompt. It was not cheap. The house models and studio took about 219 million tokens, the redraws 318 credits for about four seconds, and one 3D opening flight was rejected.</p>
+<figure class="shot"><img src="/projects/sugar-plum/images/3d-scene-setup.jpg" width="1600" height="900" loading="lazy" alt="3D kitchen scene with family members placed around the island"><figcaption>A kitchen shot staged in the 3D studio.</figcaption></figure>
 
 <h3>3. Fixes in code <span class="tag">Most useful</span></h3>
 <p>Python build scripts assemble the film from takes, and they can also repair it. Frames were retimed, panels slid, a drifting cow’s head painted out, crib rails drawn in, a one-frame flash removed, stepped dimming turned into one smooth fade, and the opening’s zoom and whip pan built from still renders. None of this spent a credit. It is exact, repeatable and reversible, which a new render never is. Why it mattered: every fix done here was a retake not bought, and it avoided the risk that a retake repairs one fault and introduces another somewhere else.</p>
@@ -106,6 +109,7 @@ li{margin:6px 0}
 
 <h3>7. Song-timed storyboard</h3>
 <p>Work began with a bare sketch storyboard timed to the song, then grew into an editor where slides could move and notes synced to files that agents could read. It set the frame numbers everything else referred to, and it was the cheapest place to change the story. Its weakness showed late: the finished cut came to live in assembly scripts instead, so the board and the film disagreed. Why it mattered: it kept a two-minute piece coherent. Next time, make the cut a data file both the board and the renderer read.</p>
+<figure class="shot"><img src="/projects/sugar-plum/images/storyboard.jpg" width="1600" height="1000" loading="lazy" alt="Storyboard player with a sketch frame of the farmhouse above a timeline timed to the song"><figcaption>The storyboard, with each sketch frame timed to the song.</figcaption></figure>
 
 <h3>8. Take review and picking</h3>
 <p>Side-by-side players and a review desk let takes be scrubbed together, and eight agents each judged a block of scenes without seeing earlier verdicts, followed by one pass for continuity. Their picks were 48 Precision and 25 Director, with 12 changes from earlier verdicts. They judged from frame sheets and said plainly that nobody watched at full speed or with sound. Why it mattered: it caught swapped seats, changing cuffs and a room that lit differently. It does not replace a person watching the cut, whose timestamped notes drove the last dozens of revisions.</p>
